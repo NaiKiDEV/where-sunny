@@ -32,6 +32,11 @@
   --text-xl: 1.55rem;
   --text-hero: clamp(2rem, 1.4rem + 2.5vw, 3rem);
 
+  /* Line-height shared by the sticky-panel headings and the inline back control,
+     so the back button can size itself to exactly one heading line and stay
+     vertically centred on the title without per-font pixel nudging. */
+  --leading-title: 1.15;
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

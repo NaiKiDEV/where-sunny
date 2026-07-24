@@ -10,6 +10,8 @@ import './styles/about-place.css';
 import './styles/air-quality.css';
 import './styles/best-window.css';
 import './styles/climate-profile.css';
+import './styles/detail-section.css';
+import './styles/intrip.css';
 import './styles/night-sky.css';
 import './styles/outlook-strip.css';
 import './styles/practical-info.css';

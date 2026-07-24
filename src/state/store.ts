@@ -8,7 +8,7 @@ import { DEFAULT_COMFORT } from '../core/scoring/score';
 import type { TempUnit, UnitSystem } from '../lib/format';
 import type { Trip, TripStop } from '../core/trip/trip';
 import { addStop, moveStopDay, orderByProximity, removeStop, renameTrip } from '../core/trip/trip';
-import type { Origin, Place, TierId, WindowId } from '../core/types';
+import type { LatLon, Origin, Place, TierId, WindowId } from '../core/types';
 
 export const MAX_PINS = 12;
 
@@ -52,6 +52,19 @@ export interface RadarFrameMeta {
   kind: 'past' | 'forecast';
 }
 
+/**
+ * Latest live GPS fix while the In-Trip view is active. Heading is course-over-
+ * ground (bearing between recent fixes), null when stationary/unknown. Ephemeral -
+ * never persisted; MapView reads it to drive the follow camera + heading puck.
+ */
+export interface NavFrame {
+  coord: LatLon;
+  /** Degrees clockwise from north; null when we can't infer a direction yet. */
+  headingDeg: number | null;
+  /** Metres per second; null when the device doesn't report speed. */
+  speedMps: number | null;
+}
+
 interface AppState {
   origin: Origin | null;
   /** User-picked departure airport for flight links; null = auto (nearest to origin). */
@@ -92,6 +105,14 @@ interface AppState {
   /** ISO alpha-2 codes the user chose to ban, layered on top of the built-in list. */
   userBannedCountries: string[];
   bannedManagerOpen: boolean; // UI: the banned-countries manager is showing (not persisted)
+  /** In-Trip ("follow-me") driving view: a live session, none of it persisted. */
+  inTripActive: boolean;
+  /** The trip being driven; always one of `trips` while active. */
+  inTripTripId: string | null;
+  /** Latest live GPS fix; MapView follows it. Null until the first fix lands. */
+  navFrame: NavFrame | null;
+  /** Whether the camera auto-follows; a manual map pan drops it, the recenter chip restores it. */
+  inTripFollowing: boolean;
   setOrigin: (origin: Origin) => void;
   setFlightOriginAirport: (airport: Airport | null) => void;
   setTier: (tier: TierId) => void;
@@ -145,6 +166,14 @@ interface AppState {
   removeUserBan: (code: string) => void;
   openBannedManager: () => void;
   closeBannedManager: () => void;
+  /** Enter the In-Trip view for a trip; closes any other open surface. */
+  enterTripView: (tripId: string) => void;
+  /** Leave the In-Trip view and clear the live session. */
+  exitTripView: () => void;
+  /** Push the latest live GPS fix (no-op when not in a trip). */
+  setNavFrame: (frame: NavFrame) => void;
+  /** Toggle camera auto-follow (false after a manual pan, true from the recenter chip). */
+  setInTripFollowing: (following: boolean) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -177,6 +206,10 @@ export const useAppStore = create<AppState>()(
       scoreInfoOpen: false,
       userBannedCountries: [],
       bannedManagerOpen: false,
+      inTripActive: false,
+      inTripTripId: null,
+      navFrame: null,
+      inTripFollowing: true,
       setOrigin: (origin) =>
         // A picked departure airport was chosen relative to the old starting
         // point, so moving home resets it to auto (nearest).
@@ -342,6 +375,27 @@ export const useAppStore = create<AppState>()(
         }),
       openBannedManager: () => set({ bannedManagerOpen: true }),
       closeBannedManager: () => set({ bannedManagerOpen: false }),
+      enterTripView: (inTripTripId) =>
+        set({
+          inTripActive: true,
+          inTripTripId,
+          navFrame: null,
+          inTripFollowing: true,
+          // Take over the surface: no drawer, detail, search, or menus underneath.
+          tripsOpen: false,
+          selectedPlaceKey: null,
+          previewPlace: null,
+          searchMode: null,
+          settingsOpen: false,
+          scoreInfoOpen: false,
+          bannedManagerOpen: false,
+        }),
+      exitTripView: () =>
+        set({ inTripActive: false, inTripTripId: null, navFrame: null, inTripFollowing: true }),
+      // Ignore stray fixes once the view has closed so a late watch callback
+      // can't resurrect a stale frame after exit.
+      setNavFrame: (navFrame) => set((state) => (state.inTripActive ? { navFrame } : state)),
+      setInTripFollowing: (inTripFollowing) => set({ inTripFollowing }),
     }),
     {
       name: 'where-sunny-state',

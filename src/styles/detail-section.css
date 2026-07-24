@@ -1,0 +1,109 @@
+/* ============ detail section (collapsible group) ============ */
+/* Imported by DetailSection.tsx - the reusable accordion that folds the
+   lower-priority place-detail sections into calm, expandable groups. The header
+   mirrors the Shape-C toggle (AirQualityNote); the body is an indented tray so a
+   group that contains already-collapsible cards (Sea conditions, Air quality,
+   Climate) reads as unmistakably nested rather than a broken double-chevron.
+   Tokens only. */
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.detail-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+.detail-section-head:hover {
+  border-color: var(--color-ink-faint);
+}
+
+.detail-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 650;
+}
+
+.detail-section-title svg {
+  color: var(--color-ink-soft);
+}
+
+.detail-section-chevron {
+  flex: none;
+  color: var(--color-ink-faint);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+.detail-section-chevron-open {
+  transform: rotate(180deg);
+}
+
+/* Indented tray: the left rule + inset make nested cards read as "inside this
+   group", so an inner Shape-C card's own chevron never looks like a broken
+   duplicate of the group chevron. Rises in on expand; collapse is an unmount. */
+.detail-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-left: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-line);
+  animation: reveal-rise var(--dur-base) var(--ease-out);
+}
+
+/* Inside a group the tray already does the grouping, so the standalone cards and
+   toggles it holds drop their own border + surface fill and align to the tray -
+   one flat list instead of boxes-in-boxes. Intentional tints (holiday note,
+   coloured pills) and the action buttons keep their own treatment. */
+.detail-section-body
+  :is(
+    .sea-summary,
+    .air-note-summary,
+    .climate-toggle,
+    .practical-info,
+    .stay-links,
+    .flight-links,
+    .consensus,
+    .breakdown,
+    .calendar-row,
+    .anomaly-note
+  ) {
+  border: none;
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 767px) {
+  .detail-section-head {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-section-body {
+    animation: none;
+  }
+
+  .detail-section-chevron {
+    transition: none;
+  }
+}

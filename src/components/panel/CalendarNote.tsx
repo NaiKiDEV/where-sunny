@@ -66,13 +66,14 @@ export function CalendarNote({ place, activeDate, windowDates }: CalendarNotePro
       )}
 
       {thisWeek.length > 0 && (
-        <div className="calendar-row">
+        <div className="calendar-row calendar-row-holidays">
           <CalendarDays size={16} strokeWidth={2} aria-hidden />
           <span className="calendar-row-text">
             <span className="calendar-row-label">Holidays this week</span>
             {thisWeek.map((h) => (
-              <span key={`${h.date}-${h.name}`} className="calendar-tag">
-                {h.localName} <span className="calendar-tag-day">{dayLabel(h.date)}</span>
+              <span key={`${h.date}-${h.name}`} className="calendar-holiday">
+                {h.localName}
+                <span className="calendar-tag-day"> · {dayLabel(h.date)}</span>
               </span>
             ))}
           </span>

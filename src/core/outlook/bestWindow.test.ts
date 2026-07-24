@@ -25,23 +25,39 @@ function forecastDay(date: string, sunshineRatio: number, tempMax = 22): DayFore
 }
 
 describe('bestWindow', () => {
-  it('picks the highest-average window on a clean consecutive series', () => {
-    const result = bestWindow(julyEntries(15, [60, 70, 88, 96, 91, 60, 58]));
+  it('picks the highest-average window when no longer window comes within the margin', () => {
+    // Peak 2-day averages 96; the best 3-day is 92 - more than 3 points below,
+    // so the shorter, clearly-sunnier window wins.
+    const result = bestWindow(julyEntries(15, [60, 96, 96, 84, 60, 58, 58]));
     expect(result).toEqual({
-      startDate: '2026-07-18',
-      endDate: '2026-07-19',
-      avgScore: 93.5, // (96 + 91) / 2, unrounded - rounding is the display layer's job
+      startDate: '2026-07-16',
+      endDate: '2026-07-17',
+      avgScore: 96,
       length: 2,
     });
   });
 
-  it('prefers the longer window on an exact average tie', () => {
+  it('prefers a near-best longer window inside the closeness margin', () => {
+    // Best 2-day is 96 (16-17); the 3-day 16-18 averages 94 - within 3 points,
+    // so the longer good stretch is preferred over the marginally sunnier one.
+    const result = bestWindow(julyEntries(15, [80, 96, 96, 90, 80, 60, 60]));
+    expect(result).toEqual({
+      startDate: '2026-07-16',
+      endDate: '2026-07-18',
+      avgScore: 94,
+      length: 3,
+    });
+  });
+
+  it('prefers the longest window on an exact average tie, capped at 5 days', () => {
+    // Six equal days: default lengths reach 5, so the 5-day window wins over the
+    // 6-day run (never built) and every shorter tie.
     const result = bestWindow(julyEntries(15, [80, 80, 80, 80, 80, 80]));
     expect(result).toEqual({
       startDate: '2026-07-15',
-      endDate: '2026-07-17',
+      endDate: '2026-07-19',
       avgScore: 80,
-      length: 3,
+      length: 5,
     });
   });
 

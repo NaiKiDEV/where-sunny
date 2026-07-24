@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronUp,
+  Navigation,
   Plus,
   Route,
   Share2,
@@ -215,6 +216,7 @@ function ShareTripButton({ trip }: { trip: Trip }) {
 function ActiveTrip({ trip }: { trip: Trip }) {
   const renameActiveTrip = useAppStore((s) => s.renameActiveTrip);
   const optimizeTripOrder = useAppStore((s) => s.optimizeTripOrder);
+  const enterTripView = useAppStore((s) => s.enterTripView);
   const deleteTrip = useAppStore((s) => s.deleteTrip);
   const currency = useAppStore((s) => s.currency);
   const system = useAppStore((s) => s.unitSystem);
@@ -358,6 +360,15 @@ function ActiveTrip({ trip }: { trip: Trip }) {
       )}
 
       <div className="trip-footer">
+        {trip.stops.length > 0 && (
+          <button
+            type="button"
+            className="trip-action trip-action-primary"
+            onClick={() => enterTripView(trip.id)}
+          >
+            <Navigation size={15} aria-hidden /> Start trip view
+          </button>
+        )}
         {canOptimize && (
           <button type="button" className="trip-action" onClick={optimizeTripOrder}>
             <Wand2 size={15} aria-hidden /> Optimize order
@@ -388,12 +399,14 @@ export function TripsView() {
   return (
     <div className="trips-view">
       <header className="panel-sticky-header">
-        <button type="button" className="back-button" onClick={closeTrips}>
-          <ChevronLeft size={16} aria-hidden /> Back
-        </button>
-        <h2 className="trips-title">
-          <Route size={20} strokeWidth={2.2} aria-hidden /> Trips
-        </h2>
+        <div className="panel-title-row">
+          <button type="button" className="back-button" onClick={closeTrips} aria-label="Back">
+            <ChevronLeft size={18} aria-hidden />
+          </button>
+          <h2 className="trips-title">
+            <Route size={20} strokeWidth={2.2} aria-hidden /> Trips
+          </h2>
+        </div>
       </header>
 
       {trips.length === 0 ? (

@@ -1,12 +1,12 @@
 import { CalendarRange } from 'lucide-react';
 import { outlookDays } from '../../core/outlook/outlook';
 import type { PlaceForecast, ScoredDay } from '../../core/types';
-import { dayLabel, dayOfMonth } from '../../lib/format';
+import { dayLabel, dayOfMonth, formatTemp, formatTempBare, type TempUnit } from '../../lib/format';
 import { scoreColor } from '../../lib/scoreColor';
 import { weatherVisual } from '../../lib/weatherIcon';
 import { useAppStore } from '../../state/store';
 
-function OutlookChip({ day }: { day: ScoredDay }) {
+function OutlookChip({ day, unit }: { day: ScoredDay; unit: TempUnit }) {
   const { Icon, color } = weatherVisual(day.weatherCode);
   return (
     <div className="outlook-chip">
@@ -16,6 +16,9 @@ function OutlookChip({ day }: { day: ScoredDay }) {
       </span>
       <Icon size={18} strokeWidth={2} color={color} aria-hidden />
       <span className="outlook-chip-dot" style={{ background: scoreColor(day.score) }} />
+      <span className="outlook-chip-temp">
+        {formatTempBare(day.tempMin, unit)} – {formatTemp(day.tempMax, unit)}
+      </span>
     </div>
   );
 }
@@ -36,6 +39,7 @@ export function OutlookStrip({
   afterDate?: string;
 }) {
   const comfort = useAppStore((s) => s.comfort);
+  const unit = useAppStore((s) => s.unit);
   const days = forecast ? outlookDays(forecast.days, afterDate, comfort) : [];
   if (days.length === 0) return null;
 
@@ -47,7 +51,7 @@ export function OutlookStrip({
       </div>
       <div className="outlook-strip">
         {days.map((d) => (
-          <OutlookChip key={d.date} day={d} />
+          <OutlookChip key={d.date} day={d} unit={unit} />
         ))}
       </div>
     </section>

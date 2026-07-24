@@ -16,12 +16,14 @@ function DetailLoading({ place, error, onBack }: { place: Place; error: Error | 
   return (
     <div className="place-detail">
       <header className="panel-sticky-header">
-        <button type="button" className="back-button" onClick={onBack}>
-          <ChevronLeft size={16} aria-hidden /> Back
-        </button>
-        <h2 className="place-detail-name">
-          {place.name} <span className="place-flag">{countryFlag(place.country)}</span>
-        </h2>
+        <div className="panel-title-row">
+          <button type="button" className="back-button" onClick={onBack} aria-label="Back">
+            <ChevronLeft size={18} aria-hidden />
+          </button>
+          <h2 className="place-detail-name">
+            {place.name} <span className="place-flag">{countryFlag(place.country)}</span>
+          </h2>
+        </div>
       </header>
       {error ? (
         <p className="place-detail-sub" role="alert">
@@ -51,9 +53,10 @@ function DetailLoading({ place, error, onBack }: { place: Place; error: Error | 
 // sheet bottom lands exactly on the viewport bottom when fully open - otherwise
 // the last row clips off-screen.
 const LIP_SNAP = 0.08;
-const SNAP_POINTS = [LIP_SNAP, 0.4, 0.7, 0.96];
-/** Where the sheet rests by default and lifts to when a detail opens. */
-const DEFAULT_SNAP = 0.7;
+const SNAP_POINTS = [LIP_SNAP, 0.4, 0.96];
+/** Default resting/opening snap - low enough to leave the map usable underneath;
+ * the user can still expand to 0.96 or collapse to the lip. */
+const DEFAULT_SNAP = 0.4;
 
 interface ResultsPanelProps {
   results: ScoredPlace[];

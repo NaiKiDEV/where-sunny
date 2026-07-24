@@ -1,3 +1,4 @@
+import { InTripView } from '../components/intrip/InTripView';
 import { MapLegend } from '../components/map/MapLegend';
 import { MapView } from '../components/map/MapView';
 import { RadarTimeline } from '../components/map/RadarTimeline';
@@ -18,6 +19,7 @@ import { useAppStore } from '../state/store';
 
 export default function App() {
   const origin = useAppStore((s) => s.origin);
+  const inTripActive = useAppStore((s) => s.inTripActive);
   const isMobile = useIsMobile();
   useSharedTrip();
   useSharedPlace();
@@ -29,7 +31,12 @@ export default function App() {
   return (
     <div className="app">
       <MapView results={results} pinned={pinnedScored} airports={airports} />
-      {origin ? (
+      {inTripActive ? (
+        // The In-Trip follow view takes over the whole surface: the map switches
+        // to follow mode underneath (MapView reads the session from the store),
+        // and the finder chrome is replaced by the driving heads-up.
+        <InTripView />
+      ) : origin ? (
         <>
           {/* Mobile keeps only the location bar afloat; filters live in the drawer
               header, and the overlay toggle folds inline into the bar's single

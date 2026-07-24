@@ -1,5 +1,16 @@
-import { useState } from 'react';
-import { ChevronLeft, MapPin, Navigation, Route, Star } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
+import {
+  ChevronLeft,
+  Clock,
+  CloudSun,
+  Compass,
+  Gauge,
+  Luggage,
+  MapPin,
+  Navigation,
+  Route,
+  Star,
+} from 'lucide-react';
 import type { ScoredDay, ScoredPlace } from '../../core/types';
 import { isNotableTerrain, terrainOf, TERRAIN_LABEL } from '../../core/candidates/feature';
 import { bestForecastWindow } from '../../core/outlook/bestWindow';
@@ -25,7 +36,7 @@ import {
   type TempUnit,
   uvBand,
 } from '../../lib/format';
-import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
+import { scoreColor } from '../../lib/scoreColor';
 import { scoreWord } from '../../lib/scoreLabel';
 import { weatherVisual } from '../../lib/weatherIcon';
 import { useAppStore } from '../../state/store';
@@ -37,6 +48,7 @@ import { BestWindowChip } from './BestWindowChip';
 import { CalendarNote } from './CalendarNote';
 import { ClimateProfile } from './ClimateProfile';
 import { ConsensusBlock } from './ConsensusBlock';
+import { DetailSection } from './DetailSection';
 import { NearbyPoi } from './NearbyPoi';
 import { NightSkyNote } from './NightSkyNote';
 import { OutlookStrip } from './OutlookStrip';
@@ -66,6 +78,7 @@ function DayChip({
     <button
       type="button"
       className={`day-chip${isActive ? ' is-active' : ''}${isInWindow ? ' is-window' : ''}`}
+      style={{ '--chip-score': scoreColor(day.score) } as CSSProperties}
       onClick={onClick}
     >
       <span className="day-chip-label">
@@ -73,7 +86,6 @@ function DayChip({
         <span className="day-chip-date">{dayOfMonth(day.date)}</span>
       </span>
       <Icon size={18} strokeWidth={2} color={color} aria-hidden />
-      <span className="day-chip-dot" style={{ background: scoreColor(day.score) }} />
       <span className="day-chip-temp">{formatTemp(day.tempMax, unit)}</span>
     </button>
   );
@@ -153,15 +165,19 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
 
   return (
     // reveal-group: the container owns the section entrances - each direct child
-    // (header + section components) rises in with the capped stagger when a
-    // place opens. Section components deliberately add no entrance of their own.
+    // (header + at-a-glance card + accordion groups) rises in with the capped
+    // stagger when a place opens. Section components add no entrance of their own.
     <div className="place-detail reveal-group">
       <header className="panel-sticky-header">
-        <button type="button" className="back-button" onClick={closeDetail}>
-          <ChevronLeft size={16} aria-hidden /> Back
-        </button>
-
-        <div className="place-detail-title">
+        <div className="panel-title-row">
+          <button
+            type="button"
+            className="back-button"
+            onClick={closeDetail}
+            aria-label="Back"
+          >
+            <ChevronLeft size={18} aria-hidden />
+          </button>
           <div className="place-detail-title-text">
             <h2 className="place-detail-name">
               {place.name} <span className="place-flag">{countryFlag(place.country)}</span>
@@ -172,15 +188,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
               {elevationText && ` · ${elevationText}`}
             </p>
           </div>
-          <span className="score-badge-stack">
-            <span
-              className="score-badge score-badge-lg"
-              style={{ background: scoreColor(scored.score), color: scoreTextColor(scored.score) }}
-            >
-              {scored.score}
-            </span>
-            <span className="score-word">{scoreWord(scored.score)}</span>
-          </span>
         </div>
 
         {!isHome && (
@@ -255,41 +262,75 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </div>
       )}
 
-      <div className="day-strip" role="tablist" aria-label="Forecast days">
-        {scored.days.map((d) => (
-          <DayChip
-            key={d.date}
-            day={d}
-            unit={unit}
-            isActive={d.date === day.date}
-            isInWindow={windowDates.has(d.date)}
-            onClick={() => setActiveDate(d.date)}
-          />
-        ))}
-      </div>
+      {/* At-a-glance decision card - always visible, never collapses. The verdict
+          banner tints itself with the SELECTED day's score, so score + word + tint
+          move together with the day strip; ink text stays for contrast. */}
+      <div className="place-glance">
+        <div
+          className="place-glance-verdict"
+          style={{ '--score': scoreColor(day.score) } as CSSProperties}
+        >
+          <span className="place-glance-score">{day.score}</span>
+          <span className="place-glance-verdict-label">
+            <span className="place-glance-word">{scoreWord(day.score)}</span>
+            <span className="place-glance-cap">sun score</span>
+          </span>
+        </div>
 
-      <BestWindowChip
-        forecast={extended.forecast}
-        onSelectDay={(d) => {
-          // The window can slide past the 7-day strip; only select real chips.
-          if (scored.days.some((x) => x.date === d)) setActiveDate(d);
-        }}
-      />
+        <div className="day-strip" role="tablist" aria-label="Forecast days">
+          {scored.days.map((d) => (
+            <DayChip
+              key={d.date}
+              day={d}
+              unit={unit}
+              isActive={d.date === day.date}
+              isInWindow={windowDates.has(d.date)}
+              onClick={() => setActiveDate(d.date)}
+            />
+          ))}
+        </div>
+
+        <div className="place-glance-headline">
+          <span className="day-stats-icon" aria-hidden>
+            <WeatherGlyph size={20} strokeWidth={2} color={weatherColor} />
+          </span>
+          <span>
+            {weatherLabel} · {dayLabel(day.date)}
+          </span>
+        </div>
+
+        <dl className="place-glance-stats">
+          <div>
+            <dt>Sunshine</dt>
+            <dd>{formatSunHours(day.sunshineDuration)}</dd>
+          </div>
+          <div>
+            <dt>Temperature</dt>
+            <dd>
+              {formatTempBare(day.tempMin, unit)} – {formatTemp(day.tempMax, unit)}
+            </dd>
+          </div>
+          <div>
+            <dt>Rain chance</dt>
+            <dd>{Math.round(day.precipProbMax)}%</dd>
+          </div>
+        </dl>
+
+        <BestWindowChip
+          forecast={extended.forecast}
+          onSelectDay={(d) => {
+            // The window can slide past the 7-day strip; only select real chips.
+            if (scored.days.some((x) => x.date === d)) setActiveDate(d);
+          }}
+        />
+      </div>
 
       <OutlookStrip
         forecast={extended.forecast}
         afterDate={scored.days[scored.days.length - 1]?.date}
       />
 
-      <div className="day-stats">
-        <div className="day-stats-headline">
-          <span className="day-stats-icon" aria-hidden>
-            <WeatherGlyph size={22} strokeWidth={2} color={weatherColor} />
-          </span>
-          <span>
-            {weatherLabel} · {dayLabel(day.date)}
-          </span>
-        </div>
+      <DetailSection icon={Clock} label="Hour by hour" defaultOpen>
         {insight.isLoadingHours ? (
           <p className="sun-timeline-note">Loading hour-by-hour…</p>
         ) : hours.length > 0 ? (
@@ -307,22 +348,8 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </div>
         <dl className="day-stats-grid">
           <div>
-            <dt>Sunshine</dt>
-            <dd>{formatSunHours(day.sunshineDuration)}</dd>
-          </div>
-          <div>
             <dt>Cloud cover</dt>
             <dd>{Math.round(day.cloudCoverMean)}%</dd>
-          </div>
-          <div>
-            <dt>Rain chance</dt>
-            <dd>{Math.round(day.precipProbMax)}%</dd>
-          </div>
-          <div>
-            <dt>Temperature</dt>
-            <dd>
-              {formatTempBare(day.tempMin, unit)} – {formatTemp(day.tempMax, unit)}
-            </dd>
           </div>
           {day.apparentTempMax !== undefined && (
             <div>
@@ -345,64 +372,61 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
             </div>
           )}
         </dl>
-      </div>
+      </DetailSection>
 
-      <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
+      <DetailSection icon={Gauge} label="Why this score">
+        <ScoreBreakdown day={day} />
+      </DetailSection>
 
-      <ScoreBreakdown day={day} />
-
-      <AirQualityNote
-        coords={place}
-        activeDate={day.date}
-        windowDates={scored.windowDays.map((d) => d.date)}
-      />
-
-      <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
-
-      {!isHome && (
-        <CalendarNote
-          place={place}
+      <DetailSection icon={CloudSun} label="Sea, air & sky">
+        <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
+        <AirQualityNote
+          coords={place}
           activeDate={day.date}
           windowDates={scored.windowDays.map((d) => d.date)}
         />
-      )}
+        <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
+        {!isHome && (
+          <CalendarNote
+            place={place}
+            activeDate={day.date}
+            windowDates={scored.windowDays.map((d) => d.date)}
+          />
+        )}
+        <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
+      </DetailSection>
 
-      <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
-
-      <AboutPlace place={place} />
-
-      {place.kind !== 'airport' && <NearbyPoi coords={place} />}
-
-      <ClimateProfile coords={place} />
-
-      <PracticalInfo place={place} timezone={extended.forecast?.timezone} />
-
-      {!isHome && <FlightLinks place={place} date={day.date} />}
-
-      {!isHome && (
-        <StayLinks
-          placeName={place.name}
-          countryName={countryDisplayName(place)}
-          checkIn={stayCheckIn}
-          checkOut={stayCheckOut}
-          currency={currency}
-        />
-      )}
+      <DetailSection icon={Compass} label="About this place">
+        <AboutPlace place={place} />
+        {place.kind !== 'airport' && <NearbyPoi coords={place} />}
+        <ClimateProfile coords={place} />
+      </DetailSection>
 
       {!isHome && (
-        <div className="detail-actions">
-          <a
-            className="directions-link"
-            href={directionsUrl(place.lat, place.lon)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Navigation size={15} aria-hidden /> Directions
-          </a>
-          <button type="button" className="detail-action-secondary" onClick={startFromHere}>
-            <MapPin size={15} aria-hidden /> Start from here
-          </button>
-        </div>
+        <DetailSection icon={Luggage} label="Getting there & staying">
+          <PracticalInfo place={place} timezone={extended.forecast?.timezone} />
+          <FlightLinks place={place} date={day.date} />
+          <StayLinks
+            placeName={place.name}
+            countryName={countryDisplayName(place)}
+            checkIn={stayCheckIn}
+            checkOut={stayCheckOut}
+            currency={currency}
+          />
+          <div className="detail-actions">
+            <a
+              className="directions-link"
+              href={directionsUrl(place.lat, place.lon)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Navigation size={15} aria-hidden /> Directions
+            </a>
+            <button type="button" className="detail-action-secondary" onClick={startFromHere}>
+              <MapPin size={15} aria-hidden /> Start from here
+            </button>
+          </div>
+        </DetailSection>
       )}
     </div>
   );

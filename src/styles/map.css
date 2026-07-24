@@ -3,6 +3,12 @@
   inset: 0;
 }
 
+/* Long-press to open a point is handled in JS (MapView); stop mobile Safari from
+   hijacking the hold with its native text/image callout. */
+.maplibregl-canvas {
+  -webkit-touch-callout: none;
+}
+
 /* user location marker */
 /* Soft one-shot mount fade-in (fade-in keyframe from global.css). This is the
    only DOM marker on the map - result/score markers are canvas map layers, so
@@ -47,9 +53,40 @@
   }
 }
 
+/* open-location marker */
+/* Sun-toned teardrop pinning whatever detail is open (previewed point or the
+   selected ranked place). A filled pin, deliberately distinct from the user's
+   ink dot + pulse and from the flat score circles. Soft one-shot mount fade-in
+   per the animation language; a static drop-shadow + surface rim keep it legible
+   over both light land and darker water tiles. */
+.open-place-marker {
+  width: 28px;
+  height: 34px;
+  animation: fade-in var(--dur-base) ease both;
+  filter: drop-shadow(0 2px 3px rgba(43, 33, 21, 0.45));
+  cursor: pointer;
+}
+
+.open-place-marker-pin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--color-sun-600);
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+  /* rim outside the fill, so the surface stroke reads as a clean edge */
+  paint-order: stroke;
+}
+
+.open-place-marker-eye {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Skip the one-shot entrances; elements land in their final (opacity: 1) state. */
   .user-marker,
+  .open-place-marker,
   .radar-timeline {
     animation: none;
   }
