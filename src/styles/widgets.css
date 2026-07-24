@@ -578,8 +578,17 @@
 
 .search-dialog {
   width: min(480px, 100%);
+  /* dvh tracks the *visible* viewport: iOS resolves vh against the large
+     (URL-bar-hidden) viewport, which parks the sheet's bottom under the browser
+     chrome where it can't be reached. vh stays as a fallback for old engines. */
   max-height: 70vh;
+  max-height: 70dvh;
   overflow-y: auto;
+  /* Keep the drag inside the sheet. Without this, WebKit chains an
+     inner-scroll gesture to the fixed (non-scrolling) page and eats it as
+     rubber-banding, so the modal feels frozen on iOS. */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
@@ -1051,6 +1060,9 @@
 .currency-picker-list {
   max-height: 200px;
   overflow-y: auto;
+  /* Same iOS fix as the modal sheets: keep the scroll inside this list. */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1169,8 +1181,13 @@
 /* Shared shell for ScoreInfoSheet and BannedCountriesSheet. */
 .score-info-sheet {
   width: min(520px, 100%);
+  /* dvh so the last row clears iOS browser chrome; see .search-dialog. */
   max-height: 84vh;
+  max-height: 84dvh;
   overflow-y: auto;
+  /* Contain the touch scroll so iOS doesn't hand it to the fixed page. */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);

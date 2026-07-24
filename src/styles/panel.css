@@ -11,6 +11,7 @@
   box-shadow: var(--shadow-soft);
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ============ mobile bottom drawer (vaul) ============ */
@@ -88,8 +89,14 @@
 
 .drawer-scroll {
   flex: 1;
+  /* A flex child defaults to min-height:auto, which refuses to shrink below its
+     content and so never scrolls - the content overflows the sheet instead.
+     min-height:0 lets it shrink to the flex box and hand overflow to its own
+     scroller. */
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   /* Clears the home-indicator area and gives the last row breathing room so it
      never sits flush against (or under) the fold. */
   padding-bottom: calc(var(--safe-bottom) + var(--space-6));
