@@ -44,7 +44,7 @@ export function NightSkyNote({ hoursByDate, date, coords }: NightSkyNoteProps) {
   const Icon = isClear ? MoonStar : CloudMoon;
 
   return (
-    <p className="night-sky-note">
+    <p className='inset-note night-sky-note'>
       <Icon size={16} strokeWidth={2} aria-hidden />
       <span>
         {outlook.clearWindow ? (

@@ -28,6 +28,7 @@
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   background: var(--color-surface-veil);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-chip);
@@ -88,6 +89,7 @@
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface-veil);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
@@ -96,7 +98,9 @@
   text-align: center;
 }
 
-/* End-of-trip acknowledgement (within ~1.5 km of the final stop). */
+/* End-of-trip acknowledgement. Shown once the run has latched the final stop's
+   arrival, or once the cursor has been stepped past the last stop - it sits
+   alongside the rest of the heads-up chrome rather than replacing it. */
 .intrip-arrived {
   display: flex;
   flex-direction: column;
@@ -105,6 +109,7 @@
   padding: var(--space-4);
   background: var(--color-surface-veil);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
@@ -117,8 +122,25 @@
   color: var(--color-ink);
   text-align: center;
 }
-.intrip-arrived .intrip-recenter {
-  align-self: center;
+
+/* Manual cursor overrides: a closed road or a changed plan traps a purely
+   monotonic model, so "skip" and "back" are part of the surface. Quiet pills,
+   veiled when they stand on the map and plain when they sit on a card. */
+.intrip-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.intrip-nav-centered {
+  justify-content: center;
+}
+.intrip-nav-btn {
+  background: var(--color-surface-veil);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-chip);
+  color: var(--color-ink);
+  animation: intrip-rise var(--dur-base) var(--ease-out) both;
 }
 
 /* Road-ahead: driving conditions coming up, each with a distance. A hazard
@@ -135,6 +157,7 @@
   padding: var(--space-1) var(--space-3);
   background: var(--color-surface-veil);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-chip);
@@ -167,6 +190,7 @@
   padding: var(--space-4);
   background: var(--color-surface-veil);
   backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
@@ -188,7 +212,7 @@
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 .intrip-arrival-main {
@@ -267,6 +291,7 @@
   color: var(--color-ink);
   background: var(--color-surface-veil);
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-chip);
@@ -311,6 +336,8 @@
 @media (prefers-reduced-motion: reduce) {
   .intrip-header,
   .intrip-arrival,
+  .intrip-arrived,
+  .intrip-nav-btn,
   .intrip-road-flag {
     animation: none;
   }

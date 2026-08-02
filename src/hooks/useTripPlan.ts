@@ -1,17 +1,13 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { scoreDays } from '../core/scoring/score';
-import { windowDates } from '../core/scoring/window';
 import { planTrip, type StopPlan } from '../core/trip/schedule';
 import type { Trip } from '../core/trip/trip';
 import { fetchSeaTemps, fetchTripForecasts } from '../core/trip/tripForecast';
 import { formatClock } from '../lib/format';
 import { useAppStore } from '../state/store';
-import { useLocalDate } from './useLocalDate';
-
-// Below this elevation a finite sea-surface reading is plausibly the stop's own
-// coast; higher up it's a distant sea cell, so we don't call it a beach.
-const COASTAL_MAX_ELEVATION_M = 200;
+import { forecastQueryKey } from './forecastKeys';
+import { useTravelDates } from './useTravelDates';
 
 export interface StopInsight {
   plan: StopPlan;
@@ -35,22 +31,30 @@ export function useTripPlan(trip: Trip | null): TripPlan {
   const comfort = useAppStore((s) => s.comfort);
   const stops = trip?.stops ?? [];
   const keyPart = stops.map((s) => s.placeKey).join(',');
-  const coords = stops.map((s) => ({ lat: s.place.lat, lon: s.place.lon }));
+  // Elevation rides along so fetchSeaTemps can skip inland stops entirely
+  // rather than spending a request to be told there is no sea.
+  const coords = stops.map((s) => ({
+    lat: s.place.lat,
+    lon: s.place.lon,
+    elevation: s.place.elevation,
+  }));
+
+  // 'week' is the legacy scheduling span, kept as the fallback so a trip built
+  // before the user ever picked dates still schedules exactly as it did.
+  const { dates, forecastDays } = useTravelDates('week');
 
   const forecastQuery = useQuery({
-    queryKey: ['trip-forecast', keyPart],
+    queryKey: forecastQueryKey('trip-forecast', [keyPart], forecastDays),
     enabled: stops.length > 0,
-    queryFn: () => fetchTripForecasts(coords),
+    queryFn: () => fetchTripForecasts(coords, { days: forecastDays }),
   });
 
+  // Sea temperature is a separate, horizon-independent probe - no day count here.
   const seaQuery = useQuery({
     queryKey: ['trip-sea', keyPart],
     enabled: stops.length > 0,
     queryFn: () => fetchSeaTemps(coords),
   });
-
-  const todayIso = useLocalDate();
-  const dates = useMemo(() => windowDates('week'), [todayIso]);
 
   const byKey = useMemo(() => {
     const map = new Map<string, StopInsight>();
@@ -59,14 +63,14 @@ export function useTripPlan(trip: Trip | null): TripPlan {
     const plans = planTrip(stops, scoredByStop, dates);
     plans.forEach((plan, i) => {
       const forecast = forecastQuery.data![i];
-      const stopPlace = stops[i].place;
+      // The elevation gate now lives in fetchSeaTemps, so a reading here is
+      // already from a stop low enough to plausibly be its own coast.
       const sea = seaQuery.data?.[i];
-      const isLowland = stopPlace.elevation === undefined || stopPlace.elevation < COASTAL_MAX_ELEVATION_M;
       map.set(plan.placeKey, {
         plan,
         sunrise: forecast ? formatClock(forecast.sunrise[plan.dayIndex] ?? '') : undefined,
         sunset: forecast ? formatClock(forecast.sunset[plan.dayIndex] ?? '') : undefined,
-        seaTempC: typeof sea === 'number' && isLowland ? sea : undefined,
+        seaTempC: typeof sea === 'number' ? sea : undefined,
       });
     });
     return map;

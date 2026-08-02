@@ -22,10 +22,19 @@ export function TripProgressHeader({
       <div className="intrip-header-text">
         <span className="intrip-trip-name">{tripName}</span>
         <span className="intrip-stop-count">
-          {offRoute ? 'Off the planned route' : `Stop ${stopNumber} of ${stopCount}`}
+          {offRoute
+            ? 'Off the planned route'
+            : stopCount === 0
+              ? 'No stops yet'
+              : `Stop ${stopNumber} of ${stopCount}`}
         </span>
       </div>
-      <button type="button" className="intrip-exit" onClick={onExit} aria-label="Leave trip view">
+      <button
+        type="button"
+        className="intrip-exit touch-target"
+        onClick={onExit}
+        aria-label="Leave trip view"
+      >
         <X size={18} strokeWidth={2.2} aria-hidden />
       </button>
     </header>

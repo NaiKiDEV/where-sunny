@@ -23,8 +23,12 @@ export interface DestinationGuideResult {
 export function useDestinationGuide(place: Place | null): DestinationGuideResult {
   const enabled = !!place && place.kind !== 'airport';
 
+  // Coordinates are part of the key, not decoration: `place.key` is a `c{index}`
+  // minted by array position in the bundled city list, so a dataset rebuild can
+  // point the same key at a different city. Without them a persisted guide
+  // would resurface under the wrong place after an update.
   const query = useQuery({
-    queryKey: ['guide', place?.key],
+    queryKey: ['guide', place?.key, place?.lat.toFixed(2), place?.lon.toFixed(2)],
     enabled,
     staleTime: STALE_MS,
     gcTime: GC_MS,

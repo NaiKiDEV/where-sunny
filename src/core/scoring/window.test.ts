@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addIsoDays, windowDates } from './window';
+import { addIsoDays, windowDates, windowRange } from './window';
 
 // 2026-07-10 is a Friday
 const FRIDAY = new Date(2026, 6, 10, 15, 30);
@@ -58,5 +58,31 @@ describe('addIsoDays', () => {
   it('rolls over month and year boundaries', () => {
     expect(addIsoDays('2026-07-31', 1)).toBe('2026-08-01');
     expect(addIsoDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+describe('windowRange', () => {
+  it('spans the first and last date of the window', () => {
+    expect(windowRange('today', FRIDAY)).toEqual({ start: '2026-07-10', end: '2026-07-10' });
+    expect(windowRange('weekend', FRIDAY)).toEqual({ start: '2026-07-11', end: '2026-07-12' });
+    expect(windowRange('week', FRIDAY)).toEqual({ start: '2026-07-10', end: '2026-07-16' });
+  });
+
+  it('collapses to a single day when the window is one day', () => {
+    expect(windowRange('tomorrow', FRIDAY)).toEqual({ start: '2026-07-11', end: '2026-07-11' });
+    expect(windowRange('weekend', SUNDAY)).toEqual({ start: '2026-07-12', end: '2026-07-12' });
+  });
+
+  it('agrees with windowDates for every preset and weekday', () => {
+    for (const id of ['today', 'tomorrow', 'weekend', 'week'] as const) {
+      for (let dow = 0; dow < 7; dow++) {
+        const now = new Date(2026, 6, 5 + dow); // 2026-07-05 is a Sunday
+        const dates = windowDates(id, now);
+        const range = windowRange(id, now);
+        expect(range.start).toBe(dates[0]);
+        expect(range.end).toBe(dates[dates.length - 1]);
+        expect(range.start <= range.end).toBe(true);
+      }
+    }
   });
 });

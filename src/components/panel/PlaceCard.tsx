@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Star } from 'lucide-react';
 import type { ScoredPlace } from '../../core/types';
 import { countryFlag, dayLabel, formatDistance, formatSunHours, formatTemp } from '../../lib/format';
@@ -12,7 +13,7 @@ interface PlaceCardProps {
   rank?: number;
 }
 
-export function PlaceCard({ scored, rank }: PlaceCardProps) {
+function PlaceCardRow({ scored, rank }: PlaceCardProps) {
   const selectPlace = useAppStore((s) => s.selectPlace);
   const unit = useAppStore((s) => s.unit);
   const system = useAppStore((s) => s.unitSystem);
@@ -46,3 +47,8 @@ export function PlaceCard({ scored, rank }: PlaceCardProps) {
     </li>
   );
 }
+
+// "Show all" renders up to 300 of these; `scored` comes from a stable useMemo
+// and the store selectors are atomic, so memo keeps unrelated panel re-renders
+// off the whole list.
+export const PlaceCard = memo(PlaceCardRow);

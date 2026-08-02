@@ -37,7 +37,7 @@ export function Segmented<T extends string>({
           type="button"
           role="radio"
           aria-checked={option.id === value}
-          className={`segmented-option${option.id === value ? ' is-active' : ''}`}
+          className={`segmented-option touch-target${option.id === value ? ' is-active' : ''}`}
           onClick={() => onChange(option.id)}
         >
           {option.label}

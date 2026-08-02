@@ -72,6 +72,10 @@ export interface DayForecast {
   apparentTempMin?: number; // °C
   uvIndexMax?: number; // 0–11+ UV index, peak of day
   windMax?: number; // km/h, max 10 m wind speed
+  // Rain volume (score model v2). Optional like the rest: forecasts cached
+  // before v2 rehydrate without them and must still score.
+  precipSum?: number; // mm, total precipitation over the day
+  precipHours?: number; // hours of the day with measurable precipitation
   // Snow (requested on the single-place path only - see openMeteo.ts PLACE_DAILY_VARS).
   snowfallSum?: number; // cm, daily snowfall total
   snowDepthMax?: number; // m, daily max snow depth on the ground

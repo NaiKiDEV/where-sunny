@@ -11,6 +11,7 @@ import { FlightSearch } from '../flights/FlightSearch';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { countryFlag } from '../../lib/format';
 import { MAX_PINS, useAppStore } from '../../state/store';
+import { useEscapeKey, useFocusTrap } from './overlayHooks';
 import { Segmented } from './Segmented';
 import { SearchEmptyState } from './SearchEmptyState';
 
@@ -64,6 +65,7 @@ export function SearchDialog() {
   const [isSearching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const isOpen = searchMode !== null;
   const isAirport = searchMode === 'airport';
@@ -83,9 +85,10 @@ export function SearchDialog() {
     (m) => !isBanned({ country: m.country, countryCode: m.countryCode }),
   );
 
-  useEffect(() => {
-    if (isOpen) inputRef.current?.focus();
-  }, [isOpen]);
+  // Full-overlay contract (§7.1): focus lands on the query input, Tab stays
+  // inside, Escape closes, and focus returns to the trigger chip afterwards.
+  useFocusTrap(isOpen, dialogRef, inputRef);
+  useEscapeKey(isOpen, closeSearch);
 
   // Geocoding only backs the place modes; airports search a bundled list
   // locally and the flights tab has its own pickers.
@@ -116,15 +119,6 @@ export function SearchDialog() {
       clearTimeout(handle);
     };
   }, [trimmed, isOpen, isAirport]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeSearch();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, closeSearch]);
 
   if (!isOpen) return null;
 
@@ -184,12 +178,25 @@ export function SearchDialog() {
     else addPin({ ...airportToPlace(airport), kind: 'pin', key });
   };
 
+  // A search the user typed always resolves visibly (§8): an empty <ul> left the
+  // query sitting above blank space, with no way to tell a typo from a stall.
+  const hasQuery = trimmed.length >= MIN_QUERY;
+  const showAirportEmpty = isAirport && hasQuery && !airportsLoading && airportMatches.length === 0;
+  const showPlaceEmpty =
+    !isAirport && !isFlights && hasQuery && !isSearching && !searchError && visibleMatches.length === 0;
+  // Geocoding found places but the ban list hid every one - saying "no matches"
+  // there would be untrue and would point at the wrong fix.
+  const isAllBanned = showPlaceEmpty && matches.length > 0;
+
   return (
     <div className="search-backdrop" onClick={closeSearch}>
       <div
+        ref={dialogRef}
         className="search-dialog"
         role="dialog"
+        aria-modal="true"
         aria-label={ariaLabel}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="search-title">{title}</h2>
@@ -213,7 +220,12 @@ export function SearchDialog() {
           />
         )}
         {searchMode === 'origin' && (
-          <button type="button" className="search-locate" onClick={locate} disabled={geoStatus === 'locating'}>
+          <button
+            type="button"
+            className="search-locate touch-target"
+            onClick={locate}
+            disabled={geoStatus === 'locating'}
+          >
             <MapPin size={15} aria-hidden /> {geoStatus === 'locating' ? 'Locating…' : 'Use my location'}
           </button>
         )}
@@ -242,61 +254,86 @@ export function SearchDialog() {
         ) : isExplore && trimmed.length === 0 ? (
           <SearchEmptyState />
         ) : isAirport ? (
-          <ul className="search-results">
-            {airportMatches.map((airport) => {
-              const isWatched = pinnedKeys.has(airportPinKey(airport));
-              return (
-                <li key={airport.key} className="search-result-row">
-                  <button type="button" className="search-result" onClick={() => pickAirport(airport)}>
-                    <span className="search-result-name">
-                      {airport.iata && <span className="search-result-code">{airport.iata}</span>}
-                      {countryFlag(airport.country)} {airport.name}
-                    </span>
-                    <span className="search-result-meta">
-                      {[airport.municipality, airport.country].filter(Boolean).join(', ')} · tap for details
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`pin-toggle${isWatched ? ' is-pinned' : ''}`}
-                    aria-label={isWatched ? `Stop watching ${airport.name}` : `Watch ${airport.name}`}
-                    disabled={!isWatched && isPinLimitReached}
-                    onClick={() => toggleAirportPin(airport)}
-                  >
-                    <Star size={18} strokeWidth={2} fill={isWatched ? 'currentColor' : 'none'} aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul className="search-results">
+              {airportMatches.map((airport) => {
+                const isWatched = pinnedKeys.has(airportPinKey(airport));
+                return (
+                  <li key={airport.key} className="search-result-row">
+                    <button type="button" className="search-result" onClick={() => pickAirport(airport)}>
+                      <span className="search-result-name">
+                        {airport.iata && <span className="search-result-code">{airport.iata}</span>}
+                        {countryFlag(airport.country)} {airport.name}
+                      </span>
+                      <span className="search-result-meta">
+                        {[airport.municipality, airport.country].filter(Boolean).join(', ')} · tap for details
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`pin-toggle${isWatched ? ' is-pinned' : ''}`}
+                      aria-label={isWatched ? `Stop watching ${airport.name}` : `Watch ${airport.name}`}
+                      disabled={!isWatched && isPinLimitReached}
+                      onClick={() => toggleAirportPin(airport)}
+                    >
+                      <Star size={18} strokeWidth={2} fill={isWatched ? 'currentColor' : 'none'} aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {showAirportEmpty && (
+              <p className="search-empty">
+                No airports match &ldquo;{trimmed}&rdquo; - try the IATA or ICAO code, or the city
+                name.
+              </p>
+            )}
+          </>
         ) : (
-          <ul className="search-results">
-            {visibleMatches.map((match) => {
-              const isPinned = pinnedKeys.has(`p${match.id}`);
-              return (
-                <li key={match.id} className="search-result-row">
-                  <button type="button" className="search-result" onClick={() => pickPlace(match)}>
-                    <span className="search-result-name">
-                      {countryFlag(match.country.length === 2 ? match.country : '')} {match.name}
-                    </span>
-                    <span className="search-result-meta">
-                      {[match.admin1, match.country].filter(Boolean).join(', ')}
-                      {searchMode === 'origin' ? ' · tap to start here' : ' · tap for details'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`pin-toggle${isPinned ? ' is-pinned' : ''}`}
-                    aria-label={isPinned ? `Stop watching ${match.name}` : `Watch ${match.name}`}
-                    disabled={!isPinned && isPinLimitReached}
-                    onClick={() => togglePlacePin(match)}
-                  >
-                    <Star size={18} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul className="search-results">
+              {visibleMatches.map((match) => {
+                const isPinned = pinnedKeys.has(`p${match.id}`);
+                return (
+                  <li key={match.id} className="search-result-row">
+                    <button type="button" className="search-result" onClick={() => pickPlace(match)}>
+                      <span className="search-result-name">
+                        {countryFlag(match.country.length === 2 ? match.country : '')} {match.name}
+                      </span>
+                      <span className="search-result-meta">
+                        {[match.admin1, match.country].filter(Boolean).join(', ')}
+                        {searchMode === 'origin' ? ' · tap to start here' : ' · tap for details'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`pin-toggle${isPinned ? ' is-pinned' : ''}`}
+                      aria-label={isPinned ? `Stop watching ${match.name}` : `Watch ${match.name}`}
+                      disabled={!isPinned && isPinLimitReached}
+                      onClick={() => togglePlacePin(match)}
+                    >
+                      <Star size={18} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {showPlaceEmpty && (
+              <p className="search-empty">
+                {isAllBanned ? (
+                  <>
+                    Every match for &ldquo;{trimmed}&rdquo; sits in a banned country - check your ban
+                    list in settings.
+                  </>
+                ) : (
+                  <>
+                    No places match &ldquo;{trimmed}&rdquo; - try a broader search, or a larger town
+                    nearby.
+                  </>
+                )}
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>

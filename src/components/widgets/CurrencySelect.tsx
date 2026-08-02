@@ -66,7 +66,12 @@ export function CurrencySelect({ value, onChange, ariaLabel }: CurrencySelectPro
           aria-label={`Search ${ariaLabel.toLowerCase()}`}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Escape') {
+              // Collapse just this picker - without stopping here the settings
+              // popover's own Escape handler would close the menu around it too.
+              e.stopPropagation();
+              setOpen(false);
+            }
             // A single match is an unambiguous pick - Enter commits it.
             if (e.key === 'Enter' && results.length === 1) select(results[0]);
           }}

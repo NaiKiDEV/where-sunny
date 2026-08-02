@@ -1,18 +1,35 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Drawer } from 'vaul';
+import { forecastHorizon } from '../../core/dates/horizon';
+import type { DateRange } from '../../core/dates/range';
 import type { Place, ScoredPlace } from '../../core/types';
+import { useLocalDate } from '../../hooks/useLocalDate';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { usePreviewPlace } from '../../hooks/usePreviewPlace';
-import { countryFlag } from '../../lib/format';
+import { useTravelDates } from '../../hooks/useTravelDates';
+import { countryFlag, formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { FilterControls } from '../widgets/TopControls';
 import { PlaceDetail } from './PlaceDetail';
+import { RankedWindowsView } from './RankedWindowsView';
 import { ResultsList } from './ResultsList';
 import { TripsView } from './TripsView';
+import { WatchDatesButton } from './WatchDatesButton';
+
+interface DetailLoadingProps {
+  place: Place;
+  error: Error | null;
+  /** Set when no forecast can ever arrive for the picked dates - shown instead
+   *  of a loading line that would otherwise never resolve. */
+  note: string | null;
+  /** The travel span the note is about, so it can be followed from here. */
+  range: DateRange;
+  onBack: () => void;
+}
 
 /** Detail-shaped placeholder while a previewed destination's forecast is fetched. */
-function DetailLoading({ place, error, onBack }: { place: Place; error: Error | null; onBack: () => void }) {
+function DetailLoading({ place, error, note, range, onBack }: DetailLoadingProps) {
   return (
     <div className="place-detail">
       <header className="panel-sticky-header">
@@ -29,6 +46,16 @@ function DetailLoading({ place, error, onBack }: { place: Place; error: Error | 
         <p className="place-detail-sub" role="alert">
           Couldn't load this forecast - check your connection and try again.
         </p>
+      ) : note ? (
+        <>
+          <p className="place-detail-sub">{note}</p>
+          {/* The one moment following a span is obviously worth it: the user
+              picked dates the forecast cannot reach yet. The button gates
+              itself, so the row collapses when the dates are simply past. */}
+          <div className="place-detail-actions watch-dates-row">
+            <WatchDatesButton place={place} range={range} />
+          </div>
+        </>
       ) : (
         <>
           <p className="place-detail-sub">Loading forecast…</p>
@@ -75,8 +102,25 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   const tripsOpen = useAppStore((s) => s.tripsOpen);
   const bannedManagerOpen = useAppStore((s) => s.bannedManagerOpen);
   const settingsOpen = useAppStore((s) => s.settingsOpen);
+  const timeWindow = useAppStore((s) => s.timeWindow);
+  const { range, dates } = useTravelDates(timeWindow);
+  const todayIso = useLocalDate();
   const preview = usePreviewPlace();
   const [snap, setSnap] = useState<number | string | null>(DEFAULT_SNAP);
+  // Local, not persisted: the ranking answers whatever span is picked right
+  // now, so there is nothing worth restoring on a later visit. Kept out of the
+  // store deliberately - opening a detail from the ranking must return to it,
+  // which falls out of this living alongside (not inside) the store's view flags.
+  const [rankingOpen, setRankingOpen] = useState(false);
+
+  // A preview can never score when the span sits outside the forecast horizon,
+  // so the loading line would sit there forever. Say why instead (§8).
+  const unforecastableNote =
+    dates.length > 0
+      ? null
+      : range.end < todayIso
+        ? 'Those travel dates have passed - pick new dates to see this forecast.'
+        : `Forecasts reach ${formatWeekendDate(forecastHorizon(todayIso).end)} - these travel dates are past that.`;
 
   const selected =
     pinnedScored.find((r) => r.place.key === selectedPlaceKey) ??
@@ -89,12 +133,12 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   const detailKey = previewPlace?.key ?? selectedPlaceKey;
 
   // Opening any surface that takes over the sheet - a place detail (often by
-  // tapping a map pin) or the trips view - should lift it into view when it's
-  // tucked at the lip or a low snap, and never collapse it if it is already at
-  // or above the default resting snap. `openTrips` clears the selection, so a
-  // detailKey and trips are never live together; keying on both makes the lift
-  // fire when either opens or when selection jumps between places.
-  const takeoverKey = tripsOpen ? 'trips' : detailKey;
+  // tapping a map pin), the trips view, or the ranking - should lift it into
+  // view when it's tucked at the lip or a low snap, and never collapse it if it
+  // is already at or above the default resting snap. `openTrips` clears the
+  // selection, so a detailKey and trips are never live together; the detail can
+  // open *over* the ranking, so it is read first.
+  const takeoverKey = detailKey ?? (tripsOpen ? 'trips' : rankingOpen ? 'ranking' : null);
   useEffect(() => {
     if (!takeoverKey) return;
     setSnap((current) =>
@@ -104,22 +148,36 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
 
   // A stable id for the currently shown view. Switching it remounts the wrapper
   // below so the .reveal entrance replays on every list <-> detail <-> trips
-  // swap (and when the detail jumps between places). openTrips clears the
-  // selection, so a detailKey and trips are never live at the same time.
-  const viewKey = detailKey ?? (tripsOpen ? 'trips' : 'list');
+  // <-> ranking swap (and when the detail jumps between places). openTrips
+  // clears the selection, so a detailKey and trips are never live together.
+  const viewKey = detailKey ?? (tripsOpen ? 'trips' : rankingOpen ? 'ranking' : 'list');
 
   let content: ReactNode;
   if (previewPlace) {
     content = preview.scored ? (
       <PlaceDetail key={preview.scored.place.key} scored={preview.scored} />
     ) : (
-      <DetailLoading place={previewPlace} error={preview.error} onBack={closeDetail} />
+      <DetailLoading
+        place={previewPlace}
+        error={preview.error}
+        note={unforecastableNote}
+        range={range}
+        onBack={closeDetail}
+      />
     );
   } else if (selected) {
     // key resets the detail's active-day state when selection jumps between places
     content = <PlaceDetail key={selected.place.key} scored={selected} />;
   } else if (tripsOpen) {
     content = <TripsView />;
+  } else if (rankingOpen) {
+    content = (
+      <RankedWindowsView
+        results={results}
+        pinnedScored={pinnedScored}
+        onBack={() => setRankingOpen(false)}
+      />
+    );
   } else {
     content = (
       <ResultsList
@@ -128,6 +186,7 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
         home={home}
         isLoading={isLoading}
         error={error}
+        onOpenRanking={() => setRankingOpen(true)}
       />
     );
   }

@@ -4,12 +4,19 @@ import {
   fetchDriveRoute,
   isWithinDriveRange,
   type DriveRoute,
+  type RouteGeometry,
 } from '../core/routing/osrm';
 import type { LatLon } from '../core/types';
 
 export interface DriveRouteResult {
   /** Routed legs + totals, or null while loading / skipped / unroutable. */
   route: DriveRoute | null;
+  /**
+   * The driven road as `[lon, lat]` positions, for drawing the same journey the
+   * legs describe. Null whenever routing gave us nothing usable - draw the
+   * straight chain then, never an empty line.
+   */
+  geometry: RouteGeometry | null;
   isLoading: boolean;
   isError: boolean;
 }
@@ -36,6 +43,7 @@ export function useDriveRoute(coords: LatLon[] | null): DriveRouteResult {
 
   return {
     route: query.data ?? null,
+    geometry: query.data?.geometry ?? null,
     isLoading: enabled && query.isLoading,
     isError: enabled && query.isError,
   };

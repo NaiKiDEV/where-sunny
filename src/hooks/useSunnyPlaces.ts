@@ -5,12 +5,12 @@ import { fetchCities } from '../core/candidates/loadCities';
 import { TRAVEL_TIERS } from '../core/candidates/tiers';
 import { snapToGrid } from '../core/geo';
 import { rankPlaces, scorePlace } from '../core/scoring/rank';
-import { windowDates } from '../core/scoring/window';
 import type { Candidate, ScoredPlace } from '../core/types';
 import { fetchDailyForecasts } from '../core/weather/openMeteo';
 import { useAppStore } from '../state/store';
 import { useBannedFilter } from './useBannedFilter';
-import { useLocalDate } from './useLocalDate';
+import { forecastQueryKey } from './forecastKeys';
+import { useTravelDates } from './useTravelDates';
 
 /**
  * Origin is snapped to a ~1 km grid before it enters the query pipeline, so
@@ -47,6 +47,7 @@ export function useSunnyPlaces(): SunnyPlacesResult {
   const origin = useAppStore((s) => s.origin);
   const tier = useAppStore((s) => s.tier);
   const timeWindow = useAppStore((s) => s.timeWindow);
+  const inTripActive = useAppStore((s) => s.inTripActive);
 
   const queryOrigin = useMemo(
     () =>
@@ -68,18 +69,35 @@ export function useSunnyPlaces(): SunnyPlacesResult {
     return selectCandidates(citiesQuery.data, queryOrigin, TRAVEL_TIERS[tier]);
   }, [queryOrigin, citiesQuery.data, tier]);
 
-  // One 7-day fetch per (origin cell, tier) serves every time window; window
-  // switching is pure client-side re-scoring. Index 0 is always the origin.
-  const forecastQuery = useQuery({
-    queryKey: ['forecasts', tier, queryOrigin?.lat, queryOrigin?.lon, candidateSetKey(candidates)],
-    enabled: !!queryOrigin && !!citiesQuery.data,
-    queryFn: () => fetchDailyForecasts([queryOrigin!, ...candidates.map((c) => c.place)]),
-  });
+  const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  // todayIso keys the memo so windows roll over at local midnight and after
-  // the device wakes from sleep, instead of freezing at yesterday's dates
-  const todayIso = useLocalDate();
-  const dates = useMemo(() => windowDates(timeWindow), [timeWindow, todayIso]);
+  // One fetch per (origin cell, tier, horizon) serves every span that ends
+  // inside it, so the four presets still share a single 7-day response and only
+  // a range reaching past day 7 widens it. Index 0 is always the origin.
+  //
+  // The query stays MOUNTED during the In-Trip drive view (so leaving it is
+  // instant) but stops refetching on focus: coming back from a lock screen
+  // mid-drive would otherwise spend 373-508 kB of cellular data at 7 days (and
+  // ~2.3x that at 16) re-fetching up to 300 candidates for a list nobody can see.
+  //
+  // An empty `dates` means the span sits wholly outside the forecast horizon,
+  // so nothing in the response could be scored - and forecastDaysForRange has
+  // already widened the request to its 16-day maximum, making this the single
+  // most expensive fetch the app can make. Gated, not unmounted: the cached
+  // response is still there the moment the range comes back in reach.
+  const forecastQuery = useQuery({
+    queryKey: forecastQueryKey(
+      'forecasts',
+      [tier, queryOrigin?.lat, queryOrigin?.lon, candidateSetKey(candidates)],
+      forecastDays,
+    ),
+    enabled: !!queryOrigin && !!citiesQuery.data && dates.length > 0,
+    refetchOnWindowFocus: !inTripActive,
+    queryFn: () =>
+      fetchDailyForecasts([queryOrigin!, ...candidates.map((c) => c.place)], {
+        days: forecastDays,
+      }),
+  });
 
   const comfort = useAppStore((s) => s.comfort);
   const { codes, isBanned } = useBannedFilter();

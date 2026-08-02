@@ -5,12 +5,14 @@ import { circleRing } from '../../core/geo';
 import type { LatLon, ScoredPlace } from '../../core/types';
 import { scoreStepExpression, scoreTextStepExpression } from '../../lib/scoreColor';
 import type { OverlayMode, OverlayStyle } from '../../state/store';
-import { computeFieldImage, type FieldPoint } from './weatherField';
+import { computeFieldImage, releaseFieldUrl, type FieldPoint } from './weatherField';
 
 export const PLACES_SOURCE = 'places';
 export const PLACE_CIRCLES_LAYER = 'place-circles';
 const PLACE_SCORES_TOP_LAYER = 'place-scores-top';
 const PLACE_SCORES_REST_LAYER = 'place-scores-rest';
+const SELECTED_PLACE_SOURCE = 'selected-place';
+const PLACE_SCORE_SELECTED_LAYER = 'place-score-selected';
 const RADIUS_SOURCE = 'travel-radius';
 const RADIUS_LAYER = 'travel-radius-line';
 const WEATHER_HEATMAP_LAYER = 'weather-heatmap';
@@ -96,12 +98,29 @@ const REST_LABEL_MIN_ZOOM = 7;
 
 const EMPTY_COLLECTION: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-const isTopTier = ['any', ['<=', ['get', 'rank'], TOP_RANKS], ['==', ['get', 'kind'], 'pin'], ['get', 'selected']];
+/**
+ * Selection rides on MapLibre feature state rather than a feature property, so a
+ * tap repaints instead of re-serializing, re-tiling and re-laying out all ~300
+ * features. Feature state is paint-only: filters and layout properties (the
+ * symbol filters, `text-size`) cannot read it, which is why the selected score
+ * label gets its own one-feature source below. A factory, not a shared constant,
+ * so no two expression trees hold the same array.
+ */
+const isSelected = (): unknown[] => ['boolean', ['feature-state', 'selected'], false];
+
+const topTierTerms = (): unknown[][] => [
+  ['<=', ['get', 'rank'], TOP_RANKS],
+  ['==', ['get', 'kind'], 'pin'],
+];
+/** Data-only tier test, safe inside a filter. */
+const isTopTier: unknown[] = ['any', ...topTierTerms()];
+/** The same test for paint, where a selected place also counts as top tier. */
+const isTopTierOrSelected = (): unknown[] => ['any', ...topTierTerms(), isSelected()];
 
 function radiusExpression(restRadius: number): unknown[] {
   return [
     'case',
-    ['get', 'selected'],
+    isSelected(),
     16,
     ['==', ['get', 'kind'], 'pin'],
     12,
@@ -137,7 +156,10 @@ function registerBanHatch(map: MapLibreMap): void {
 
 export function addMapLayers(map: MapLibreMap): void {
   map.addSource(RADIUS_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
-  map.addSource(PLACES_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
+  // promoteId makes each place's own key its feature id, which is what
+  // setFeatureState addresses when the selection changes.
+  map.addSource(PLACES_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION, promoteId: 'key' });
+  map.addSource(SELECTED_PLACE_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
   map.addSource(BANNED_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
 
   // Added first so the wash sits above the base map but beneath the radius
@@ -247,13 +269,13 @@ export function addMapLayers(map: MapLibreMap): void {
       'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'pin'], '#2b2115', '#fffdf7'] as never,
       'circle-stroke-width': [
         'case',
-        ['get', 'selected'],
+        isSelected(),
         3,
         ['==', ['get', 'kind'], 'pin'],
         2.5,
         1.5,
       ] as never,
-      'circle-opacity': ['case', isTopTier as never, 0.95, 0.75] as never,
+      'circle-opacity': ['case', isTopTierOrSelected() as never, 0.95, 0.75] as never,
     },
   });
 
@@ -264,14 +286,17 @@ export function addMapLayers(map: MapLibreMap): void {
     'symbol-sort-key': ['-', 100, ['get', 'score']] as never,
   };
   const symbolPaint = { 'text-color': scoreTextStepExpression('score') as never };
+  // The selected place's score is drawn larger by its own layer below, so the
+  // ranked layers step aside rather than double-printing the same number.
+  const hideWhenSelected = { 'text-opacity': ['case', isSelected(), 0, 1] as never };
 
   map.addLayer({
     id: PLACE_SCORES_TOP_LAYER,
     type: 'symbol',
     source: PLACES_SOURCE,
     filter: isTopTier as never,
-    layout: { ...symbolLayout, 'text-size': ['case', ['get', 'selected'], 13, 11] as never },
-    paint: symbolPaint,
+    layout: { ...symbolLayout, 'text-size': 11 },
+    paint: { ...symbolPaint, ...hideWhenSelected },
   });
 
   // long-tail labels only appear once zoomed in enough to have room
@@ -282,6 +307,23 @@ export function addMapLayers(map: MapLibreMap): void {
     filter: ['!', isTopTier] as never,
     minzoom: REST_LABEL_MIN_ZOOM,
     layout: { ...symbolLayout, 'text-size': 10 },
+    paint: { ...symbolPaint, ...hideWhenSelected },
+  });
+
+  // The open place's score, a size up and readable at every zoom - including for
+  // a long-tail place whose ranked label is still below REST_LABEL_MIN_ZOOM. Its
+  // own single-feature source keeps the emphasis out of the filters and layout
+  // properties that feature state cannot reach. Placement is ignored: it lands
+  // exactly where the label it replaces sat, so it must not push anything around.
+  map.addLayer({
+    id: PLACE_SCORE_SELECTED_LAYER,
+    type: 'symbol',
+    source: SELECTED_PLACE_SOURCE,
+    layout: {
+      ...symbolLayout,
+      'text-size': 13,
+      'text-ignore-placement': true,
+    },
     paint: symbolPaint,
   });
 }
@@ -312,6 +354,12 @@ export function overlayFadeMs(): number {
   return prefersReduced ? 0 : 320;
 }
 
+// Field encodes finish asynchronously, so a slow one must never paint over a
+// newer result; every updateOverlay call invalidates the one before it.
+let fieldToken = 0;
+// The object url the image source is currently showing, revoked once superseded.
+let appliedFieldUrl: string | null = null;
+
 /**
  * Drive the weather wash from the current mode + style. Only one renderer is
  * ever visible: 'glow' uses the GPU heatmap, 'field' rebuilds the interpolated
@@ -333,36 +381,46 @@ export function updateOverlay(
     map.setPaintProperty(WEATHER_HEATMAP_LAYER, 'heatmap-color', (mode === 'sun' ? SUN_RAMP : RAIN_RAMP) as never);
   }
 
+  const token = ++fieldToken;
   const source = map.getSource(WEATHER_FIELD_SOURCE) as ImageSource | undefined;
-  if (fieldOn && source) {
-    const points: FieldPoint[] = [...results, ...pinned].map((s) => ({
-      lon: s.place.lon,
-      lat: s.place.lat,
-      sun: s.score,
-      wet: wetness(s),
-    }));
-    const image = computeFieldImage(points, mode);
-    if (image) {
-      source.updateImage({ url: image.url, coordinates: image.coordinates });
-      setLayerVisible(map, WEATHER_FIELD_LAYER, true);
-    } else {
-      setLayerVisible(map, WEATHER_FIELD_LAYER, false);
-    }
-  } else {
+  if (!fieldOn || !source) {
     setLayerVisible(map, WEATHER_FIELD_LAYER, false);
+    return;
   }
+  const points: FieldPoint[] = [...results, ...pinned].map((s) => ({
+    lon: s.place.lon,
+    lat: s.place.lat,
+    sun: s.score,
+    wet: wetness(s),
+  }));
+  void computeFieldImage(points, mode)
+    .then((image) => {
+      if (token !== fieldToken) {
+        releaseFieldUrl(image?.url ?? null);
+        return;
+      }
+      try {
+        if (!image) {
+          setLayerVisible(map, WEATHER_FIELD_LAYER, false);
+          return;
+        }
+        source.updateImage({ url: image.url, coordinates: image.coordinates });
+        // updateImage aborts any load still in flight, so the url it replaces is
+        // free the moment this returns.
+        releaseFieldUrl(appliedFieldUrl);
+        appliedFieldUrl = image.url;
+        setLayerVisible(map, WEATHER_FIELD_LAYER, true);
+      } catch {
+        // map torn down while the encode was pending - nothing left to paint
+        if (image && image.url !== appliedFieldUrl) releaseFieldUrl(image.url);
+      }
+    })
+    // The wash is ambient: a failed rasterize leaves the last field in place.
+    .catch(() => {});
 }
 
-export function updatePlaces(
-  map: MapLibreMap,
-  results: ScoredPlace[],
-  pinned: ScoredPlace[],
-  selectedKey: string | null,
-): void {
-  const source = map.getSource(PLACES_SOURCE) as GeoJSONSource | undefined;
-  if (!source) return;
-
-  const toFeature = (scored: ScoredPlace, rank: number) => ({
+function placeFeature(scored: ScoredPlace, rank: number) {
+  return {
     type: 'Feature' as const,
     geometry: { type: 'Point' as const, coordinates: [scored.place.lon, scored.place.lat] },
     properties: {
@@ -376,18 +434,43 @@ export function updatePlaces(
       wet: wetness(scored),
       rank,
       name: scored.place.name,
-      selected: scored.place.key === selectedKey,
     },
-  });
+  };
+}
+
+export function updatePlaces(map: MapLibreMap, results: ScoredPlace[], pinned: ScoredPlace[]): void {
+  const source = map.getSource(PLACES_SOURCE) as GeoJSONSource | undefined;
+  if (!source) return;
 
   // ascending score so the sunniest circles paint on top; pins last of all
   const features = [...results]
     .map((scored, i) => ({ scored, rank: i + 1 }))
     .sort((a, b) => a.scored.score - b.scored.score)
-    .map(({ scored, rank }) => toFeature(scored, rank));
-  for (const pin of pinned) features.push(toFeature(pin, 0));
+    .map(({ scored, rank }) => placeFeature(scored, rank));
+  for (const pin of pinned) features.push(placeFeature(pin, 0));
 
   source.setData({ type: 'FeatureCollection', features });
+}
+
+/**
+ * Mark the open place. The circles read the selection from feature state, so the
+ * whole 300-feature collection stays untouched on a tap; only the one-feature
+ * label source is rewritten, to draw the emphasized score that filters and
+ * layout properties cannot express. Pass null to clear.
+ */
+export function updateSelectedPlace(map: MapLibreMap, selected: ScoredPlace | null): void {
+  if (!map.getSource(PLACES_SOURCE)) return;
+  // Clearing the whole source's state needs no bookkeeping of the previous key.
+  map.removeFeatureState({ source: PLACES_SOURCE });
+  if (selected) map.setFeatureState({ source: PLACES_SOURCE, id: selected.place.key }, { selected: true });
+
+  const labels = map.getSource(SELECTED_PLACE_SOURCE) as GeoJSONSource | undefined;
+  if (!labels) return;
+  labels.setData(
+    selected
+      ? { type: 'FeatureCollection', features: [placeFeature(selected, 0)] }
+      : EMPTY_COLLECTION,
+  );
 }
 
 // The plane icon is drawn once at 44px on a 2× canvas → ~22px natural. On-map
@@ -447,7 +530,7 @@ function registerPlaneIcon(map: MapLibreMap): void {
  * dominant. While far out, collision detection thins the field so planes never
  * carpet the map — large hubs win ties via `symbol-sort-key`; from
  * {@link AIRPORT_DECLUTTER_MAX_ZOOM} in, every icon stays visible so you never
- * lose one mid-zoom. Flight mode brings them forward via {@link updateAirports}.
+ * lose one mid-zoom. Flight mode brings them forward via {@link updateAirportEmphasis}.
  * Call after addMapLayers so PLACE_CIRCLES_LAYER exists to anchor the insertion.
  */
 export function addAirportLayers(map: MapLibreMap): void {
@@ -499,11 +582,11 @@ export function addAirportLayers(map: MapLibreMap): void {
 }
 
 /**
- * Refresh the airport layer's data and emphasis. `emphasized` (flight mode)
- * enlarges the plane icons, raises their opacity, and labels every coded airport
- * from a lower zoom; otherwise airports stay a quiet reference layer.
+ * Refresh the airport layer's data. Kept apart from {@link updateAirportEmphasis}
+ * because the dataset is 4,000+ features: a tier switch must not pay to rebuild
+ * and re-tile all of them just to resize the icons.
  */
-export function updateAirports(map: MapLibreMap, airports: Airport[], emphasized: boolean): void {
+export function updateAirports(map: MapLibreMap, airports: Airport[]): void {
   const source = map.getSource(AIRPORTS_SOURCE) as GeoJSONSource | undefined;
   if (!source) return;
   source.setData({
@@ -514,6 +597,14 @@ export function updateAirports(map: MapLibreMap, airports: Airport[], emphasized
       properties: { key: a.key, iata: a.iata, large: a.large },
     })),
   });
+}
+
+/**
+ * Set the airport layer's emphasis. `emphasized` (flight mode) enlarges the plane
+ * icons, raises their opacity, and labels every coded airport from a lower zoom;
+ * otherwise airports stay a quiet reference layer.
+ */
+export function updateAirportEmphasis(map: MapLibreMap, emphasized: boolean): void {
   if (map.getLayer(AIRPORT_ICONS_LAYER)) {
     map.setLayoutProperty(AIRPORT_ICONS_LAYER, 'icon-size', airportIconSize(emphasized) as never);
     map.setPaintProperty(AIRPORT_ICONS_LAYER, 'icon-opacity', emphasized ? 1 : 0.8);

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
+import { useEscapeKey } from './overlayHooks';
 
 export interface SelectOption<T extends string> {
   id: T;
@@ -46,14 +47,7 @@ export function SelectMenu<T extends string>({
   const current = options.find((option) => option.id === value);
 
   // Escape closes the popover - the backdrop only covers pointer dismissal.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
+  useEscapeKey(isOpen, () => setOpen(false));
 
   return (
     <div className="select-menu">

@@ -4,6 +4,7 @@ import {
   clamp,
   comfortTemp,
   DEFAULT_COMFORT,
+  rainAmountPenaltyFactor,
   SCORE_WEIGHTS,
   scoreDay,
   temperatureComfort,
@@ -12,7 +13,7 @@ import {
 
 const NORM = SCORE_WEIGHTS.sun + SCORE_WEIGHTS.temp;
 
-export type ScorePartId = 'sun' | 'warmth' | 'cloud' | 'rain' | 'wind';
+export type ScorePartId = 'sun' | 'warmth' | 'cloud' | 'rain' | 'rainAmount' | 'wind';
 
 export interface ScorePart {
   id: ScorePartId;
@@ -59,6 +60,18 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
     },
   ];
 
+  // Rain amount sits next to rain risk so the pair reads as one story, and
+  // like wind it only appears when the forecast carries the readings.
+  if (day.precipSum !== undefined || day.precipHours !== undefined) {
+    floats.push({
+      id: 'rainAmount',
+      value:
+        -((SCORE_WEIGHTS.rainAmount * rainAmountPenaltyFactor(day.precipSum, day.precipHours)) /
+          NORM) * 100,
+      max: -(SCORE_WEIGHTS.rainAmount / NORM) * 100,
+    });
+  }
+
   // Wind only appears in the receipt when the forecast actually supplies it,
   // so pre-enrichment data keeps its original four-part breakdown.
   if (day.windMax !== undefined) {
@@ -75,7 +88,9 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
 
   const parts: ScorePart[] = floats.map((f) => ({
     id: f.id,
-    points: Math.round(f.value),
+    // `|| 0` folds -0 (any penalty that came out to nothing) back to 0, so a
+    // costless factor never reads as a negative one.
+    points: Math.round(f.value) || 0,
     maxPoints: Math.round(f.max),
   }));
 

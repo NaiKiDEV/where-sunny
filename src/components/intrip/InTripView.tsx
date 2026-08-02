@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
-import { haversineKm } from '../../core/geo';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { sunGlareAhead } from '../../core/sun/solarPosition';
 import { orderedStops } from '../../core/trip/trip';
-import { tripProgress } from '../../core/trip/progress';
+import { deriveTripHud } from '../../core/trip/hud';
+import { applyFix, goBack, skipToNext, startRun, type TripRun } from '../../core/trip/run';
 import type { LatLon } from '../../core/types';
+import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { useLiveLocation } from '../../hooks/useLiveLocation';
 import { useRouteAhead } from '../../hooks/useRouteAhead';
 import { useTripPlan } from '../../hooks/useTripPlan';
@@ -14,13 +16,25 @@ import { RecenterChip } from './RecenterChip';
 import { RoadAheadStrip } from './RoadAheadStrip';
 import { TripProgressHeader } from './TripProgressHeader';
 
-/** Beyond this perpendicular distance from the planned route we call it off-route. */
-const OFF_ROUTE_KM = 10;
-/** Within this distance of the last stop, the trip is done. */
-const ARRIVAL_KM = 1.5;
 /** Below this speed (m/s ~ 3.6 km/h) we don't trust a moving ETA. */
 const MIN_ETA_SPEED_MPS = 1;
 const MINUTES_PER_DAY = 24 * 60;
+
+/**
+ * One drive through the trip. Deliberately component state and never persisted:
+ * it is a live session, and a stale cursor rehydrated a week later would be
+ * worse than no cursor at all.
+ */
+interface RunSession {
+  tripId: string;
+  run: TripRun;
+  /**
+   * The fix already folded in. The stop list can change mid-drive (a ban
+   * toggled), and re-folding the same fix would double-count toward the
+   * arrival confirm streak.
+   */
+  fix: LatLon;
+}
 
 /** "HH:MM" -> minutes past local midnight, or null when unparseable. */
 function clockToMinutes(hhmm: string): number | null {
@@ -37,11 +51,12 @@ function addMinutesToClock(mins: number): string {
 }
 
 /**
- * The In-Trip ("follow-me") surface. Owns the live-location stream and the wake
- * lock, derives progress along the planned route, and lays the heads-up chrome
- * over the follow map (which MapView drives from the nav frame this pushes to the
- * store). The container itself is click-through; only the chrome takes pointer
- * events, so the map stays draggable underneath.
+ * The In-Trip ("follow-me") surface. Owns the live-location stream, the wake
+ * lock, and the run state that decides which stop is next, derives progress
+ * along the planned route, and lays the heads-up chrome over the follow map
+ * (which MapView drives from the nav frame this pushes to the store). The
+ * container itself is click-through; only the chrome takes pointer events, so
+ * the map stays draggable underneath.
  */
 export function InTripView() {
   const trips = useAppStore((s) => s.trips);
@@ -50,8 +65,10 @@ export function InTripView() {
   const setNavFrame = useAppStore((s) => s.setNavFrame);
   const setFollowing = useAppStore((s) => s.setInTripFollowing);
   const exitTripView = useAppStore((s) => s.exitTripView);
+  const { isBanned } = useBannedFilter();
 
   const trip = trips.find((t) => t.id === inTripTripId) ?? null;
+  const tripId = trip?.id ?? null;
   const live = useLiveLocation(true);
   useWakeLock(true);
 
@@ -62,9 +79,53 @@ export function InTripView() {
     }
   }, [live.coord, live.headingDeg, live.speedMps, setNavFrame]);
 
+  // The overlay has one exit button; a keyboard user needs Escape too
+  // (DESIGN-LANGUAGE §7.1). No focus trap: the map underneath is deliberately
+  // live, so claiming aria-modal would be a lie.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') exitTripView();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exitTripView]);
+
   const plan = useTripPlan(trip);
 
-  const orderedStopList = trip ? orderedStops(trip) : [];
+  // Same ban filter TripsView and the map's route chain apply. Without it the
+  // header counted stops the itinerary does not show ("Stop 3 of 5" against a
+  // visible list of 4) and the run could drive toward a hidden place.
+  const orderedStopList = useMemo(
+    () => (trip ? orderedStops(trip).filter((s) => !isBanned(s.place)) : []),
+    [trip, isBanned],
+  );
+
+  const [session, setSession] = useState<RunSession | null>(null);
+
+  useEffect(() => {
+    const coord = live.coord;
+    if (tripId === null || coord === null || orderedStopList.length === 0) return;
+    setSession((prev) => {
+      if (prev === null || prev.tripId !== tripId) {
+        // Seeded from the first real fix, never from null: with no fix the
+        // departure guard starts closed and a driver who begins the trip
+        // already parked at stop 0 could never latch it.
+        return { tripId, run: startRun(orderedStopList, coord), fix: coord };
+      }
+      if (prev.fix === coord) return prev;
+      const run = applyFix(prev.run, orderedStopList, { coord, accuracyM: live.accuracyM });
+      // applyFix returns the same object when the fix changed nothing, and a
+      // fix that changed nothing is safe to fold again, so keep the old session.
+      return run === prev.run ? prev : { tripId, run, fix: coord };
+    });
+  }, [tripId, orderedStopList, live.coord, live.accuracyM]);
+
+  const stepCursor = useCallback((step: (run: TripRun) => TripRun) => {
+    setSession((prev) => (prev === null ? prev : { ...prev, run: step(prev.run) }));
+  }, []);
+
+  const run = session !== null && session.tripId === tripId ? session.run : null;
+
   // Progress anchor = vertex 0 of the chain: the trip's origin if it has one,
   // otherwise the live position. Without an anchor a leg always points at a
   // *later* vertex, so the first stop could never be the "next stop" and the
@@ -76,21 +137,29 @@ export function InTripView() {
     ? [anchor, ...orderedStopList.map((s) => ({ lat: s.place.lat, lon: s.place.lon }))]
     : [];
 
-  const progress = live.coord && chain.length >= 2 ? tripProgress(live.coord, chain) : null;
+  // Every geometry-and-cursor derivation lives in core/trip/hud, where the
+  // latched-arrival and cursor-stop invariants are pinned by tests. Arrival is
+  // latched write-once by the run, so it cannot chatter as GPS drifts - the old
+  // unlatched distance test declared the trip finished from 35 of 120 realistic
+  // fixes on a loop.
+  const {
+    cursor,
+    stopCount,
+    stopNumber,
+    nextStop,
+    finalStopName,
+    afterNextName,
+    noStopsLeft,
+    tripComplete,
+    distanceToNextKm,
+    remainingKm,
+    legFraction,
+    offRoute,
+    progress,
+  } = deriveTripHud({ run, stops: orderedStopList, chain, live: live.coord });
 
-  // Vertex 0 is the anchor; stops start at vertex 1, so stop index = nextVertexIndex - 1.
-  const rawNextIdx = progress ? Math.max(0, progress.nextVertexIndex - 1) : 0;
-  const nextIdx = Math.min(rawNextIdx, Math.max(0, orderedStopList.length - 1));
-  const nextStop = orderedStopList[nextIdx] ?? null;
   const insight = nextStop ? plan.byKey.get(nextStop.placeKey) ?? null : null;
-
-  const distanceToNextKm =
-    progress?.distanceToNextKm ??
-    (live.coord && nextStop ? haversineKm(live.coord, nextStop.place) : null);
   const headingForAhead = live.headingDeg ?? progress?.bearingToNextDeg ?? null;
-  const offRoute = progress ? progress.offRouteKm > OFF_ROUTE_KM : false;
-  const legFraction =
-    progress && progress.legKm > 0 ? Math.min(1, progress.alongLegKm / progress.legKm) : null;
 
   // Rough ETA from recent speed; deliberately approximate (no routing).
   const etaMinutes =
@@ -129,31 +198,16 @@ export function InTripView() {
       arrivalMinutes > sunsetMinutes;
 
   const arrivalClock = etaMinutes !== null ? addMinutesToClock(etaMinutes) : null;
-  // Trip context: a peek at the stop after next, and how far to the final one.
-  const afterNextName = orderedStopList[nextIdx + 1]?.place.name ?? null;
-  const remainingKm = (() => {
-    if (!progress) return null;
-    let km = progress.distanceToNextKm;
-    for (let i = progress.nextVertexIndex; i < chain.length - 1; i++) {
-      km += haversineKm(chain[i], chain[i + 1]);
-    }
-    return km;
-  })();
 
   const locating = live.coord === null && (live.status === 'locating' || live.status === 'idle');
   const statusMessage = live.coord === null ? (locating ? 'Locating you…' : live.error) : null;
-  const atFinalStop =
-    nextStop !== null &&
-    nextIdx === orderedStopList.length - 1 &&
-    distanceToNextKm !== null &&
-    distanceToNextKm <= ARRIVAL_KM;
 
   return (
     <div className="intrip">
       <TripProgressHeader
         tripName={trip?.name ?? 'Trip'}
-        stopNumber={nextIdx + 1}
-        stopCount={orderedStopList.length}
+        stopNumber={stopNumber}
+        stopCount={stopCount}
         offRoute={offRoute}
         onExit={exitTripView}
       />
@@ -167,29 +221,72 @@ export function InTripView() {
             <p className="intrip-status" role="status">
               {statusMessage}
             </p>
-          ) : atFinalStop && nextStop ? (
-            <div className="intrip-arrived" role="status">
-              <p className="intrip-arrived-text">You've arrived at {nextStop.place.name}</p>
-              <button type="button" className="intrip-recenter" onClick={exitTripView}>
-                End trip view
-              </button>
-            </div>
+          ) : stopCount === 0 ? (
+            // Every stop is hidden by the banned-country filter, so there is
+            // nothing to drive to. Saying so beats an empty overlay (§8).
+            <p className="intrip-status" role="status">
+              No stops to drive to on this trip.
+            </p>
           ) : (
             <>
+              {/* Arrival sits alongside the trip context, never in place of it -
+                  swapping the whole HUD out meant one bad fix wiped the view. */}
               <RoadAheadStrip flags={roadFlags} glare={sunGlare} tempTrend={tempTrend} />
+              {noStopsLeft && (
+                <div className="intrip-arrived" role="status">
+                  <p className="intrip-arrived-text">
+                    {tripComplete && finalStopName
+                      ? `You've arrived at ${finalStopName}`
+                      : 'No stops left - the last one was skipped'}
+                  </p>
+                  <div className="intrip-nav intrip-nav-centered">
+                    <button
+                      type="button"
+                      className="pill touch-target"
+                      onClick={() => stepCursor(goBack)}
+                    >
+                      <ChevronLeft size={15} strokeWidth={2} aria-hidden /> Back a stop
+                    </button>
+                    <button type="button" className="pill touch-target" onClick={exitTripView}>
+                      End trip view
+                    </button>
+                  </div>
+                </div>
+              )}
               {nextStop && (
-                <ArrivalCard
-                  stop={nextStop}
-                  insight={insight}
-                  arrivalHour={arrivalHour}
-                  distanceKm={distanceToNextKm}
-                  etaMinutes={etaMinutes}
-                  arrivalClock={arrivalClock}
-                  afterSunset={afterSunset}
-                  legFraction={legFraction}
-                  afterNextName={afterNextName}
-                  remainingKm={remainingKm}
-                />
+                <>
+                  <ArrivalCard
+                    stop={nextStop}
+                    insight={insight}
+                    arrivalHour={arrivalHour}
+                    distanceKm={distanceToNextKm}
+                    etaMinutes={etaMinutes}
+                    arrivalClock={arrivalClock}
+                    afterSunset={afterSunset}
+                    legFraction={legFraction}
+                    afterNextName={afterNextName}
+                    remainingKm={remainingKm}
+                  />
+                  {/* A closed road or a changed plan traps a purely monotonic
+                      cursor, so the override is part of the surface. */}
+                  <div className="intrip-nav">
+                    <button
+                      type="button"
+                      className="pill intrip-nav-btn touch-target"
+                      disabled={cursor <= 0}
+                      onClick={() => stepCursor(goBack)}
+                    >
+                      <ChevronLeft size={15} strokeWidth={2} aria-hidden /> Previous stop
+                    </button>
+                    <button
+                      type="button"
+                      className="pill intrip-nav-btn touch-target"
+                      onClick={() => stepCursor(skipToNext)}
+                    >
+                      Skip to next stop <ChevronRight size={15} strokeWidth={2} aria-hidden />
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}

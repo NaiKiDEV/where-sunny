@@ -9,7 +9,11 @@ export interface TripStop {
   place: Place;
   /** 1-based day this stop is planned for. Several stops can share a day. */
   day?: number;
-  note?: string;
+  /**
+   * Position within the day, ascending. Optional so trips saved before ordering
+   * existed still load - see stopSeq for why that matters.
+   */
+  seq?: number;
 }
 
 /** A saved itinerary. Stops are grouped into days; order within a day is the
@@ -39,12 +43,51 @@ export function tripDayCount(trip: Trip): number {
   return trip.stops.length === 0 ? 0 : trip.stops.reduce((max, s) => Math.max(max, stopDay(s)), 1);
 }
 
-/** Stops in visiting order: by day, then insertion order within a day. */
-export function orderedStops(trip: Trip): TripStop[] {
-  return trip.stops
+/**
+ * A stop's position within its day, falling back to its index in `trip.stops`.
+ *
+ * The fallback is load-bearing: every trip already in localStorage predates
+ * `seq`, and the index is exactly the order those trips are displayed in today,
+ * so they keep rendering identically with no migration. That matters because the
+ * Zustand persist config is at version 1 with no `migrate` function - bumping the
+ * version would throw during rehydration and let the next write overwrite the
+ * user's real trips with defaults. Do not bump it; this fallback is the migration.
+ */
+export function stopSeq(stop: TripStop, index: number): number {
+  return typeof stop.seq === 'number' && Number.isFinite(stop.seq) ? stop.seq : index;
+}
+
+/** Sort a bare stop array into visiting order: day, then seq, then array order. */
+function inVisitingOrder(stops: TripStop[]): TripStop[] {
+  return stops
     .map((stop, index) => ({ stop, index }))
-    .sort((a, b) => stopDay(a.stop) - stopDay(b.stop) || a.index - b.index)
+    .sort(
+      (a, b) =>
+        stopDay(a.stop) - stopDay(b.stop) ||
+        stopSeq(a.stop, a.index) - stopSeq(b.stop, b.index) ||
+        a.index - b.index,
+    )
     .map((entry) => entry.stop);
+}
+
+/**
+ * Re-stamp `day` and `seq` densely (0..n-1 per day) over a list already in
+ * visiting order. Every mutation runs through this, so the seq invariant becomes
+ * true on a trip's first edit without any up-front migration pass.
+ */
+function stampSequence(ordered: TripStop[]): TripStop[] {
+  const nextSeq = new Map<number, number>();
+  return ordered.map((stop) => {
+    const day = stopDay(stop);
+    const seq = nextSeq.get(day) ?? 0;
+    nextSeq.set(day, seq + 1);
+    return { ...stop, day, seq };
+  });
+}
+
+/** Stops in visiting order: by day, then by within-day sequence. */
+export function orderedStops(trip: Trip): TripStop[] {
+  return inVisitingOrder(trip.stops);
 }
 
 /** Close any gaps in day numbers (e.g. 1,3 -> 1,2) so days stay contiguous. */
@@ -59,25 +102,57 @@ export function addStop(trip: Trip, place: Place): Trip {
   // Land new stops on the current last day - adding several in a row groups
   // them onto the same day, which is the common case ("a few towns in a day").
   const day = trip.stops.length === 0 ? 1 : tripDayCount(trip);
-  return { ...trip, stops: [...trip.stops, { placeKey: place.key, place, day }] };
+  const added = [...trip.stops, { placeKey: place.key, place, day }];
+  return { ...trip, stops: stampSequence(inVisitingOrder(added)) };
 }
 
 export function removeStop(trip: Trip, placeKey: string): Trip {
   if (!trip.stops.some((s) => s.placeKey === placeKey)) return trip;
-  return { ...trip, stops: normalizeDays(trip.stops.filter((s) => s.placeKey !== placeKey)) };
+  const kept = normalizeDays(inVisitingOrder(trip.stops.filter((s) => s.placeKey !== placeKey)));
+  return { ...trip, stops: stampSequence(kept) };
 }
 
 /**
- * Shift a stop to an earlier (-1) or later (+1) day. +1 past the last day opens
- * a new one; days are re-compacted so numbers never gap.
+ * Swap a stop with its neighbour inside the same day. Returns the trip unchanged
+ * at either end of the day, so the UI can disable the control instead of firing
+ * a move that does nothing.
  */
-export function moveStopDay(trip: Trip, placeKey: string, delta: -1 | 1): Trip {
+export function moveStopWithinDay(trip: Trip, placeKey: string, delta: -1 | 1): Trip {
+  const stop = trip.stops.find((s) => s.placeKey === placeKey);
+  if (!stop) return trip;
+
+  const day = stopDay(stop);
+  const ordered = inVisitingOrder(trip.stops);
+  const dayStops = ordered.filter((s) => stopDay(s) === day);
+  const from = dayStops.findIndex((s) => s.placeKey === placeKey);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= dayStops.length) return trip;
+
+  const swapped = [...dayStops];
+  [swapped[from], swapped[to]] = [swapped[to], swapped[from]];
+
+  let cursor = 0;
+  const merged = ordered.map((s) => (stopDay(s) === day ? swapped[cursor++] : s));
+  return { ...trip, stops: stampSequence(merged) };
+}
+
+/**
+ * Move a stop to an absolute day, landing at the end of it. The target is
+ * clamped to [1, tripDayCount + 1] - one past the last day opens a new one - and
+ * days are re-compacted afterwards so numbers never gap. Absolute beats relative
+ * here: the caller can compare the target against the clamp and disable a move
+ * that would do nothing, rather than firing a silent no-op.
+ */
+export function moveStopToDay(trip: Trip, placeKey: string, targetDay: number): Trip {
   if (!trip.stops.some((s) => s.placeKey === placeKey)) return trip;
   const ceiling = tripDayCount(trip) + 1;
-  const stops = trip.stops.map((s) =>
-    s.placeKey === placeKey ? { ...s, day: Math.min(Math.max(1, stopDay(s) + delta), ceiling) } : s,
+  const day = Math.min(Math.max(1, Math.floor(targetDay)), ceiling);
+  // MAX_SAFE_INTEGER parks the stop last within the destination day; stampSequence
+  // always overwrites seq, so the sentinel can never reach storage.
+  const moved = trip.stops.map((s) =>
+    s.placeKey === placeKey ? { ...s, day, seq: Number.MAX_SAFE_INTEGER } : s,
   );
-  return { ...trip, stops: normalizeDays(stops) };
+  return { ...trip, stops: stampSequence(normalizeDays(inVisitingOrder(moved))) };
 }
 
 export function renameTrip(trip: Trip, name: string): Trip {
@@ -106,14 +181,21 @@ export function tripTotalKm(trip: Trip): number {
  * Greedy nearest-neighbour reordering within each day, chaining the cursor from
  * the origin through the days. Straight-line only - a genuinely shorter tour
  * would need real routing, which stays out of scope (no free keyless routing).
+ *
+ * `include` marks the stops the user can actually see. Stops it rejects (banned
+ * countries, say) are kept but parked at the end of their day and never used as
+ * a cursor, so "Optimize order" cannot route the visible itinerary through a
+ * stop the list is hiding. Default: everything participates.
  */
-export function orderByProximity(trip: Trip): Trip {
+export function orderByProximity(trip: Trip, include: (stop: TripStop) => boolean = () => true): Trip {
   if (trip.stops.length < 3) return trip;
-  let cursor: LatLon = trip.origin ?? orderedStops(trip)[0].place;
+  const ordered = inVisitingOrder(trip.stops);
+  let cursor: LatLon = trip.origin ?? ordered[0].place;
   const result: TripStop[] = [];
 
   for (let day = 1; day <= tripDayCount(trip); day++) {
-    const remaining = trip.stops.filter((s) => stopDay(s) === day);
+    const dayStops = ordered.filter((s) => stopDay(s) === day);
+    const remaining = dayStops.filter(include);
     while (remaining.length > 0) {
       let bestIndex = 0;
       let bestKm = Infinity;
@@ -128,6 +210,7 @@ export function orderByProximity(trip: Trip): Trip {
       result.push(next);
       cursor = next.place;
     }
+    result.push(...dayStops.filter((s) => !include(s)));
   }
-  return { ...trip, stops: result };
+  return { ...trip, stops: stampSequence(result) };
 }

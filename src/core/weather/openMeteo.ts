@@ -1,3 +1,5 @@
+import type { DateRange } from '../dates/range';
+import { daysUntilRangeStart, rangeLengthDays } from '../dates/range';
 import type { DayForecast, LatLon, PlaceForecast } from '../types';
 
 export const FORECAST_DAYS = 7;
@@ -12,6 +14,8 @@ export const DAILY_VARS = [
   'daylight_duration',
   'cloud_cover_mean',
   'precipitation_probability_max',
+  'precipitation_sum',
+  'precipitation_hours',
   'temperature_2m_max',
   'temperature_2m_min',
   'weather_code',
@@ -33,6 +37,8 @@ export interface OpenMeteoDaily {
   daylight_duration?: (number | null)[];
   cloud_cover_mean?: (number | null)[];
   precipitation_probability_max?: (number | null)[];
+  precipitation_sum?: (number | null)[];
+  precipitation_hours?: (number | null)[];
   temperature_2m_max?: (number | null)[];
   temperature_2m_min?: (number | null)[];
   weather_code?: (number | null)[];
@@ -57,6 +63,29 @@ export interface FetchForecastOptions {
   timezone?: string;
 }
 
+/** Keep `forecast_days` inside what the API accepts, whatever a caller passes. */
+function clampForecastDays(days: number): number {
+  return Math.min(Math.max(1, Math.round(days)), MAX_FORECAST_DAYS);
+}
+
+/**
+ * How many forecast days to request so a travel span is fully covered.
+ *
+ * `daysUntilRangeStart + rangeLengthDays` is the 1-based index of the span's
+ * last day counted from today, which is exactly the horizon `horizonDates`
+ * needs; a span that already started counts from today because the leading
+ * days are behind us. Floored at FORECAST_DAYS so the legacy presets (all
+ * within a week) keep sharing one cached response instead of refetching on
+ * every preset switch, and capped at the API's own MAX_FORECAST_DAYS.
+ *
+ * Getting this wrong is invisible: a 7-day response scored against day 10-16
+ * dates matches nothing, and the place drops out of the results with no error.
+ */
+export function forecastDaysForRange(range: DateRange, todayIso: string): number {
+  const needed = daysUntilRangeStart(range, todayIso) + rangeLengthDays(range);
+  return Math.min(Math.max(needed, FORECAST_DAYS), MAX_FORECAST_DAYS);
+}
+
 /**
  * The requester's IANA timezone. All forecasts are aggregated on this one
  * calendar so daily date strings always match the dates `windowDates`
@@ -77,7 +106,7 @@ export function buildForecastUrl(coords: LatLon[], days = FORECAST_DAYS, timezon
     latitude: coords.map((c) => c.lat.toFixed(3)).join(','),
     longitude: coords.map((c) => c.lon.toFixed(3)).join(','),
     daily: DAILY_VARS.join(','),
-    forecast_days: String(days),
+    forecast_days: String(clampForecastDays(days)),
     timezone,
   });
   return `${API_BASE}?${params}`;
@@ -116,6 +145,8 @@ export function mapDaily(daily: OpenMeteoDaily): DayForecast[] {
       apparentTempMin: optionalNum(daily.apparent_temperature_min?.[i]),
       uvIndexMax: optionalNum(daily.uv_index_max?.[i]),
       windMax: optionalNum(daily.wind_speed_10m_max?.[i]),
+      precipSum: optionalNum(daily.precipitation_sum?.[i]),
+      precipHours: optionalNum(daily.precipitation_hours?.[i]),
       snowfallSum: optionalNum(daily.snowfall_sum?.[i]),
       snowDepthMax: optionalNum(daily.snow_depth_max?.[i]),
     });
@@ -187,7 +218,7 @@ export function buildPlaceForecastUrl(coord: LatLon, days = FORECAST_DAYS, timez
     latitude: coord.lat.toFixed(3),
     longitude: coord.lon.toFixed(3),
     daily: PLACE_DAILY_VARS.join(','),
-    forecast_days: String(Math.min(Math.max(1, Math.round(days)), MAX_FORECAST_DAYS)),
+    forecast_days: String(clampForecastDays(days)),
     timezone,
   });
   return `${API_BASE}?${params}`;

@@ -1,0 +1,76 @@
+/* ============ followed dates (watchlist) ============ */
+/* Imported by WatchDatesButton.tsx and WatchlistNote.tsx - kept out of
+   panel.css deliberately.
+
+   `.watch-dates` (the follow button) has no rule here on purpose, and a grep
+   that lands on this line has its answer: the button is `.pill` plus
+   `.is-active`, which already carry the whole geometry and the steady on-state
+   (DESIGN-LANGUAGE §6; ANIMATION-LANGUAGE §6 bug #2 on why that state must not
+   be a hover wash). The class stays as a DOM hook.
+
+   Everything below derives from tokens.css variables. */
+
+/* WatchDatesButton gates itself on the forecast horizon, so a row holding only
+   it can come up empty - collapse it rather than leave a gap in the flex
+   column (the same treatment .day-conditions:empty already gets). */
+.watch-dates-row:empty {
+  display: none;
+}
+
+.watch-note {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
+}
+
+.watch-note-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: left;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.watch-note-main svg {
+  color: var(--color-sun-600);
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): colour shift only, never a lift. */
+.watch-note-main:hover {
+  background: var(--color-sun-100);
+  color: var(--color-ink);
+}
+
+.watch-note-text {
+  min-width: 0;
+}
+
+/* Not a destructive-looking control on purpose: this drops a reminder that has
+   already been delivered, not a saved place (DESIGN-LANGUAGE §7.2 covers the
+   latter). The accessible name says exactly what it stops. */
+.watch-note-dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-faint);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.watch-note-dismiss:hover {
+  color: var(--color-ink);
+}

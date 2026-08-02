@@ -161,10 +161,11 @@ export async function fetchMarineDaily(
   return parsed;
 }
 
-export function buildMarineUrl(coord: LatLon): string {
+/** Current sea-surface temperature for one or more coordinates (comma-separated). */
+export function buildMarineUrl(coords: LatLon[]): string {
   const params = new URLSearchParams({
-    latitude: coord.lat.toFixed(3),
-    longitude: coord.lon.toFixed(3),
+    latitude: coords.map((c) => c.lat.toFixed(3)).join(','),
+    longitude: coords.map((c) => c.lon.toFixed(3)).join(','),
     current: 'sea_surface_temperature',
   });
   return `${MARINE_BASE}?${params}`;
@@ -176,23 +177,68 @@ export function parseSeaTemp(json: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/**
- * Sea-surface temperature per coordinate; null where there's no sea data (i.e.
- * inland). Probed per-stop and settled independently: the marine endpoint 400s
- * for inland points, and a single inland stop must not blank the coastal ones
- * (which a batched request would). Not worth surfacing as an error.
- */
-export async function fetchSeaTemps(
+/** Multi-coordinate responses come back as an array, single ones as one object. */
+export function parseSeaTemps(json: unknown, count: number): (number | null)[] {
+  const locations = (Array.isArray(json) ? json : [json]) as unknown[];
+  return Array.from({ length: count }, (_, i) => parseSeaTemp(locations[i]));
+}
+
+/** A trip stop to probe: elevation (when known) decides whether it's worth a request. */
+export type SeaTempProbe = LatLon & { elevation?: number };
+
+async function probeTogether(
   coords: LatLon[],
-  options: { fetchImpl?: typeof fetch } = {},
+  fetchImpl: typeof fetch,
+): Promise<(number | null)[] | null> {
+  try {
+    const res = await fetchImpl(buildMarineUrl(coords));
+    return res.ok ? parseSeaTemps(await res.json(), coords.length) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function probeSeparately(
+  coords: LatLon[],
+  fetchImpl: typeof fetch,
 ): Promise<(number | null)[]> {
-  const { fetchImpl = fetch } = options;
-  if (coords.length === 0) return [];
   const settled = await Promise.allSettled(
     coords.map(async (coord) => {
-      const res = await fetchImpl(buildMarineUrl(coord));
+      const res = await fetchImpl(buildMarineUrl([coord]));
       return res.ok ? parseSeaTemp(await res.json()) : null;
     }),
   );
   return settled.map((r) => (r.status === 'fulfilled' ? r.value : null));
+}
+
+/**
+ * Sea-surface temperature per stop; null where there's no sea data (i.e.
+ * inland). Never an error worth surfacing.
+ *
+ * Obviously-inland stops are dropped by the elevation pre-filter before any
+ * request (the same gate useMarine applies), and the rest go out as one
+ * multi-coordinate call instead of one per stop. The endpoint can still 400
+ * on an inland coordinate it doesn't model, which would take the whole batch
+ * down with it - so a failed batch falls back to independent per-stop probes,
+ * keeping the property that one inland stop cannot blank the coastal ones.
+ */
+export async function fetchSeaTemps(
+  coords: SeaTempProbe[],
+  options: { fetchImpl?: typeof fetch } = {},
+): Promise<(number | null)[]> {
+  const { fetchImpl = fetch } = options;
+  const temps: (number | null)[] = coords.map(() => null);
+
+  const eligible = coords.flatMap((coord, index) =>
+    isLikelyCoastal(coord) ? [{ coord, index }] : [],
+  );
+  if (eligible.length === 0) return temps;
+
+  const probed = eligible.map((e) => e.coord);
+  const readings =
+    (await probeTogether(probed, fetchImpl)) ?? (await probeSeparately(probed, fetchImpl));
+  eligible.forEach(({ index }, i) => {
+    temps[index] = readings[i] ?? null;
+  });
+  return temps;
 }

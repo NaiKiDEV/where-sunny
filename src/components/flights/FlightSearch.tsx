@@ -8,6 +8,7 @@ import {
 import { buildRome2RioLink } from '../../core/flights/groundLinks';
 import { GroundTransportLink } from './FlightLinks';
 import { useAirports } from "../../hooks/useAirports";
+import { useTravelDates } from '../../hooks/useTravelDates';
 import { formatDistance } from "../../lib/format";
 import { useAppStore } from "../../state/store";
 import {
@@ -38,12 +39,17 @@ export function FlightSearch() {
   const setFlightOriginAirport = useAppStore((s) => s.setFlightOriginAirport);
   const currency = useAppStore((s) => s.currency);
   const system = useAppStore((s) => s.unitSystem);
+  const timeWindow = useAppStore((s) => s.timeWindow);
   const { airports, isLoading } = useAirports();
 
   const [picking, setPicking] = useState<PickerTarget | null>(null);
   const [destination, setDestination] = useState<Airport | null>(null);
-  const [departDate, setDepartDate] = useState(todayIso());
-  const [returnDate, setReturnDate] = useState("");
+  // Seeded from the travel span the rest of the app is working to, so the
+  // planner opens on the user's dates instead of today. Both stay editable -
+  // this surface is for pricing a route, not for setting the trip.
+  const { range } = useTravelDates(timeWindow);
+  const [departDate, setDepartDate] = useState(range.start);
+  const [returnDate, setReturnDate] = useState(range.end > range.start ? range.end : '');
 
   // Departure suggestion mirrors FlightLinks: the user's picked airport wins,
   // else the nearest one to the starting point; without an origin the user

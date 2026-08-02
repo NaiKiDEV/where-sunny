@@ -82,6 +82,48 @@ describe('explainScore', () => {
     if (!breakdown.isCapped) expect(partsSum(breakdown)).toBe(scoreDay(d));
   });
 
+  it('omits the rain-amount part when the forecast has no volume data', () => {
+    const breakdown = explainScore(day());
+    expect(breakdown.parts.some((p) => p.id === 'rainAmount')).toBe(false);
+    expect(breakdown.parts).toHaveLength(4);
+  });
+
+  it('adds a rain-amount part from either field alone', () => {
+    expect(explainScore(day({ precipSum: 8 })).parts.some((p) => p.id === 'rainAmount')).toBe(true);
+    expect(explainScore(day({ precipHours: 6 })).parts.some((p) => p.id === 'rainAmount')).toBe(
+      true,
+    );
+  });
+
+  it('shows a zero rain-amount part on a dry day rather than hiding the reading', () => {
+    const breakdown = explainScore(day({ precipSum: 0, precipHours: 0 }));
+    const rainAmount = breakdown.parts.find((p) => p.id === 'rainAmount');
+    expect(rainAmount?.points).toBe(0);
+    expect(partsSum(breakdown)).toBe(scoreDay(day({ precipSum: 0, precipHours: 0 })));
+  });
+
+  it('adds a non-positive rain-amount part and still sums to the score when it is wet', () => {
+    const d = day({ precipSum: 18, precipHours: 10, sunshineDuration: 30_000, precipProbMax: 20 });
+    const breakdown = explainScore(d);
+    const rainAmount = breakdown.parts.find((p) => p.id === 'rainAmount');
+    expect(rainAmount).toBeDefined();
+    expect(rainAmount!.points).toBeLessThan(0);
+    if (!breakdown.isCapped) expect(partsSum(breakdown)).toBe(scoreDay(d));
+  });
+
+  it('sums to the score across a grid of wet days with every part present', () => {
+    for (const mm of [0, 2, 9, 30]) {
+      for (const hours of [0, 3, 11]) {
+        for (const rain of [0, 40, 90]) {
+          const d = day({ precipSum: mm, precipHours: hours, precipProbMax: rain, windMax: 25 });
+          const breakdown = explainScore(d);
+          expect(breakdown.parts).toHaveLength(6);
+          if (!breakdown.isCapped) expect(partsSum(breakdown)).toBe(scoreDay(d));
+        }
+      }
+    }
+  });
+
   it('respects comfort prefs in the warmth part', () => {
     const cold = explainScore(day({ tempMax: 12 }), { idealMin: 18, idealMax: 26 });
     const fine = explainScore(day({ tempMax: 12 }), { idealMin: 10, idealMax: 22 });

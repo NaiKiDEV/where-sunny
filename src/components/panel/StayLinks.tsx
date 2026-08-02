@@ -1,23 +1,26 @@
 import { BedDouble } from 'lucide-react';
+import { stayWindow } from '../../core/dates/presets';
+import type { DateRange } from '../../core/dates/range';
 import { buildStayLinks, type StayLink } from '../../core/lodging/stayLinks';
-import { dayLabel } from '../../lib/format';
+import { formatWeekendDate } from '../../lib/format';
 
 export interface StayLinksProps {
   placeName: string;
   countryName?: string;
-  checkIn: string; // ISO 'YYYY-MM-DD'
-  checkOut: string; // ISO 'YYYY-MM-DD', after checkIn
+  /** The travel span; a single-day range still books the one night (stayWindow). */
+  range: DateRange;
   currency?: string; // ISO 4217
 }
 
 /**
- * "Where to sleep" deep-links (Booking.com / Airbnb / Google Hotels) with real
- * dates pre-filled - the lodging counterpart to FlightLinks, same provider-row
- * visual language. Props-only by design: no store access, no fetching - the
- * integrator owns date/currency wiring. The builders throw on malformed input
- * (boundary validation); here that surfaces as silence, never a crashed panel.
+ * "Where to sleep" deep-links (Booking.com / Airbnb / Google Hotels) with the
+ * user's real travel dates pre-filled - the lodging counterpart to FlightLinks,
+ * same provider-row visual language. Props-only by design: no store access, no
+ * fetching. The builders throw on malformed input (boundary validation); here
+ * that surfaces as silence, never a crashed panel.
  */
-export function StayLinks({ placeName, countryName, checkIn, checkOut, currency }: StayLinksProps) {
+export function StayLinks({ placeName, countryName, range, currency }: StayLinksProps) {
+  const { checkIn, checkOut } = stayWindow(range);
   let links: StayLink[];
   try {
     links = buildStayLinks(placeName, countryName, checkIn, checkOut, currency);
@@ -30,7 +33,7 @@ export function StayLinks({ placeName, countryName, checkIn, checkOut, currency 
       <div className="stay-links-head">
         <BedDouble size={15} strokeWidth={2} aria-hidden />
         <span>
-          Where to stay · {dayLabel(checkIn)} - {dayLabel(checkOut)}
+          Where to stay · {formatWeekendDate(checkIn)} - {formatWeekendDate(checkOut)}
         </span>
       </div>
       <div className="stay-provider-links">

@@ -20,6 +20,49 @@ const BASE_ALPHA = 0.6;
 // Fraction of the grid, at each border, over which the field fades fully out.
 const EDGE_FADE = 0.14;
 
+interface FieldSurface {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  image: ImageData;
+}
+
+// One reused rasterization surface. Recomputes arrive in bursts as forecasts
+// stream in, so minting a canvas + 2D context + ImageData per call and throwing
+// them away again was pure allocation churn.
+let surface: FieldSurface | null = null;
+
+function fieldSurface(): FieldSurface | null {
+  if (surface) return surface;
+  const canvas = document.createElement('canvas');
+  canvas.width = GRID;
+  canvas.height = GRID;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  surface = { canvas, ctx, image: ctx.createImageData(GRID, GRID) };
+  return surface;
+}
+
+/**
+ * Encode the drawn grid to a URL MapLibre's image source can load. `toBlob` runs
+ * the PNG encode off the main thread, where `toDataURL` blocks it for 3-15ms on a
+ * phone and then hands MapLibre a base64 string to parse straight back to bytes.
+ * The data URL survives only as a fallback for engines without `toBlob`.
+ */
+function encodeSurface(canvas: HTMLCanvasElement): Promise<string> {
+  if (typeof canvas.toBlob !== 'function') return Promise.resolve(canvas.toDataURL());
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : canvas.toDataURL()));
+  });
+}
+
+/**
+ * Hand back a URL from {@link computeFieldImage} once MapLibre is done with it.
+ * Object URLs pin their blob in memory until revoked; data URLs need no release.
+ */
+export function releaseFieldUrl(url: string | null): void {
+  if (url !== null && url.startsWith('blob:')) URL.revokeObjectURL(url);
+}
+
 /**
  * Smoothstep envelope that drives the grid's outer frame to fully transparent,
  * so the rasterized field always dissolves into the map rather than ending on
@@ -74,12 +117,18 @@ function ramp(stops: [number, Rgb][], v: number): Rgb {
 
 /**
  * Inverse-distance-weighted interpolation of the scored points into a smooth,
- * gap-filling field rendered to a data-URL image. Colour encodes the value;
+ * gap-filling field rendered to an image url. Colour encodes the value;
  * alpha fades out where no data is near (a Gaussian on distance-to-nearest),
  * so the field covers the populated area and dissolves at its edges rather than
- * ending in a hard rectangle. Returns null when there is nothing to draw.
+ * ending in a hard rectangle. Resolves to null when there is nothing to draw.
+ *
+ * Async only because of the encode: the interpolation itself is synchronous, and
+ * the caller must release the returned url via {@link releaseFieldUrl}.
  */
-export function computeFieldImage(points: FieldPoint[], mode: OverlayMode): FieldImage | null {
+export async function computeFieldImage(
+  points: FieldPoint[],
+  mode: OverlayMode,
+): Promise<FieldImage | null> {
   if (mode === 'off' || points.length < 2) return null;
   const useWet = mode === 'rain';
   const stops = useWet ? RAIN_RAMP : SUN_RAMP;
@@ -110,13 +159,9 @@ export function computeFieldImage(points: FieldPoint[], mode: OverlayMode): Fiel
   // Scale longitude by cos(lat) so distances are roughly isotropic.
   const lonScale = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
 
-  const canvas = document.createElement('canvas');
-  canvas.width = GRID;
-  canvas.height = GRID;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const img = ctx.createImageData(GRID, GRID);
-  const data = img.data;
+  const target = fieldSurface();
+  if (!target) return null;
+  const data = target.image.data;
 
   for (let y = 0; y < GRID; y++) {
     const lat = maxLat - ((y + 0.5) / GRID) * latSpan;
@@ -148,10 +193,10 @@ export function computeFieldImage(points: FieldPoint[], mode: OverlayMode): Fiel
       data[idx + 3] = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
     }
   }
-  ctx.putImageData(img, 0, 0);
+  target.ctx.putImageData(target.image, 0, 0);
 
   return {
-    url: canvas.toDataURL(),
+    url: await encodeSurface(target.canvas),
     coordinates: [
       [minLon, maxLat],
       [maxLon, maxLat],

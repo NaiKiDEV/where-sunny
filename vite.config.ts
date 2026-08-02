@@ -58,6 +58,22 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Without this the app ships as one hashed chunk, so a one-line change
+        // re-downloads maplibre and React too - and re-precaches the lot for
+        // every installed PWA user. Splitting the two big, rarely-updated
+        // dependencies out keeps app updates incremental.
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /[\\/]node_modules[\\/].*maplibre-gl[\\/]/ },
+            { name: 'react', test: /[\\/]node_modules[\\/].*(react-dom|react|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',

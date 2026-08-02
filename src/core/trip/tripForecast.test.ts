@@ -36,21 +36,27 @@ describe('parseTripForecasts', () => {
   });
 });
 
-describe('fetchSeaTemps', () => {
-  it('keeps coastal readings even when a sibling stop is inland', async () => {
+describe('fetchSeaTemps (re-exported for trip consumers)', () => {
+  it('probes a whole trip in one request and still isolates a rejected stop', async () => {
+    const requested: string[] = [];
     const fetchImpl = vi.fn((url: string) => {
-      const lat = new URL(url).searchParams.get('latitude');
-      // inland stop 400s; coastal stop returns a reading
-      if (lat === '47.370') return Promise.resolve(jsonResponse({ error: true }, 400));
+      requested.push(url);
+      const lat = new URL(url).searchParams.get('latitude') ?? '';
+      // the batch 400s because one lowland stop isn't modeled; per-stop retries
+      // then settle each stop on its own
+      if (lat.includes(',') || lat === '47.370') {
+        return Promise.resolve(jsonResponse({ error: true }, 400));
+      }
       return Promise.resolve(jsonResponse({ current: { sea_surface_temperature: 21.4 } }));
     });
     const temps = await fetchSeaTemps(
       [
-        { lat: 47.37, lon: 8.54 }, // inland
-        { lat: 43.7, lon: 7.26 }, // coastal
+        { lat: 47.37, lon: 8.54, elevation: 40 }, // lowland, but not modeled
+        { lat: 43.7, lon: 7.26, elevation: 10 }, // coastal
       ],
       { fetchImpl: fetchImpl as typeof fetch },
     );
+    expect(requested[0]).toContain('latitude=47.370%2C43.700');
     expect(temps[0]).toBeNull();
     expect(temps[1]).toBeCloseTo(21.4, 5);
   });

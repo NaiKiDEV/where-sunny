@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { SCORE_FACTORS } from "../../core/scoring/model";
 import { SCORE_PART_META } from "../panel/scoreParts";
 import { useAppStore } from "../../state/store";
+import { useEscapeKey, useFocusTrap } from './overlayHooks';
 
 /** Longest lever, so every bar reads as a share of the strongest factor. */
 const MAX_INFLUENCE = Math.max(
@@ -18,15 +19,10 @@ const MAX_INFLUENCE = Math.max(
 export function ScoreInfoSheet() {
   const isOpen = useAppStore((s) => s.scoreInfoOpen);
   const close = useAppStore((s) => s.closeScoreInfo);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, close]);
+  useEscapeKey(isOpen, close);
+  useFocusTrap(isOpen, sheetRef);
 
   if (!isOpen) return null;
 
@@ -37,17 +33,19 @@ export function ScoreInfoSheet() {
   return createPortal(
     <div className="score-info-backdrop" onClick={close}>
       <div
+        ref={sheetRef}
         className="score-info-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="How the Sunny Score works"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="score-info-head">
           <h2 className="score-info-title">How the Sunny Score works</h2>
           <button
             type="button"
-            className="score-info-close"
+            className="score-info-close touch-target"
             aria-label="Close"
             onClick={close}
           >

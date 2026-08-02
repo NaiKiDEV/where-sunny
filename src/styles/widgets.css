@@ -82,8 +82,6 @@
 
 .top-controls button,
 .top-controls .segmented,
-.top-controls .comfort-backdrop,
-.top-controls .comfort-popover,
 .top-controls .menu-backdrop,
 .top-controls .menu-popover {
   pointer-events: auto;
@@ -91,7 +89,6 @@
 
 /* While a popover is open, lift the controls above the results drawer
    (--z-panel); child z-indexes can't escape this stacking context. */
-.top-controls:has(.comfort-popover),
 .top-controls:has(.menu-popover) {
   z-index: var(--z-overlay);
 }
@@ -195,17 +192,14 @@
 }
 
 /* Reduced motion (§8): the hover lift and press sink are the only translate on
-   these chips, so drop them - color and shadow feedback stays. suggest-chip is
-   included here (it lifts too) though it is defined further down. */
+   these chips, so drop them - color and shadow feedback stays. */
 @media (prefers-reduced-motion: reduce) {
   .location-chip:hover,
   .location-chip:active,
   .icon-chip:hover,
   .icon-chip:active,
   .select-chip:hover,
-  .select-chip:active,
-  .suggest-chip:hover,
-  .suggest-chip:active {
+  .select-chip:active {
     transform: none;
   }
 }
@@ -223,22 +217,13 @@
   }
 }
 
+/* Extends .count-badge (global.css) - position and fill only. The label is the
+   primitive's --color-ink; the old #fff on sun-600 measured 2.41:1 (§2.1). */
 .icon-chip-badge {
   position: absolute;
   top: -3px;
   right: -3px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
   background: var(--color-sun-600);
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .menu-backdrop {
@@ -284,8 +269,16 @@
   transition: background var(--dur-fast) var(--ease-standard);
 }
 
-.menu-item:hover {
-  background: var(--color-sun-100);
+/* Hover is transient, selection is steady, so the two must not paint the same
+   thing - an inactive overlay radio under the cursor used to be indistinguishable
+   from the selected one (ANIMATION-LANGUAGE §6 bug #2). Hover takes a diluted
+   wash; .is-active keeps the full tint plus a rail hover can never draw.
+
+   The disabled guard sits in :where() on purpose: .menu-item.is-active below
+   relies on source order to beat this rule at equal specificity, and a bare
+   :not(:disabled) would outrank it and repaint the selected item on hover. */
+.menu-item:where(:not(:disabled)):hover {
+  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
 }
 
 .menu-item-icon {
@@ -314,6 +307,7 @@
 
 .menu-item.is-active {
   background: var(--color-sun-100);
+  box-shadow: inset 2px 0 0 var(--color-sun-600);
 }
 
 .menu-item.is-active .menu-item-label {
@@ -325,7 +319,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -361,14 +355,12 @@
   border-top: 1px solid var(--color-line);
 }
 
+/* Layout only - the flat surface treatment comes from the control's own inset
+   variant (§7), which the call site now passes instead of being undone here. */
 .layer-style .segmented {
   display: flex;
   width: 100%;
   margin-top: var(--space-1);
-  background: var(--color-sun-100);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 .layer-style .segmented-option {
@@ -443,7 +435,12 @@
   flex-shrink: 0;
 }
 
+/* inline-flex + centring so the .touch-target floor grows the hit box around the
+   label instead of dropping it to the top of a taller button. */
 .segmented-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 7px 13px;
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
@@ -465,7 +462,8 @@
     var(--color-sun-500),
     var(--color-sun-600)
   );
-  color: #fff;
+  /* Ink, not white: #fff on this gradient is 1.86:1, ink is 8.48:1 (§2.1). */
+  color: var(--color-ink);
 }
 
 /* Inset variant: for solid surfaces (menus, panels) where the floating chip's
@@ -630,9 +628,10 @@
   color: var(--color-ink-faint);
 }
 
+/* Border shift only - the global :focus-visible ring stays. `outline: none` here
+   was stripping the keyboard ring, not just the mouse one (§7). */
 .search-input:focus {
   border-color: var(--color-sun-600);
-  outline: none;
 }
 
 /* Flight search tab: route pickers reuse the .flight-* styles from panel.css;
@@ -657,7 +656,7 @@
   font-size: var(--text-xs);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -678,7 +677,6 @@
 }
 
 .flight-search-date input:focus {
-  outline: none;
   border-color: var(--color-sky);
 }
 
@@ -686,6 +684,7 @@
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   line-height: 1;
   gap: 6px;
   font-weight: 600;
@@ -696,7 +695,9 @@
   transition: background var(--dur-fast) var(--ease-standard);
 }
 
-.search-locate:hover {
+/* :not(:disabled) so the wash doesn't keep offering a control that is already
+   busy geolocating; the global button:disabled rule owns the rest. */
+.search-locate:hover:not(:disabled) {
   background: var(--color-sun-100);
 }
 
@@ -708,6 +709,16 @@
 .search-hint {
   color: var(--color-ink-faint);
   font-size: var(--text-sm);
+}
+
+/* The answer when a search returns nothing, so it reads a step stronger than a
+   hint (§8: requested content always resolves visibly). Padded to sit on the
+   same left edge as the result rows it stands in for. */
+.search-empty {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
 }
 
 .search-results {
@@ -816,90 +827,6 @@
   color: var(--color-ink-faint);
 }
 
-/* ============ comfort control ============ */
-.comfort-control {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.comfort-trigger {
-  cursor: pointer;
-}
-
-.comfort-trigger-label {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.comfort-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-}
-
-.comfort-popover {
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  right: 0;
-  z-index: 2;
-  width: 230px;
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-@media (max-width: 767px) {
-  .comfort-popover {
-    right: auto;
-    left: 0;
-  }
-}
-
-.comfort-popover-title {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  margin-bottom: var(--space-1);
-}
-
-.comfort-option {
-  text-align: left;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  display: flex;
-  flex-direction: column;
-  transition: background var(--dur-fast) var(--ease-standard);
-}
-
-.comfort-option:hover {
-  background: var(--color-sun-100);
-}
-
-.comfort-option.is-active {
-  background: var(--color-sun-100);
-  color: var(--color-sun-700);
-}
-
-.comfort-option-hint {
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--color-ink-faint);
-}
-
-.comfort-popover-hint {
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-}
-
 /* ============ settings menu ============ */
 .settings-menu {
   position: relative;
@@ -998,7 +925,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-sun-700);
   background: var(--color-sun-100);
   padding: 2px 6px;
@@ -1051,10 +978,6 @@
   color: var(--color-ink);
 }
 
-.currency-picker-input:focus {
-  outline: none;
-}
-
 /* Capped so long result sets scroll inside the popover instead of pushing
    the comfort section off-screen. */
 .currency-picker-list {
@@ -1081,12 +1004,14 @@
   transition: background var(--dur-fast) var(--ease-standard);
 }
 
+/* Diluted wash, so hovering an unselected row cannot read as the selected one. */
 .currency-option:hover {
-  background: var(--color-sun-100);
+  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
 }
 
 .currency-option.is-active {
   background: var(--color-sun-100);
+  box-shadow: inset 2px 0 0 var(--color-sun-600);
   color: var(--color-sun-700);
 }
 
@@ -1105,14 +1030,37 @@
   color: var(--color-ink-faint);
 }
 
-.settings-popover .comfort-popover-hint {
-  padding-inline: var(--space-3);
-}
-
+/* ---- comfort presets (settings) ---- */
+/* All that survives of the old standalone comfort popover, which was deleted
+   from the markup but shipped its ~80 lines of CSS for months (§3). These rows
+   live only inside .settings-popover now. */
 .comfort-option-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.comfort-option {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+/* Diluted wash, so hovering an unselected preset cannot read as the selected
+   one - same rule as .menu-item above. */
+.comfort-option:hover {
+  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
+}
+
+.comfort-option.is-active {
+  background: var(--color-sun-100);
+  box-shadow: inset 2px 0 0 var(--color-sun-600);
+  color: var(--color-sun-700);
 }
 
 .comfort-option-name {
@@ -1124,6 +1072,12 @@
 
 .comfort-option-range {
   font-weight: 500;
+  color: var(--color-ink-faint);
+}
+
+.comfort-option-hint {
+  font-size: var(--text-xs);
+  font-weight: 400;
   color: var(--color-ink-faint);
 }
 
@@ -1349,7 +1303,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -1384,8 +1338,8 @@
 .banned-row-code {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
   margin-left: 4px;
 }
@@ -1438,8 +1392,7 @@
 /* ============ explore empty state (recents + suggestions) ============ */
 /* One coherent surface used in the explore search dialog: recent places first
    (when any), then curated sunny suggestions. SuggestedDestinations is also
-   reused standalone on the welcome overlay. Colors come from theme tokens, so
-   both light and dark render correctly with no per-theme overrides. */
+   reused standalone on the welcome overlay. */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -1460,7 +1413,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -1494,40 +1447,14 @@
   gap: var(--space-2);
 }
 
+/* Extends .pill (global.css): fill only, never geometry. It had been the app's
+   one 1.5px border and its own padding. It also used to lift and wash on hover -
+   it sits on the search dialog and the welcome card, both solid surfaces, so it
+   is a surface control and never lifts (ANIMATION-LANGUAGE §4a); the sun-100
+   fill belongs to selection, which this chip does not have. */
 .suggest-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--color-line);
   background: var(--color-surface);
   color: var(--color-ink);
-  font-size: var(--text-sm);
-  line-height: 1;
-  transition:
-    transform var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
-}
-
-.suggest-chip:hover {
-  transform: translateY(-1px);
-  border-color: var(--color-sun-500);
-  background: var(--color-sun-100);
-  box-shadow: var(--shadow-chip);
-}
-
-.suggest-chip:focus-visible {
-  outline: none;
-  border-color: var(--color-sun-600);
-  box-shadow: 0 0 0 3px var(--color-sun-100);
-}
-
-.suggest-chip:active {
-  transform: translateY(0);
-  transition-duration: var(--dur-instant);
 }
 
 .suggest-chip-flag {
@@ -1535,13 +1462,11 @@
   line-height: 1;
 }
 
-.suggest-chip-name {
-  font-weight: 650;
-}
-
 .suggest-chip-country {
   color: var(--color-ink-faint);
   font-size: var(--text-xs);
+  /* .pill sets 650 for the chip; the country is the quiet half of the label. */
+  font-weight: 500;
 }
 
 /* On the centered welcome card the suggestions read as a centered block, not a
@@ -1560,17 +1485,42 @@
   text-align: center;
 }
 
-/* IATA code badge in airport search results */
+/* IATA code badge in airport search results. The fill is the darker end of the
+   sky pair: white on --color-sky is 3.81:1 and fails §2.1, on --color-sky-text
+   it is 4.95:1. Same hue, only which end of it carries the label. */
 .search-result-code {
   display: inline-block;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
   color: #fff;
-  background: var(--color-sky);
+  background: var(--color-sky-text);
   padding: 1px 6px;
   border-radius: var(--radius-sm);
   margin-right: 6px;
   vertical-align: middle;
+}
+
+/* ============ mobile hit-area floor ============ */
+/* DESIGN-LANGUAGE §1: every control clears 44px on both axes below 768px.
+   Discrete controls (close, remove, segmented options, suggestion chips, the
+   locate button) carry the global `.touch-target` class at their call site.
+   The rows below are full-width or value-shaped text controls that must not
+   widen, so they take the documented min-height half of the rule instead.
+   Measured before this block: location-chip 38, select-chip 32, comfort-option
+   35, currency rows 35. Keep this list in step with the classes above. */
+@media (max-width: 767px) {
+  .location-chip,
+  .select-chip,
+  .comfort-option,
+  .currency-option,
+  .currency-trigger {
+    min-height: 44px;
+  }
+
+  /* Column layout: keep the label optically centred once the row grows. */
+  .comfort-option {
+    justify-content: center;
+  }
 }

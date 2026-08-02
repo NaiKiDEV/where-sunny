@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DayForecast } from '../types';
-import { comfortTemp, scoreDay, temperatureComfort, windPenaltyFactor } from './score';
+import {
+  comfortTemp,
+  rainAmountPenaltyFactor,
+  scoreDay,
+  temperatureComfort,
+  windPenaltyFactor,
+} from './score';
 
 function day(overrides: Partial<DayForecast> = {}): DayForecast {
   return {
@@ -111,6 +117,92 @@ describe('scoreDay', () => {
     const calm = scoreDay(day({ windMax: 10 }));
     const gale = scoreDay(day({ windMax: 60 }));
     expect(calm).toBeGreaterThan(gale);
+  });
+});
+
+describe('scoreDay rain amount (model v2)', () => {
+  // The regression that would matter most: every dry day in every ranking must
+  // keep the score it had before rain amount existed. Absent fields, explicit
+  // zeroes, and a trace of damp all have to land on the pre-v2 number.
+  it('does not move the score of a day with no precipitation', () => {
+    const baseline = scoreDay(day());
+    expect(scoreDay(day({ precipSum: 0, precipHours: 0 }))).toBe(baseline);
+    expect(scoreDay(day({ precipSum: 0 }))).toBe(baseline);
+    expect(scoreDay(day({ precipHours: 0 }))).toBe(baseline);
+  });
+
+  it('scores a cached pre-v2 forecast exactly as it scores a dry one', () => {
+    // IndexedDB rehydrates forecasts saved before these fields existed; those
+    // days must fall back to the probability-only penalty, not to a guess.
+    const cached = day({ precipProbMax: 70, windMax: 12 });
+    const dry = day({ precipProbMax: 70, windMax: 12, precipSum: 0, precipHours: 0 });
+    expect(scoreDay(cached)).toBe(scoreDay(dry));
+  });
+
+  it('barely registers light drizzle', () => {
+    const dry = scoreDay(day({ precipProbMax: 60, precipSum: 0, precipHours: 0 }));
+    const drizzle = scoreDay(day({ precipProbMax: 60, precipSum: 0.3, precipHours: 1.5 }));
+    expect(dry - drizzle).toBeLessThanOrEqual(3);
+  });
+
+  it('clearly punishes a downpour beyond what probability alone does', () => {
+    // Same 80% chance either way: only the amount differs.
+    const drizzle = scoreDay(day({ precipProbMax: 80, precipSum: 0.3, precipHours: 1 }));
+    const downpour = scoreDay(day({ precipProbMax: 80, precipSum: 25, precipHours: 9 }));
+    expect(drizzle - downpour).toBeGreaterThanOrEqual(15);
+  });
+
+  it('stacks with the probability penalty rather than replacing it', () => {
+    const wetButUnlikely = scoreDay(day({ precipProbMax: 10, precipSum: 20, precipHours: 9 }));
+    const wetAndLikely = scoreDay(day({ precipProbMax: 90, precipSum: 20, precipHours: 9 }));
+    const dryAndLikely = scoreDay(day({ precipProbMax: 90, precipSum: 0, precipHours: 0 }));
+    expect(wetAndLikely).toBeLessThan(wetButUnlikely);
+    expect(wetAndLikely).toBeLessThan(dryAndLikely);
+  });
+
+  it('stays within 0–100 across the rain grid', () => {
+    for (const mm of [0, 0.5, 5, 20, 80]) {
+      for (const hours of [0, 1, 4, 12, 24]) {
+        for (const prob of [0, 50, 100]) {
+          const score = scoreDay(day({ precipProbMax: prob, precipSum: mm, precipHours: hours }));
+          expect(score).toBeGreaterThanOrEqual(0);
+          expect(score).toBeLessThanOrEqual(100);
+        }
+      }
+    }
+  });
+});
+
+describe('rainAmountPenaltyFactor', () => {
+  it('is 0 for unknown, dry, and trace readings', () => {
+    expect(rainAmountPenaltyFactor(undefined, undefined)).toBe(0);
+    expect(rainAmountPenaltyFactor(0, 0)).toBe(0);
+    expect(rainAmountPenaltyFactor(1, 1)).toBe(0);
+    expect(rainAmountPenaltyFactor(0.4, 0.5)).toBe(0);
+  });
+
+  it('reaches 1 on a soaking or an all-day wet', () => {
+    expect(rainAmountPenaltyFactor(12, 0)).toBe(1);
+    expect(rainAmountPenaltyFactor(40, undefined)).toBe(1);
+    expect(rainAmountPenaltyFactor(0, 8)).toBe(1);
+    expect(rainAmountPenaltyFactor(undefined, 24)).toBe(1);
+  });
+
+  it('takes the worse of the two readings, not their average', () => {
+    // A short violent burst: few wet hours, a lot of water.
+    expect(rainAmountPenaltyFactor(12, 1)).toBe(1);
+    // An all-day drizzle: little water, no dry stretch to use.
+    expect(rainAmountPenaltyFactor(0.5, 8)).toBe(1);
+  });
+
+  it('ramps linearly between the thresholds', () => {
+    expect(rainAmountPenaltyFactor(6.5, undefined)).toBeCloseTo(0.5, 5);
+    expect(rainAmountPenaltyFactor(undefined, 4.5)).toBeCloseTo(0.5, 5);
+  });
+
+  it('works from either field alone', () => {
+    expect(rainAmountPenaltyFactor(25, undefined)).toBe(1);
+    expect(rainAmountPenaltyFactor(undefined, 0)).toBe(0);
   });
 });
 

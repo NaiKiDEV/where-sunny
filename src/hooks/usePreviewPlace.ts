@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { haversineKm } from '../core/geo';
 import { scorePlace } from '../core/scoring/rank';
-import { windowDates } from '../core/scoring/window';
 import type { ScoredPlace } from '../core/types';
 import { fetchDailyForecasts } from '../core/weather/openMeteo';
 import { useAppStore } from '../state/store';
-import { useLocalDate } from './useLocalDate';
+import { forecastQueryKey } from './forecastKeys';
+import { useTravelDates } from './useTravelDates';
 
 export interface PreviewPlaceResult {
   scored: ScoredPlace | null;
@@ -16,8 +16,9 @@ export interface PreviewPlaceResult {
 
 /**
  * Forecast + score for a destination the user is previewing from search, before
- * they commit to watching it or starting there. One lazy 7-day fetch, scored
- * against the active window so it re-ranks with filter changes like any place.
+ * they commit to watching it or starting there. One lazy fetch covering the
+ * travel span, scored against it so it re-ranks with filter changes like any
+ * place.
  */
 export function usePreviewPlace(): PreviewPlaceResult {
   const previewPlace = useAppStore((s) => s.previewPlace);
@@ -25,14 +26,15 @@ export function usePreviewPlace(): PreviewPlaceResult {
   const timeWindow = useAppStore((s) => s.timeWindow);
   const comfort = useAppStore((s) => s.comfort);
 
-  const forecastQuery = useQuery({
-    queryKey: ['forecast-preview', previewPlace?.key],
-    enabled: !!previewPlace,
-    queryFn: () => fetchDailyForecasts([previewPlace!]),
-  });
+  const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  const todayIso = useLocalDate();
-  const dates = useMemo(() => windowDates(timeWindow), [timeWindow, todayIso]);
+  // No dates means the span is outside the forecast horizon entirely: the fetch
+  // would come back at its full 16-day size with nothing to score it against.
+  const forecastQuery = useQuery({
+    queryKey: forecastQueryKey('forecast-preview', [previewPlace?.key], forecastDays),
+    enabled: !!previewPlace && dates.length > 0,
+    queryFn: () => fetchDailyForecasts([previewPlace!], { days: forecastDays }),
+  });
 
   const scored = useMemo(() => {
     if (!previewPlace || !forecastQuery.data?.[0]) return null;

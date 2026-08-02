@@ -69,10 +69,18 @@
   animation: reveal-rise var(--dur-base) var(--ease-out);
 }
 
-/* Inside a group the tray already does the grouping, so the standalone cards and
-   toggles it holds drop their own border + surface fill and align to the tray -
-   one flat list instead of boxes-in-boxes. Intentional tints (holiday note,
-   coloured pills) and the action buttons keep their own treatment. */
+/* The rule, which holds whether or not this selector list has caught up
+   (DESIGN-LANGUAGE §6): a card nested in a tray drops its border and surface
+   fill and aligns to the tray's rule - one flat list instead of boxes-in-boxes.
+   Emphasis inside a tray is carried by a tint, never by a border, so an
+   intentionally tinted block (the holiday callout) keeps its fill and padding
+   and simply ships no border of its own; coloured pills and the action buttons
+   keep their whole treatment.
+
+   Adding a class here is the mechanism, not the rule. CSS cannot express "any
+   card" without a marker class on every card, so when you add a card that can
+   appear inside a tray, either drop its border at the source (as
+   .calendar-callout does) or add it to this list in the same change. */
 .detail-section-body
   :is(
     .sea-summary,

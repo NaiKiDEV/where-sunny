@@ -5,6 +5,7 @@ import {
   fetchDriveRoute,
   isWithinDriveRange,
   parseDriveRoute,
+  parseRouteGeometry,
 } from './osrm';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -20,7 +21,21 @@ const NEW_YORK = { lat: 40.7128, lon: -74.006 };
 // Verified live 2026-07-16: Berlin→Hamburg ≈ 181 min / 291 km, one leg.
 const berlinHamburg = {
   code: 'Ok',
-  routes: [{ duration: 10860, distance: 291000, legs: [{ duration: 10860, distance: 291000 }] }],
+  routes: [
+    {
+      duration: 10860,
+      distance: 291000,
+      legs: [{ duration: 10860, distance: 291000 }],
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [13.405, 52.52],
+          [12.2, 52.9],
+          [9.9937, 53.5511],
+        ],
+      },
+    },
+  ],
 };
 
 const threeStops = {
@@ -38,10 +53,10 @@ const threeStops = {
 };
 
 describe('buildDriveRouteUrl', () => {
-  it('puts lon before lat (OSRM order) and keeps overview off', () => {
+  it('puts lon before lat (OSRM order) and asks for a drawable geojson overview', () => {
     const url = buildDriveRouteUrl([BERLIN, HAMBURG]);
     expect(url).toBe(
-      'https://router.project-osrm.org/route/v1/driving/13.4050,52.5200;9.9937,53.5511?overview=false',
+      'https://router.project-osrm.org/route/v1/driving/13.4050,52.5200;9.9937,53.5511?overview=simplified&geometries=geojson',
     );
   });
 
@@ -93,13 +108,83 @@ describe('isWithinDriveRange', () => {
   });
 });
 
+describe('parseRouteGeometry', () => {
+  it('keeps geojson [lon, lat] order so the positions are map-ready', () => {
+    expect(
+      parseRouteGeometry({
+        type: 'LineString',
+        coordinates: [
+          [13.405, 52.52],
+          [9.9937, 53.5511],
+        ],
+      }),
+    ).toEqual([
+      [13.405, 52.52],
+      [9.9937, 53.5511],
+    ]);
+  });
+
+  it('drops the elevation a third ordinate would carry', () => {
+    expect(parseRouteGeometry({ type: 'LineString', coordinates: [[1, 2, 300], [3, 4, 310]] })).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
+  });
+
+  it('answers null for anything that would not draw', () => {
+    expect(parseRouteGeometry(undefined)).toBeNull();
+    expect(parseRouteGeometry(null)).toBeNull();
+    expect(parseRouteGeometry('LINESTRING(1 2)')).toBeNull(); // polyline/WKT, not geojson
+    expect(parseRouteGeometry({ type: 'Point', coordinates: [1, 2] })).toBeNull();
+    expect(parseRouteGeometry({ type: 'LineString' })).toBeNull();
+    expect(parseRouteGeometry({ type: 'LineString', coordinates: [] })).toBeNull();
+    expect(parseRouteGeometry({ type: 'LineString', coordinates: [[1, 2]] })).toBeNull();
+    expect(parseRouteGeometry({ type: 'LineString', coordinates: [[1, 2], [NaN, 4]] })).toBeNull();
+    expect(parseRouteGeometry({ type: 'LineString', coordinates: [[1, 2], ['3', '4']] })).toBeNull();
+  });
+});
+
 describe('parseDriveRoute', () => {
   it('maps seconds to minutes and meters to km with one decimal', () => {
     const route = parseDriveRoute(
       { code: 'Ok', routes: [{ duration: 90, distance: 1234, legs: [{ duration: 90, distance: 1234 }] }] },
       1,
     );
-    expect(route).toEqual({ legs: [{ minutes: 2, km: 1.2 }], totalMinutes: 2, totalKm: 1.2 });
+    expect(route).toEqual({
+      legs: [{ minutes: 2, km: 1.2 }],
+      totalMinutes: 2,
+      totalKm: 1.2,
+      geometry: null,
+    });
+  });
+
+  it('carries the driven path through when OSRM sends one', () => {
+    expect(parseDriveRoute(berlinHamburg, 1)?.geometry).toEqual([
+      [13.405, 52.52],
+      [12.2, 52.9],
+      [9.9937, 53.5511],
+    ]);
+  });
+
+  // Geometry is decoration over the legs: losing it must not cost the panel its
+  // distances and drive times, which is all most surfaces render.
+  it('keeps the legs when the geometry is malformed, nulling only the geometry', () => {
+    const route = parseDriveRoute(
+      {
+        code: 'Ok',
+        routes: [
+          {
+            duration: 90,
+            distance: 1234,
+            legs: [{ duration: 90, distance: 1234 }],
+            geometry: { type: 'LineString', coordinates: [[1, 2], ['nope', 4]] },
+          },
+        ],
+      },
+      1,
+    );
+    expect(route?.legs).toEqual([{ minutes: 2, km: 1.2 }]);
+    expect(route?.geometry).toBeNull();
   });
 
   it('returns null for a shapeless payload', () => {
@@ -116,6 +201,11 @@ describe('fetchDriveRoute', () => {
       legs: [{ minutes: 181, km: 291 }],
       totalMinutes: 181,
       totalKm: 291,
+      geometry: [
+        [13.405, 52.52],
+        [12.2, 52.9],
+        [9.9937, 53.5511],
+      ],
     });
   });
 
@@ -129,6 +219,7 @@ describe('fetchDriveRoute', () => {
       ],
       totalMinutes: 150,
       totalKm: 155.5,
+      geometry: null,
     });
   });
 

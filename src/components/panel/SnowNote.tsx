@@ -36,7 +36,7 @@ export function SnowNote({ days, place, activeDate }: SnowNoteProps) {
     .join(' · ');
 
   return (
-    <p className="snow-note" title={detail}>
+    <p className='inset-note snow-note' title={detail}>
       <Snowflake size={16} strokeWidth={2} aria-hidden /> {parts.join(' · ')}
     </p>
   );

@@ -1,0 +1,141 @@
+/* ============ cross-place best-window ranking (which place, which days) ============ */
+/* Imported by RankedWindowsView.tsx - kept out of panel.css deliberately.
+   A ranked list, never a comparison grid: each entry is the existing
+   .place-card followed by the shared .best-window line, so a ranked place and
+   a listed place read as the same object. Only the wrapper, the entry button
+   and the two honesty lines (coverage, unranked reasons) are new here.
+   Everything derives from tokens.css variables. */
+
+.ranked-windows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* Matches .results-list: .panel-sticky-header's negative margins are written
+     against exactly this padding pair. */
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+
+.ranked-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 750;
+  line-height: var(--leading-title);
+  color: var(--color-sun-700);
+}
+
+.ranked-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* .dim-hint carries its own bottom margin for the block-flow results list; in
+   this flex column the gap already does that job. */
+.ranked-windows .dim-hint {
+  margin-bottom: 0;
+}
+
+/* One ranked place: the card, its window line and (only when it applies) the
+   thin-coverage caveat, grouped so the three read as one answer. */
+.ranked-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Indented to the card's own content edge (.place-card's padding), so the two
+   lines below read as belonging to the card rather than floating free. */
+.ranked-window {
+  margin-left: var(--space-3);
+}
+
+.ranked-thin {
+  margin-left: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-ink-faint);
+}
+
+.ranked-unranked-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ranked-unranked-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+}
+
+.ranked-unranked-name {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-ink);
+}
+
+.ranked-unranked-reason {
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+
+/* ---- the way in, from the results list ---- */
+.ranked-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  text-align: left;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--color-sun-100) 70%, transparent),
+    transparent
+  );
+  color: var(--color-ink-soft);
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): colour and border only, no lift. */
+.ranked-open:hover {
+  background: var(--color-sun-100);
+  border-color: var(--color-sun-500);
+}
+
+.ranked-open-icon {
+  color: var(--color-sun-600);
+}
+
+.ranked-open-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ranked-open-title {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.ranked-open-sub {
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+}
+
+.ranked-open-caret {
+  color: var(--color-ink-faint);
+}

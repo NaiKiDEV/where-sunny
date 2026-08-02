@@ -2,12 +2,12 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { haversineKm } from '../core/geo';
 import { scorePlace } from '../core/scoring/rank';
-import { windowDates } from '../core/scoring/window';
 import type { ScoredPlace } from '../core/types';
 import { fetchDailyForecasts } from '../core/weather/openMeteo';
 import { useAppStore } from '../state/store';
 import { useBannedFilter } from './useBannedFilter';
-import { useLocalDate } from './useLocalDate';
+import { forecastQueryKey } from './forecastKeys';
+import { useTravelDates } from './useTravelDates';
 
 export interface PinnedPlacesResult {
   pinnedScored: ScoredPlace[];
@@ -23,16 +23,22 @@ export function usePinnedPlaces(): PinnedPlacesResult {
   const origin = useAppStore((s) => s.origin);
   const timeWindow = useAppStore((s) => s.timeWindow);
   const comfort = useAppStore((s) => s.comfort);
+  const inTripActive = useAppStore((s) => s.inTripActive);
 
+  const { dates, forecastDays } = useTravelDates(timeWindow);
+
+  // Mounted but focus-frozen during the In-Trip drive view, same as the main
+  // finder query - the pins list is not on screen there either. Also gated on
+  // having dates: an unforecastable span asks for the full 16 days and then has
+  // nothing to score the response against.
   const pinKeys = pinned.map((p) => p.key).join(',');
   const forecastQuery = useQuery({
-    queryKey: ['forecasts-pins', pinKeys],
-    enabled: pinned.length > 0,
-    queryFn: () => fetchDailyForecasts(pinned),
+    queryKey: forecastQueryKey('forecasts-pins', [pinKeys], forecastDays),
+    enabled: pinned.length > 0 && dates.length > 0,
+    refetchOnWindowFocus: !inTripActive,
+    queryFn: () => fetchDailyForecasts(pinned, { days: forecastDays }),
   });
 
-  const todayIso = useLocalDate();
-  const dates = useMemo(() => windowDates(timeWindow), [timeWindow, todayIso]);
   const { codes, isBanned } = useBannedFilter();
 
   // Banning HIDES a pin's forecast reactively; the saved pin itself is never

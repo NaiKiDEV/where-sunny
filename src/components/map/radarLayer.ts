@@ -20,7 +20,11 @@ const RADAR_OPACITY = 0.7;
 // is a single radar layer.
 let hideTimer: number | null = null;
 
-function cancelHide(): void {
+/**
+ * Drop any pending fade-out timer. Exported so the map's teardown can clear it -
+ * otherwise the timer outlives the map it closes over.
+ */
+export function cancelRadarFade(): void {
   if (hideTimer !== null) {
     window.clearTimeout(hideTimer);
     hideTimer = null;
@@ -73,7 +77,7 @@ export function updateRadarLayer(map: MapLibreMap, tileUrl: string | null): void
       const duration = overlayFadeMs();
       map.setPaintProperty(RADAR_LAYER, 'raster-opacity-transition', { duration });
       map.setPaintProperty(RADAR_LAYER, 'raster-opacity', 0);
-      cancelHide();
+      cancelRadarFade();
       hideTimer = window.setTimeout(() => {
         hideTimer = null;
         // The map may have been torn down while the fade was pending.
@@ -90,7 +94,7 @@ export function updateRadarLayer(map: MapLibreMap, tileUrl: string | null): void
   const source = map.getSource(RADAR_SOURCE) as RasterTileSource | undefined;
   if (source && source.tiles?.[0] !== tileUrl) source.setTiles([tileUrl]);
   if (map.getLayer(RADAR_LAYER)) {
-    cancelHide();
+    cancelRadarFade();
     map.setLayoutProperty(RADAR_LAYER, 'visibility', 'visible');
     map.setPaintProperty(RADAR_LAYER, 'raster-opacity-transition', { duration: overlayFadeMs() });
     map.setPaintProperty(RADAR_LAYER, 'raster-opacity', RADAR_OPACITY);

@@ -44,7 +44,7 @@ export function SuggestedDestinations() {
               <button
                 key={`${d.countryCode}-${d.name}`}
                 type="button"
-                className="suggest-chip"
+                className="pill suggest-chip touch-target"
                 title={d.blurb}
                 onClick={() => setOrigin({ lat: d.lat, lon: d.lon, label: d.name })}
               >

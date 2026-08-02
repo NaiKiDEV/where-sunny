@@ -1,3 +1,4 @@
+import type { DateRange } from '../dates/range';
 import type { WindowId } from '../types';
 
 export const TIME_WINDOWS: { id: WindowId; label: string }[] = [
@@ -50,4 +51,15 @@ export function windowDates(windowId: WindowId, now = new Date()): string[] {
       return [toLocalIsoDate(addDays(now, daysToSaturday)), toLocalIsoDate(addDays(now, daysToSaturday + 1))];
     }
   }
+}
+
+/**
+ * The same preset expressed as a first-class date range, so a preset chip and a
+ * hand-picked span are the same kind of value downstream. Derived from
+ * {@link windowDates} rather than reimplemented, which keeps the two in step -
+ * notably the "what's left of the weekend" rule.
+ */
+export function windowRange(windowId: WindowId, now = new Date()): DateRange {
+  const dates = windowDates(windowId, now);
+  return { start: dates[0], end: dates[dates.length - 1] };
 }

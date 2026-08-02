@@ -23,10 +23,22 @@ export interface DriveLeg {
   km: number;
 }
 
+/**
+ * The driven path as `[lon, lat]` positions - OSRM/GeoJSON order, ready to hand
+ * straight to a MapLibre LineString without re-ordering.
+ */
+export type RouteGeometry = [number, number][];
+
 export interface DriveRoute {
   legs: DriveLeg[];
   totalMinutes: number;
   totalKm: number;
+  /**
+   * The road the legs were measured along, or null when OSRM sent nothing
+   * usable. Null is not a failure: the legs stay valid and callers fall back to
+   * the straight-line chain rather than drawing nothing.
+   */
+  geometry: RouteGeometry | null;
 }
 
 /** Boundary validation for the routed URL: fail fast on malformed input. */
@@ -48,10 +60,17 @@ export function driveCoordKey(coords: LatLon[]): string {
     .join(';');
 }
 
-/** Routed URL for the chain; `overview=false` drops the geometry we never render. */
+/**
+ * Routed URL for the chain. `overview=simplified` returns the driven road at
+ * map-drawing detail so the line on the map is the same journey the panel's
+ * distance and drive time describe - the two used to contradict each other,
+ * with a straight leg cutting across water beside an accurate road distance.
+ * `geometries=geojson` costs a few more bytes than polyline and saves shipping
+ * a decoder. Same request count either way.
+ */
 export function buildDriveRouteUrl(coords: LatLon[]): string {
   assertRoutable(coords);
-  return `${OSRM_BASE}/${driveCoordKey(coords)}?overview=false`;
+  return `${OSRM_BASE}/${driveCoordKey(coords)}?overview=simplified&geometries=geojson`;
 }
 
 /**
@@ -76,11 +95,34 @@ interface OsrmRouteJson {
     duration?: number; // seconds
     distance?: number; // meters
     legs?: { duration?: number; distance?: number }[];
+    geometry?: unknown; // GeoJSON LineString with geometries=geojson
   }[];
 }
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+/**
+ * A GeoJSON LineString from OSRM → `[lon, lat]` positions, or null for anything
+ * else. Deliberately tolerant: geometry is decoration over the legs, so a
+ * surprising shape degrades to "draw the straight line" instead of discarding
+ * a perfectly good set of distances and drive times.
+ */
+export function parseRouteGeometry(value: unknown): RouteGeometry | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { type, coordinates } = value as { type?: unknown; coordinates?: unknown };
+  if (type !== 'LineString' || !Array.isArray(coordinates)) return null;
+
+  const positions: RouteGeometry = [];
+  for (const position of coordinates) {
+    if (!Array.isArray(position)) return null;
+    const [lon, lat] = position;
+    if (!isFiniteNumber(lon) || !isFiniteNumber(lat)) return null;
+    positions.push([lon, lat]);
+  }
+  // A single point draws nothing; treat it as no geometry so callers fall back.
+  return positions.length >= 2 ? positions : null;
 }
 
 function toMinutes(seconds: number): number {
@@ -96,7 +138,8 @@ function toKm(meters: number): number {
  * Route payload → DriveRoute, or null for anything OSRM-shaped-but-unusable:
  * `code !== "Ok"`, missing/empty routes, a leg count that doesn't match the
  * requested chain, or non-finite numbers. Totals come from the route-level
- * sums, not re-added rounded legs.
+ * sums, not re-added rounded legs. A missing or malformed geometry only nulls
+ * `geometry` - the timings and distances are what callers mostly need.
  */
 export function parseDriveRoute(json: unknown, expectedLegs: number): DriveRoute | null {
   const body = json as OsrmRouteJson;
@@ -110,7 +153,12 @@ export function parseDriveRoute(json: unknown, expectedLegs: number): DriveRoute
     if (!isFiniteNumber(leg.duration) || !isFiniteNumber(leg.distance)) return null;
     legs.push({ minutes: toMinutes(leg.duration), km: toKm(leg.distance) });
   }
-  return { legs, totalMinutes: toMinutes(route.duration), totalKm: toKm(route.distance) };
+  return {
+    legs,
+    totalMinutes: toMinutes(route.duration),
+    totalKm: toKm(route.distance),
+    geometry: parseRouteGeometry(route.geometry),
+  };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CloudRain, EyeOff, Layers, Navigation, Radar, Sun, type LucideIcon } from 'lucide-react';
 import { type OverlayMode, type OverlayStyle, useAppStore } from '../../state/store';
+import { useEscapeKey } from './overlayHooks';
 import { Segmented } from './Segmented';
 
 interface OverlayOption {
@@ -31,6 +32,10 @@ export function WeatherLayerControl() {
   const windArrows = useAppStore((s) => s.windArrows);
   const setWindArrows = useAppStore((s) => s.setWindArrows);
   const [isOpen, setOpen] = useState(false);
+
+  // The backdrop only covers pointer dismissal - Escape is the keyboard exit.
+  useEscapeKey(isOpen, () => setOpen(false));
+
   const isActive = overlay !== 'off' || windArrows;
   // The glow/field style picker only applies to the forecast washes; live
   // radar renders provider tiles and has no style of its own.
@@ -82,6 +87,7 @@ export function WeatherLayerControl() {
                   value={overlayStyle}
                   onChange={setOverlayStyle}
                   ariaLabel="Overlay style"
+                  variant="inset"
                 />
               </div>
             )}

@@ -4,6 +4,7 @@ import maplibregl from 'maplibre-gl';
 import type { Airport } from '../../core/airports/types';
 import { airportToPlace } from '../../core/airports/types';
 import { TRAVEL_TIERS } from '../../core/candidates/tiers';
+import { haversineKm } from '../../core/geo';
 import { buildPointPlace, type PointLabel } from '../../core/map/pointPlace';
 import { fetchRadarIndex, RADAR_REFRESH_MS, radarFrames } from '../../core/radar/rainviewer';
 import type { Place, ScoredPlace } from '../../core/types';
@@ -14,7 +15,9 @@ import {
   type GridBounds,
 } from '../../core/wind/steering';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
+import { useDriveRoute } from '../../hooks/useDriveRoute';
 import { useIsMobile } from '../../hooks/useMediaQuery';
+import { usePageVisible } from '../../hooks/usePageVisible';
 import { useAppStore } from '../../state/store';
 import {
   addAirportLayers,
@@ -22,14 +25,16 @@ import {
   AIRPORT_ICONS_LAYER,
   fitToRadius,
   PLACE_CIRCLES_LAYER,
+  updateAirportEmphasis,
   updateAirports,
   updateBannedCountries,
   updateOverlay,
   updatePlaces,
   updateRadius,
+  updateSelectedPlace,
   type FitPadding,
 } from './mapLayers';
-import { updateRadarLayer } from './radarLayer';
+import { cancelRadarFade, updateRadarLayer } from './radarLayer';
 import { removeTripRoute, updateTripRoute } from './tripRouteLayer';
 import { updateWindArrows } from './windArrowLayer';
 import { orderedStops } from '../../core/trip/trip';
@@ -39,6 +44,9 @@ const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const EUROPE_CENTER: [number, number] = [15, 50];
 /** How long to wait after a pan/zoom settles before refetching arrow data. */
 const ARROW_MOVE_DEBOUNCE_MS = 400;
+/** Above this zoom the whole 6×4 grid falls inside one forecast cell, so every
+ *  arrow would read the same steering wind. MIN_ARROW_ZOOM guards the other end. */
+const MAX_ARROW_ZOOM = 10;
 /** Radar playback cadence: one frame step per this interval while playing. */
 const RADAR_PLAY_INTERVAL_MS = 600;
 /** Hold this long (ms) on touch without moving to open a point. We time the hold
@@ -52,6 +60,11 @@ const LONG_PRESS_MOVE_TOLERANCE = 10;
 const NAV_ZOOM = 15;
 const NAV_PITCH = 55;
 const NAV_EASE_MS = 900;
+/** Below this much movement a fix is GPS jitter, not travel: a parked car would
+ *  otherwise ease the camera every second for as long as it sits there. */
+const NAV_DEADBAND_KM = 0.01;
+/** Heading noise under this many degrees counts as the same direction of travel. */
+const NAV_DEADBAND_HEADING_DEG = 3;
 
 /**
  * queryRenderedFeatures can throw "Out of bounds..." from MapLibre when a
@@ -69,6 +82,15 @@ function safeQueryRenderedFeatures(
     return map.queryRenderedFeatures(geometry, { layers });
   } catch {
     return [];
+  }
+}
+
+/** map.getLayer reads through the style, which is gone after map.remove(). */
+function hasLayer(map: maplibregl.Map, id: string): boolean {
+  try {
+    return map.getLayer(id) !== undefined;
+  } catch {
+    return false;
   }
 }
 
@@ -187,7 +209,9 @@ function nearbyPlaceLabel(map: maplibregl.Map, point: maplibregl.Point): NearbyL
 // otherwise open the point itself, borrowing a name from the basemap's own
 // rendered labels when one sits nearby.
 function openMapPoint(map: maplibregl.Map, point: maplibregl.Point, lngLat: maplibregl.LngLat): void {
-  if (!map.getLayer(PLACE_CIRCLES_LAYER)) return; // style still loading
+  // getLayer throws once the map has been removed, which a long-press timer that
+  // outlives the map would otherwise walk straight into.
+  if (!hasLayer(map, PLACE_CIRCLES_LAYER)) return; // style still loading or gone
   const store = useAppStore.getState();
   const placeHits = safeQueryRenderedFeatures(map, point, [PLACE_CIRCLES_LAYER]);
   if (placeHits.length > 0) {
@@ -246,6 +270,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   // In-Trip follow view: the live-position heading puck, and the finder camera
   // snapshot taken on entry so exiting restores exactly where the map was.
   const navPuckRef = useRef<maplibregl.Marker | null>(null);
+  // Where the follow camera was last sent, so a stream of near-identical fixes
+  // from a stationary phone doesn't restart the ease every second. Cleared
+  // whenever follow is off, so resuming it always moves the camera.
+  const followTargetRef = useRef<{ coord: LatLon; bearing: number } | null>(null);
   const cameraSnapshotRef = useRef<{
     center: maplibregl.LngLat;
     zoom: number;
@@ -275,19 +303,27 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   const navFrame = useAppStore((s) => s.navFrame);
   const inTripFollowing = useAppStore((s) => s.inTripFollowing);
   const trips = useAppStore((s) => s.trips);
-  const { codes: bannedCodes } = useBannedFilter();
+  const { codes: bannedCodes, isBanned } = useBannedFilter();
   const isMobile = useIsMobile();
+  const pageVisible = usePageVisible();
 
-  // The planned route drawn in follow mode: origin then ordered stops, straight
-  // legs. chainKey redraws the line only when the geometry actually changes.
+  // The planned route drawn in follow mode: origin then ordered stops. Banned
+  // stops are filtered out to match TripsView's drive chain exactly - a differing
+  // chain would route through a stop the panel hides and would also miss the
+  // cached OSRM response, costing a second request for a contradictory line.
   const activeTrip = inTripActive ? (trips.find((t) => t.id === inTripTripId) ?? null) : null;
   const tripChain: LatLon[] = activeTrip
     ? [
         ...(activeTrip.origin ? [{ lat: activeTrip.origin.lat, lon: activeTrip.origin.lon }] : []),
-        ...orderedStops(activeTrip).map((s) => ({ lat: s.place.lat, lon: s.place.lon })),
+        ...orderedStops(activeTrip)
+          .filter((s) => !isBanned(s.place))
+          .map((s) => ({ lat: s.place.lat, lon: s.place.lon })),
       ]
     : [];
   const chainKey = tripChain.map((c) => `${c.lat.toFixed(3)},${c.lon.toFixed(3)}`).join(';');
+  // Real road geometry for the same chain. Arrives after the first paint, so the
+  // draw effect below depends on it and swaps the straight line for the road.
+  const { geometry: tripRouteLine } = useDriveRoute(tripChain.length >= 2 ? tripChain : null);
 
   const fitPadding: FitPadding = isMobile
     ? { top: 130, bottom: Math.round(window.innerHeight * 0.28), left: 36, right: 36 }
@@ -297,13 +333,13 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   // ranked place behind selectedPlaceKey (resolved from the current
   // results/pins). Drives the "open location" pin + centering; null while the
   // list is showing. previewPlace and selectedPlaceKey are mutually exclusive.
-  const openPlace: Place | null =
-    previewPlace ??
-    (selectedPlaceKey !== null
-      ? (results.find((r) => r.place.key === selectedPlaceKey)?.place ??
-        pinned.find((r) => r.place.key === selectedPlaceKey)?.place ??
+  const selectedScored: ScoredPlace | null =
+    selectedPlaceKey !== null
+      ? (results.find((r) => r.place.key === selectedPlaceKey) ??
+        pinned.find((r) => r.place.key === selectedPlaceKey) ??
         null)
-      : null);
+      : null;
+  const openPlace: Place | null = previewPlace ?? selectedScored?.place ?? null;
   const openLng = openPlace ? openPlace.lon : null;
   const openLat = openPlace ? openPlace.lat : null;
   const detailKey = previewPlace?.key ?? selectedPlaceKey;
@@ -422,6 +458,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
 
     mapRef.current = map;
     return () => {
+      clearPress();
+      cancelRadarFade();
       map.remove();
       mapRef.current = null;
       userMarkerRef.current = null;
@@ -434,15 +472,27 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   }, []);
 
   useEffect(() => {
-    if (isMapReady && mapRef.current) updatePlaces(mapRef.current, results, pinned, selectedPlaceKey);
-  }, [isMapReady, results, pinned, selectedPlaceKey]);
+    if (isMapReady && mapRef.current) updatePlaces(mapRef.current, results, pinned);
+  }, [isMapReady, results, pinned]);
+
+  // Selection is feature state plus a one-feature label source, so a tap never
+  // rebuilds the place collection. Re-runs as forecasts stream so the emphasized
+  // score stays in step with the circle underneath it.
+  useEffect(() => {
+    if (isMapReady && mapRef.current) updateSelectedPlace(mapRef.current, selectedScored);
+  }, [isMapReady, selectedScored]);
 
   // airport reference layer: always shown, brought forward (emphasized) in
-  // flight mode - the tier you'd actually fly for.
+  // flight mode - the tier you'd actually fly for. Data and emphasis are separate
+  // effects: switching tier must not re-tile 4,000+ unchanged features.
   useEffect(() => {
     airportsByKey.current = new Map(airports.map((a) => [a.key, a]));
-    if (isMapReady && mapRef.current) updateAirports(mapRef.current, airports, tier === 'flight');
-  }, [isMapReady, airports, tier]);
+    if (isMapReady && mapRef.current) updateAirports(mapRef.current, airports);
+  }, [isMapReady, airports]);
+
+  useEffect(() => {
+    if (isMapReady && mapRef.current) updateAirportEmphasis(mapRef.current, tier === 'flight');
+  }, [isMapReady, tier]);
 
   // banned-country overlay: fetch all countries once, then repaint the banned
   // subset whenever the effective ban set changes so user picks shade at once.
@@ -484,6 +534,11 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   // leaving hides the layer and clears playback. Radar is non-critical, so a
   // failed load just keeps whatever is already shown. Tile templates live in a
   // ref; the store carries only frame times/kind + the playhead.
+  //
+  // The refresh stops while the page is hidden or the In-Trip view owns the map:
+  // radar mode is persisted, so a driver who left it on would otherwise pull a
+  // fresh index - and a fresh set of tiles - the whole way. The last painted
+  // frame stays put, and the effect picks its cadence back up on return.
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map) return;
@@ -495,6 +550,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       store.setRadarFrames([]);
       return;
     }
+    if (inTripActive || !pageVisible) return;
     let cancelled = false;
     const load = () => {
       fetchRadarIndex()
@@ -525,17 +581,19 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [isMapReady, overlay]);
+  }, [isMapReady, overlay, inTripActive, pageVisible]);
 
   // Radar playback: while playing, step the shared playhead on a fixed cadence.
-  // The render effect below turns each index into a tile swap.
+  // The render effect below turns each index into a tile swap, so stepping on a
+  // hidden page or behind the In-Trip view would be pure background downloads.
+  // radarPlaying stays true, and the loop resumes where it left off.
   useEffect(() => {
-    if (overlay !== 'radar' || !radarPlaying) return;
+    if (overlay !== 'radar' || !radarPlaying || inTripActive || !pageVisible) return;
     const timer = window.setInterval(() => {
       useAppStore.getState().stepRadarFrame();
     }, RADAR_PLAY_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [overlay, radarPlaying]);
+  }, [overlay, radarPlaying, inTripActive, pageVisible]);
 
   // Paint the frame the playhead points at (scrubbed or stepped by playback).
   useEffect(() => {
@@ -549,10 +607,15 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   // a continental view never pulls a wall of wind data. A coarse grid over the
   // current viewport feeds one Open-Meteo request; pans/zooms refetch after a
   // debounce. Arrows are non-critical, so a failed fetch keeps the last frame.
+  //
+  // Never in the In-Trip view: its follow camera eases on every GPS fix, and each
+  // ease ends in a moveend, so the debounce would never coalesce and the drive
+  // would fetch a steering grid roughly once a second over cellular - for a
+  // viewport a few hundred metres wide, where the field means nothing anyway.
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map) return;
-    if (!windArrows) {
+    if (!windArrows || inTripActive) {
       updateWindArrows(map, null);
       return;
     }
@@ -563,7 +626,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     const refresh = () => {
       const m = mapRef.current;
       if (!m) return;
-      if (m.getZoom() < MIN_ARROW_ZOOM) {
+      const zoom = m.getZoom();
+      if (zoom < MIN_ARROW_ZOOM || zoom > MAX_ARROW_ZOOM) {
         updateWindArrows(m, null);
         return;
       }
@@ -597,7 +661,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       map.off('moveend', onMoveEnd);
       if (mapRef.current) updateWindArrows(mapRef.current, null);
     };
-  }, [isMapReady, windArrows]);
+  }, [isMapReady, windArrows, inTripActive]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -666,6 +730,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
         navPuckRef.current.remove();
         navPuckRef.current = null;
       }
+      // The next trip must ease into follow even if it starts where this one ended.
+      followTargetRef.current = null;
       if (userMarkerRef.current) userMarkerRef.current.getElement().style.display = '';
       const snapshot = cameraSnapshotRef.current;
       if (snapshot) {
@@ -684,9 +750,9 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       };
     }
     if (userMarkerRef.current) userMarkerRef.current.getElement().style.display = 'none';
-    updateTripRoute(map, tripChain.length >= 2 ? tripChain : null);
+    updateTripRoute(map, tripChain.length >= 2 ? tripChain : null, tripRouteLine);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMapReady, inTripActive, chainKey]);
+  }, [isMapReady, inTripActive, chainKey, tripRouteLine]);
 
   // Follow camera + heading puck: on each live fix, move the puck (and rotate it
   // to the heading); while following, ease the camera to the fix, tilted and
@@ -706,34 +772,47 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     }
     if (headingDeg !== null) navPuckRef.current.setRotation(headingDeg);
 
-    if (!inTripFollowing) return;
+    // Follow was off, so the camera is wherever the user left it: the next fix
+    // has to move it, however small the step.
+    if (!inTripFollowing) {
+      followTargetRef.current = null;
+      return;
+    }
+    const bearing = headingDeg ?? map.getBearing();
+    const last = followTargetRef.current;
+    if (last !== null && haversineKm(last.coord, coord) < NAV_DEADBAND_KM) {
+      // Shortest angular distance, so a heading wobbling across north reads as
+      // the couple of degrees it is and not a near-full turn.
+      const turned = Math.abs(((((last.bearing - bearing) % 360) + 540) % 360) - 180);
+      if (turned < NAV_DEADBAND_HEADING_DEG) return; // jitter from a standstill
+    }
+    followTargetRef.current = { coord, bearing };
+
     const reduced = prefersReducedMotion();
     const camera = {
       center: [coord.lon, coord.lat] as [number, number],
       zoom: NAV_ZOOM,
       pitch: reduced ? 0 : NAV_PITCH,
-      bearing: headingDeg ?? map.getBearing(),
+      bearing,
     };
     if (reduced) map.jumpTo(camera);
     else map.easeTo({ ...camera, duration: NAV_EASE_MS, essential: true });
   }, [isMapReady, inTripActive, navFrame, inTripFollowing]);
 
-  // A manual pan/rotate/pitch (a real user gesture carries originalEvent; our
-  // own easeTo does not) drops camera-follow so the user can inspect the map;
-  // the recenter chip restores it.
+  // A manual pan/zoom/rotate/pitch (a real user gesture carries originalEvent;
+  // our own easeTo does not) drops camera-follow so the user can inspect the map;
+  // the recenter chip restores it. Pinch-zoom counts: without zoomstart the next
+  // fix, about a second later, would haul the map back to NAV_ZOOM.
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || !inTripActive) return;
     const dropFollow = (e: { originalEvent?: unknown }) => {
       if (e.originalEvent) useAppStore.getState().setInTripFollowing(false);
     };
-    map.on('dragstart', dropFollow);
-    map.on('rotatestart', dropFollow);
-    map.on('pitchstart', dropFollow);
+    const gestures = ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const;
+    for (const gesture of gestures) map.on(gesture, dropFollow);
     return () => {
-      map.off('dragstart', dropFollow);
-      map.off('rotatestart', dropFollow);
-      map.off('pitchstart', dropFollow);
+      for (const gesture of gestures) map.off(gesture, dropFollow);
     };
   }, [isMapReady, inTripActive]);
 

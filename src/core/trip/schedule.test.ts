@@ -63,3 +63,24 @@ describe('planTrip', () => {
     expect(plan[0].best).toBeNull();
   });
 });
+
+describe('beyondHorizon', () => {
+  it('is false for every day inside the horizon, including the last', () => {
+    const plan = planTrip([stop('a', 1), stop('b', 2), stop('c', 3)], [], DATES);
+    expect(plan.map((p) => p.beyondHorizon)).toEqual([false, false, false]);
+  });
+
+  it('flags every day past the end, which all clamp to the same date', () => {
+    const plan = planTrip([stop('a', 4), stop('b', 9), stop('c', 20)], [], DATES);
+    expect(plan.map((p) => p.beyondHorizon)).toEqual([true, true, true]);
+    // The clamp itself is unchanged - the flag is what makes it honest.
+    expect(plan.map((p) => p.assignedDate)).toEqual([DATES[2], DATES[2], DATES[2]]);
+    expect(plan.map((p) => p.dayIndex)).toEqual([2, 2, 2]);
+  });
+
+  it('does not flag anything when there are no dates to exceed', () => {
+    const plan = planTrip([stop('a', 1), stop('b', 9)], [], []);
+    expect(plan.map((p) => p.beyondHorizon)).toEqual([false, false]);
+    expect(plan.map((p) => p.assignedDate)).toEqual(['', '']);
+  });
+});

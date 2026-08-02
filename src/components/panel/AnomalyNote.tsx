@@ -19,9 +19,13 @@ interface AnomalyNoteProps {
  * against the ten-year normal for that calendar date. Renders nothing while
  * normals load, on error, or when the difference is within ±3 °C, so it only
  * appears when there is genuinely something to say.
+ *
+ * Passive on the normals query (`enabled: false`): a one-line aside is not
+ * worth a ~115 kB archive fetch on every detail open, so it renders off
+ * normals the climate section already loaded or a previous session persisted.
  */
 export function AnomalyNote({ coords, date, forecastTmax }: AnomalyNoteProps) {
-  const { normals } = useClimateNormals(coords);
+  const { normals } = useClimateNormals(coords, false);
   const unit = useAppStore((s) => s.unit);
 
   if (!normals) return null;

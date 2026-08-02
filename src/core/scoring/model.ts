@@ -7,6 +7,40 @@ import { SCORE_WEIGHTS } from './score';
  */
 export const SCORE_NORM = SCORE_WEIGHTS.sun + SCORE_WEIGHTS.temp;
 
+export interface ScoreModelRevision {
+  version: number;
+  /** ISO date the revision shipped. */
+  date: string;
+  /** What changed, in the same plain language the explainer uses. */
+  summary: string;
+}
+
+/**
+ * Every shipped shape of the scoreDay formula, oldest first. Scores are only
+ * comparable within one version, so a change that re-ranks places gets an entry
+ * here instead of landing silently - the number on a card is a claim, and this
+ * is the record of what that claim has meant over time.
+ */
+export const SCORE_MODEL_REVISIONS: ScoreModelRevision[] = [
+  {
+    version: 1,
+    date: '2026-07-13',
+    summary:
+      'Sunshine and feels-like warmth lift the score; cloud cover, chance of rain, and strong wind pull it down.',
+  },
+  {
+    version: 2,
+    date: '2026-08-01',
+    summary:
+      'Adds rain amount, so a high chance of drizzle no longer scores like a high chance of a downpour. A day with no rain in the forecast is unaffected.',
+  },
+];
+
+/** The revision the code in this folder currently implements. */
+export const CURRENT_SCORE_MODEL = SCORE_MODEL_REVISIONS[SCORE_MODEL_REVISIONS.length - 1];
+
+export const SCORE_MODEL_VERSION = CURRENT_SCORE_MODEL.version;
+
 export type FactorDirection = 'boost' | 'penalty';
 
 export interface ScoreFactor {
@@ -45,6 +79,12 @@ const FACTOR_COPY: Record<ScorePartId, { direction: FactorDirection; weight: num
     direction: 'penalty',
     weight: SCORE_WEIGHTS.rain,
     blurb: "The day's highest chance of rain - the single biggest thing that can sink a score.",
+  },
+  rainAmount: {
+    direction: 'penalty',
+    weight: SCORE_WEIGHTS.rainAmount,
+    blurb:
+      'How wet the day actually gets - hours of rain and millimetres, whichever reads worse. A passing shower barely counts against it; a soaking all-day one clearly does.',
   },
   wind: {
     direction: 'penalty',

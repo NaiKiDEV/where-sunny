@@ -1,5 +1,6 @@
 import type { Feature } from 'geojson';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import type { RouteGeometry } from '../../core/routing/osrm';
 import type { LatLon } from '../../core/types';
 
 const TRIP_ROUTE_SOURCE = 'trip-route';
@@ -17,22 +18,38 @@ const EMPTY_LINE: Feature = {
   properties: {},
 };
 
-function toLine(chain: LatLon[] | null): Feature {
-  if (!chain || chain.length < 2) return EMPTY_LINE;
+function lineFeature(coordinates: [number, number][]): Feature {
   return {
     type: 'Feature',
-    geometry: { type: 'LineString', coordinates: chain.map((c) => [c.lon, c.lat]) },
+    geometry: { type: 'LineString', coordinates },
     properties: {},
   };
 }
 
 /**
- * Draw (or update) the planned trip route as a cased line - the [origin, ...stops]
- * chain, straight legs, no routing service. Lazily adds the source+layers on the
- * first call with a chain; later calls just swap the data. Passing null clears it.
+ * The driven road when routing gave us one, the straight stop-to-stop chain
+ * otherwise. Routing is best-effort (demo server, 2,000 km cap, offline), so
+ * the fallback is the normal path on a bad day, not an error case.
  */
-export function updateTripRoute(map: MapLibreMap, chain: LatLon[] | null): void {
-  const data = toLine(chain);
+function toLine(chain: LatLon[] | null, routed: RouteGeometry | null): Feature {
+  if (routed && routed.length >= 2) return lineFeature(routed);
+  if (!chain || chain.length < 2) return EMPTY_LINE;
+  return lineFeature(chain.map((c) => [c.lon, c.lat]));
+}
+
+/**
+ * Draw (or update) the planned trip route as a cased line over the [origin,
+ * ...stops] chain. Pass `routed` (from `useDriveRoute`) to draw the real road;
+ * without it the line falls back to straight legs. Lazily adds the source+layers
+ * on the first call with a chain; later calls just swap the data. Passing a null
+ * chain clears it.
+ */
+export function updateTripRoute(
+  map: MapLibreMap,
+  chain: LatLon[] | null,
+  routed: RouteGeometry | null = null,
+): void {
+  const data = toLine(chain, routed);
   const source = map.getSource(TRIP_ROUTE_SOURCE) as GeoJSONSource | undefined;
   if (source) {
     source.setData(data as never);

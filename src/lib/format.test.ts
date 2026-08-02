@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import type { LatLon } from '../core/types';
 import {
   countryDisplayName,
+  directionsUrl,
+  formatDateRangeCompact,
   formatDistance,
   formatDriveTime,
   formatElevation,
+  formatNights,
+  formatRainAmount,
   formatSeaHeight,
   formatSnowDepth,
   formatTemp,
   formatTempBare,
+  formatWetHours,
   formatWind,
   toDisplayTemp,
+  tripDirectionsUrl,
 } from './format';
 
 describe('toDisplayTemp', () => {
@@ -119,6 +126,210 @@ describe('formatSnowDepth', () => {
 
   it('converts to whole inches in imperial', () => {
     expect(formatSnowDepth(35, 'imperial')).toBe('14 in');
+  });
+});
+
+describe('formatRainAmount', () => {
+  it('keeps one decimal under 10 mm so a trace never reads as 0 mm', () => {
+    expect(formatRainAmount(0.4, 'metric')).toBe('0.4 mm');
+    expect(formatRainAmount(3.42, 'metric')).toBe('3.4 mm');
+    expect(formatRainAmount(9.9, 'metric')).toBe('9.9 mm');
+  });
+
+  it('drops a trailing zero rather than showing "2.0 mm"', () => {
+    expect(formatRainAmount(2, 'metric')).toBe('2 mm');
+  });
+
+  it('rounds to whole millimetres from 10 up', () => {
+    expect(formatRainAmount(10, 'metric')).toBe('10 mm');
+    expect(formatRainAmount(12.6, 'metric')).toBe('13 mm');
+  });
+
+  it('converts to inches with two decimals in imperial', () => {
+    expect(formatRainAmount(25.4, 'imperial')).toBe('1.00 in');
+    expect(formatRainAmount(12.7, 'imperial')).toBe('0.50 in');
+    expect(formatRainAmount(2.5, 'imperial')).toBe('0.10 in');
+  });
+
+  it('keeps both inch decimals above 10, unlike the metric branch', () => {
+    expect(formatRainAmount(254, 'imperial')).toBe('10.00 in');
+  });
+});
+
+describe('formatWetHours', () => {
+  it('keeps one decimal under an hour so a brief shower never reads as 0 h', () => {
+    expect(formatWetHours(0.4)).toBe('0.4 h');
+    expect(formatWetHours(0.9)).toBe('0.9 h');
+  });
+
+  it('rounds to whole hours from an hour up', () => {
+    expect(formatWetHours(1)).toBe('1 h');
+    expect(formatWetHours(1.4)).toBe('1 h');
+    expect(formatWetHours(3.6)).toBe('4 h');
+  });
+});
+
+/**
+ * The compact span follows the device's own day/month order, so these assert
+ * what survives a locale change: which tokens appear, how often, and how the
+ * two days are joined. Same reason formatWeekendDate was never pinned either.
+ */
+describe('formatDateRangeCompact', () => {
+  const jan2026 = new Date(2026, 0, 15);
+
+  it('names a shared month once and joins the two days with a hyphen', () => {
+    const out = formatDateRangeCompact({ start: '2026-08-10', end: '2026-08-24' }, jan2026);
+    expect(out).toContain('10-24');
+    expect(out.match(/Aug/g)).toHaveLength(1);
+  });
+
+  it('drops a leading zero from the opening day', () => {
+    const out = formatDateRangeCompact({ start: '2026-08-03', end: '2026-08-09' }, jan2026);
+    expect(out).toContain('3-9');
+    expect(out).not.toContain('03');
+  });
+
+  it('names both months across a month boundary', () => {
+    const out = formatDateRangeCompact({ start: '2026-08-28', end: '2026-09-03' }, jan2026);
+    expect(out).toContain('Aug');
+    expect(out).toContain('Sep');
+    expect(out).toContain(' - ');
+    expect(out).not.toContain('28-3');
+  });
+
+  it('shows one date for a single-day span', () => {
+    const out = formatDateRangeCompact({ start: '2026-08-10', end: '2026-08-10' }, jan2026);
+    expect(out).toContain('10');
+    expect(out).toContain('Aug');
+    expect(out).not.toContain('-');
+  });
+
+  it('omits the year while the span sits in the current one', () => {
+    expect(formatDateRangeCompact({ start: '2026-08-10', end: '2026-08-24' }, jan2026)).not.toContain(
+      '2026',
+    );
+  });
+
+  it('adds the year once when the span sits in another one', () => {
+    const out = formatDateRangeCompact({ start: '2027-08-10', end: '2027-08-24' }, jan2026);
+    expect(out.match(/2027/g)).toHaveLength(1);
+  });
+
+  it('dates both ends when the span crosses new year', () => {
+    const out = formatDateRangeCompact({ start: '2026-12-28', end: '2027-01-03' }, jan2026);
+    expect(out).toContain('Dec');
+    expect(out).toContain('2026');
+    expect(out).toContain('Jan');
+    expect(out).toContain('2027');
+  });
+});
+
+describe('formatNights', () => {
+  it('counts nights as the inclusive day count minus one', () => {
+    expect(formatNights({ start: '2026-08-10', end: '2026-08-24' })).toBe('14 nights');
+    expect(formatNights({ start: '2026-08-10', end: '2026-08-12' })).toBe('2 nights');
+  });
+
+  it('keeps the singular for a one-night span', () => {
+    expect(formatNights({ start: '2026-08-10', end: '2026-08-11' })).toBe('1 night');
+  });
+
+  it('reports a single-day span as a day rather than zero nights', () => {
+    expect(formatNights({ start: '2026-08-10', end: '2026-08-10' })).toBe('1 day');
+  });
+
+  it('counts across a month boundary', () => {
+    expect(formatNights({ start: '2026-08-28', end: '2026-09-03' })).toBe('6 nights');
+  });
+});
+
+/** A chain of `count` distinct points, one degree apart along a meridian. */
+function meridianChain(count: number): LatLon[] {
+  return Array.from({ length: count }, (_, i) => ({ lat: 40 + i, lon: 10 }));
+}
+
+const MAPS_DIR = 'https://www.google.com/maps/dir/?api=1';
+
+describe('directionsUrl', () => {
+  it('builds the single-destination link', () => {
+    expect(directionsUrl(38.7, -9.14)).toBe(`${MAPS_DIR}&destination=38.7,-9.14`);
+  });
+});
+
+describe('tripDirectionsUrl', () => {
+  it('keeps the visiting order: first point origin, last destination, rest waypoints', () => {
+    const link = tripDirectionsUrl([
+      { lat: 51.5, lon: -0.13 },
+      { lat: 48.86, lon: 2.35 },
+      { lat: 45.76, lon: 4.84 },
+      { lat: 43.3, lon: 5.37 },
+    ]);
+    expect(link?.url).toBe(
+      `${MAPS_DIR}&origin=51.5,-0.13&destination=43.3,5.37&waypoints=48.86,2.35%7C45.76,4.84&travelmode=driving`,
+    );
+    expect(link).toMatchObject({ includedPoints: 4, droppedPoints: 0, truncated: false });
+  });
+
+  it('omits the waypoints param entirely for a two-point chain', () => {
+    const link = tripDirectionsUrl([
+      { lat: 40, lon: 10 },
+      { lat: 41, lon: 11 },
+    ]);
+    expect(link?.url).toBe(`${MAPS_DIR}&origin=40,10&destination=41,11&travelmode=driving`);
+    expect(link?.includedPoints).toBe(2);
+  });
+
+  it('fills the 9-waypoint cap exactly without reporting truncation', () => {
+    const link = tripDirectionsUrl(meridianChain(11));
+    expect(link).toMatchObject({ includedPoints: 11, droppedPoints: 0, truncated: false });
+    expect(link?.url).toContain('&origin=40,10&destination=50,10&');
+    expect(link?.url.match(/%7C/g)).toHaveLength(8); // 9 waypoints, 8 separators
+  });
+
+  it('drops the tail past the cap and says how many did not make it', () => {
+    const link = tripDirectionsUrl(meridianChain(15));
+    expect(link).toMatchObject({ includedPoints: 11, droppedPoints: 4, truncated: true });
+    // The kept chain is a real prefix of the journey, not origin-to-final with
+    // the middle skipped: the destination is the 11th point, not the 15th.
+    expect(link?.url).toContain('&destination=50,10&');
+    expect(link?.url).not.toContain('54,10');
+  });
+
+  it('formats coordinates to a fixed precision without trailing zeros', () => {
+    const link = tripDirectionsUrl([
+      { lat: 38.70712345, lon: -9.13659876 },
+      { lat: 38.7, lon: -9 },
+    ]);
+    expect(link?.url).toContain('origin=38.707123,-9.136599');
+    expect(link?.url).toContain('destination=38.7,-9');
+  });
+
+  it('never emits exponential notation for a near-zero coordinate', () => {
+    const link = tripDirectionsUrl([
+      { lat: 1e-7, lon: -1e-7 },
+      { lat: 40, lon: 10 },
+    ]);
+    expect(link?.url).toContain('origin=0,0');
+    expect(link?.url).not.toMatch(/e-/);
+  });
+
+  it('returns null for a chain too short to be a journey', () => {
+    expect(tripDirectionsUrl([])).toBeNull();
+    expect(tripDirectionsUrl([{ lat: 40, lon: 10 }])).toBeNull();
+  });
+
+  it('returns null rather than a broken link when a coordinate is unusable', () => {
+    const ok = { lat: 40, lon: 10 };
+    expect(tripDirectionsUrl([{ lat: Number.NaN, lon: 10 }, ok])).toBeNull();
+    expect(tripDirectionsUrl([ok, { lat: 40, lon: Number.POSITIVE_INFINITY }])).toBeNull();
+    expect(tripDirectionsUrl([ok, { lat: 91, lon: 10 }])).toBeNull();
+    expect(tripDirectionsUrl([ok, { lat: 40, lon: 181 }])).toBeNull();
+  });
+
+  it('defaults to driving and accepts another travel mode', () => {
+    const chain = meridianChain(3);
+    expect(tripDirectionsUrl(chain)?.url).toContain('&travelmode=driving');
+    expect(tripDirectionsUrl(chain, 'walking')?.url).toContain('&travelmode=walking');
   });
 });
 

@@ -189,24 +189,84 @@ describe('fetchMarineDaily', () => {
 });
 
 describe('fetchSeaTemps', () => {
-  it('keeps coastal readings even when a sibling stop is inland', async () => {
+  it('probes every eligible stop in a single multi-coordinate request', async () => {
+    const requested: string[] = [];
     const fetchImpl = vi.fn((url: string) => {
-      const lat = new URL(url).searchParams.get('latitude');
-      if (lat === '47.370') return Promise.resolve(jsonResponse({ error: true }, 400));
+      requested.push(url);
+      return Promise.resolve(
+        jsonResponse([
+          { current: { sea_surface_temperature: 21.4 } },
+          { current: { sea_surface_temperature: 23.1 } },
+        ]),
+      );
+    });
+    const temps = await fetchSeaTemps(
+      [
+        { lat: 43.7, lon: 7.26, elevation: 10 },
+        { lat: 38.72, lon: -9.14, elevation: 2 },
+      ],
+      { fetchImpl: fetchImpl as typeof fetch },
+    );
+    expect(requested).toHaveLength(1);
+    expect(new URL(requested[0]).searchParams.get('latitude')).toBe('43.700,38.720');
+    expect(temps[0]).toBeCloseTo(21.4, 5);
+    expect(temps[1]).toBeCloseTo(23.1, 5);
+  });
+
+  it('skips stops the elevation gate rules out without spending a request', async () => {
+    const requested: string[] = [];
+    const fetchImpl = vi.fn((url: string) => {
+      requested.push(url);
       return Promise.resolve(jsonResponse({ current: { sea_surface_temperature: 21.4 } }));
     });
     const temps = await fetchSeaTemps(
       [
-        { lat: 47.37, lon: 8.54 }, // inland
-        { lat: 43.7, lon: 7.26 }, // coastal
+        { lat: 46.8, lon: 9.83, elevation: 1200 }, // alpine
+        { lat: 43.7, lon: 7.26, elevation: 10 }, // coastal
       ],
       { fetchImpl: fetchImpl as typeof fetch },
     );
+    expect(requested).toHaveLength(1);
+    expect(new URL(requested[0]).searchParams.get('latitude')).toBe('43.700');
     expect(temps[0]).toBeNull();
     expect(temps[1]).toBeCloseTo(21.4, 5);
   });
 
-  it('never requests hourly sea-level data (per-stop probes stay lean)', async () => {
+  it('makes no request at all when every stop is inland', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(jsonResponse({})));
+    const temps = await fetchSeaTemps(
+      [
+        { lat: 46.8, lon: 9.83, elevation: 1200 },
+        { lat: 47.37, lon: 8.54, elevation: 408 },
+      ],
+      { fetchImpl: fetchImpl as typeof fetch },
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(temps).toEqual([null, null]);
+  });
+
+  it('falls back to per-stop probes so one rejected coordinate cannot blank the rest', async () => {
+    // A low-lying stop the endpoint still refuses to model 400s the whole
+    // batch; the retry settles each stop independently.
+    const fetchImpl = vi.fn((url: string) => {
+      const lat = new URL(url).searchParams.get('latitude') ?? '';
+      if (lat.includes(',')) return Promise.resolve(jsonResponse({ error: true }, 400));
+      if (lat === '52.370') return Promise.resolve(jsonResponse({ error: true }, 400));
+      return Promise.resolve(jsonResponse({ current: { sea_surface_temperature: 21.4 } }));
+    });
+    const temps = await fetchSeaTemps(
+      [
+        { lat: 52.37, lon: 4.9, elevation: 2 },
+        { lat: 43.7, lon: 7.26, elevation: 10 },
+      ],
+      { fetchImpl: fetchImpl as typeof fetch },
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(3); // one batch + one per stop
+    expect(temps[0]).toBeNull();
+    expect(temps[1]).toBeCloseTo(21.4, 5);
+  });
+
+  it('never requests hourly sea-level data (trip probes stay lean)', async () => {
     const requested: string[] = [];
     const fetchImpl = vi.fn((url: string) => {
       requested.push(url);

@@ -3,11 +3,29 @@ import { persist } from 'zustand/middleware';
 import type { Airport } from '../core/airports/types';
 import { BANNED_COUNTRY_CODES, isBannedPlace, isEffectivelyBanned } from '../core/bannedCountries';
 import { DEFAULT_CURRENCY, inferCurrency } from '../core/currency';
+import { todayIsoDate } from '../core/dates/horizon';
+import type { DateRange } from '../core/dates/range';
+import { normalizeDateRange } from '../core/dates/range';
 import type { ComfortPrefs } from '../core/scoring/score';
 import { DEFAULT_COMFORT } from '../core/scoring/score';
+import type { WatchEntry } from '../core/watchlist/watchlist';
+import {
+  addToWatchlist,
+  createWatchEntry,
+  prunePastWatches,
+  removeFromWatchlist,
+  sanitizeWatchlist,
+} from '../core/watchlist/watchlist';
 import type { TempUnit, UnitSystem } from '../lib/format';
 import type { Trip, TripStop } from '../core/trip/trip';
-import { addStop, moveStopDay, orderByProximity, removeStop, renameTrip } from '../core/trip/trip';
+import {
+  addStop,
+  moveStopToDay,
+  moveStopWithinDay,
+  orderByProximity,
+  removeStop,
+  renameTrip,
+} from '../core/trip/trip';
 import type { LatLon, Origin, Place, TierId, WindowId } from '../core/types';
 
 export const MAX_PINS = 12;
@@ -70,7 +88,17 @@ interface AppState {
   /** User-picked departure airport for flight links; null = auto (nearest to origin). */
   flightOriginAirport: Airport | null;
   tier: TierId;
+  /** The rolling preset followed whenever `dateRange` is null. */
   timeWindow: WindowId;
+  /**
+   * When the user is actually going, as an inclusive ISO span. Null means
+   * "follow `timeWindow`", which keeps a preset rolling with the calendar
+   * instead of pinning it to the day it was tapped - see resolveTravelRange in
+   * core/dates/presets, the single resolution point.
+   */
+  dateRange: DateRange | null;
+  /** Places + spans the user asked to be reminded about once forecastable. */
+  watchlist: WatchEntry[];
   comfort: ComfortPrefs;
   /** Temperature display unit; values are stored in Celsius and converted on render. */
   unit: TempUnit;
@@ -116,7 +144,24 @@ interface AppState {
   setOrigin: (origin: Origin) => void;
   setFlightOriginAirport: (airport: Airport | null) => void;
   setTier: (tier: TierId) => void;
+  /**
+   * Follow a rolling preset. Also drops any explicit span, both because
+   * `timeWindow` is inert while one is set and because that is what makes the
+   * preset roll: freezing its dates here would turn "7 days" into a fixed week
+   * that reads as partly-past tomorrow and wholly-past next week.
+   */
   setTimeWindow: (timeWindow: WindowId) => void;
+  /** Set an explicit travel span, frozen until cleared. Reversed or invalid input is ignored. */
+  setDateRange: (range: DateRange) => void;
+  /** Drop back to the rolling preset. */
+  clearDateRange: () => void;
+  /** @deprecated Alias for setTimeWindow; drop once ResultsList calls that directly. */
+  setDateRangeFromPreset: (windowId: WindowId) => void;
+  /** Watch a place for a span; ignored when banned, duplicate, or list is full. */
+  addWatch: (place: Place, range: DateRange) => void;
+  removeWatch: (id: string) => void;
+  /** Drop watched spans that have already finished. */
+  pruneWatchlist: () => void;
   setComfort: (comfort: ComfortPrefs) => void;
   setUnit: (unit: TempUnit) => void;
   setUnitSystem: (unitSystem: UnitSystem) => void;
@@ -151,8 +196,10 @@ interface AppState {
   /** Add a place to the active trip, creating a default trip if none exists (cart add). */
   addToTrip: (place: Place) => void;
   removeFromTrip: (placeKey: string) => void;
-  /** Shift a stop to an earlier (-1) or later (+1) day. */
-  moveTripStopDay: (placeKey: string, direction: -1 | 1) => void;
+  /** Swap a stop with its neighbour inside its own day (the visiting order). */
+  moveTripStopWithinDay: (placeKey: string, delta: -1 | 1) => void;
+  /** Move a stop to an absolute day; the core clamps to [1, dayCount + 1]. */
+  moveTripStopToDay: (placeKey: string, targetDay: number) => void;
   optimizeTripOrder: () => void;
   openTrips: () => void;
   closeTrips: () => void;
@@ -178,11 +225,13 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       origin: null,
       flightOriginAirport: null,
       tier: 'day',
       timeWindow: 'today',
+      dateRange: null,
+      watchlist: [],
       comfort: DEFAULT_COMFORT,
       unit: 'c',
       unitSystem: 'metric',
@@ -222,7 +271,40 @@ export const useAppStore = create<AppState>()(
         }),
       setFlightOriginAirport: (flightOriginAirport) => set({ flightOriginAirport }),
       setTier: (tier) => set({ tier, selectedPlaceKey: null }),
-      setTimeWindow: (timeWindow) => set({ timeWindow, selectedPlaceKey: null }),
+      setTimeWindow: (timeWindow) => set({ timeWindow, dateRange: null, selectedPlaceKey: null }),
+      setDateRange: (range) =>
+        set((state) => {
+          const normalized = normalizeDateRange(range);
+          if (!normalized) return state;
+          // `timeWindow` deliberately stays put, even when the span happens to
+          // equal a preset today: the two are different states tomorrow, and
+          // syncing it here would silently rewrite the rolling window the user
+          // last chose to come back to.
+          return { dateRange: normalized, selectedPlaceKey: null };
+        }),
+      clearDateRange: () => set({ dateRange: null, selectedPlaceKey: null }),
+      setDateRangeFromPreset: (windowId) => get().setTimeWindow(windowId),
+      addWatch: (place, range) =>
+        set((state) => {
+          if (isEffectivelyBanned(place, new Set(state.userBannedCountries))) return state;
+          const normalized = normalizeDateRange(range);
+          if (!normalized) return state;
+          const entry = createWatchEntry(place, normalized, new Date().toISOString());
+          if (!entry) return state;
+          const watchlist = addToWatchlist(state.watchlist, entry, todayIsoDate());
+          return watchlist ? { watchlist } : state;
+        }),
+      removeWatch: (id) =>
+        set((state) =>
+          state.watchlist.some((e) => e.id === id)
+            ? { watchlist: removeFromWatchlist(state.watchlist, id) }
+            : state,
+        ),
+      pruneWatchlist: () =>
+        set((state) => {
+          const watchlist = prunePastWatches(state.watchlist, todayIsoDate());
+          return watchlist.length === state.watchlist.length ? state : { watchlist };
+        }),
       setComfort: (comfort) => set({ comfort }),
       setUnit: (unit) => set({ unit }),
       setUnitSystem: (unitSystem) => set({ unitSystem }),
@@ -292,12 +374,21 @@ export const useAppStore = create<AppState>()(
       importTrip: (data) =>
         set((state) => {
           // A shared trip could carry banned stops; strip them before saving.
+          // It could also repeat a placeKey, which addStop refuses but the codec
+          // does not: useTripPlan keys its forecasts by placeKey, so a duplicate
+          // collapses two rows into one and mis-attributes the second's weather.
           const userCodes = new Set(state.userBannedCountries);
+          const seen = new Set<string>();
+          const stops = data.stops.filter((stop) => {
+            if (isEffectivelyBanned(stop.place, userCodes) || seen.has(stop.placeKey)) return false;
+            seen.add(stop.placeKey);
+            return true;
+          });
           const trip: Trip = {
             id: generateId(),
             name: data.name,
             origin: data.origin,
-            stops: data.stops.filter((stop) => !isEffectivelyBanned(stop.place, userCodes)),
+            stops,
             createdAt: new Date().toISOString(),
           };
           return { trips: [...state.trips, trip], activeTripId: trip.id, tripsOpen: true };
@@ -334,26 +425,40 @@ export const useAppStore = create<AppState>()(
             ? { trips: state.trips.map((t) => (t.id === state.activeTripId ? removeStop(t, placeKey) : t)) }
             : state,
         ),
-      moveTripStopDay: (placeKey, direction) =>
+      moveTripStopWithinDay: (placeKey, delta) =>
         set((state) =>
           state.activeTripId
             ? {
                 trips: state.trips.map((t) =>
-                  t.id === state.activeTripId ? moveStopDay(t, placeKey, direction) : t,
+                  t.id === state.activeTripId ? moveStopWithinDay(t, placeKey, delta) : t,
+                ),
+              }
+            : state,
+        ),
+      moveTripStopToDay: (placeKey, targetDay) =>
+        set((state) =>
+          state.activeTripId
+            ? {
+                trips: state.trips.map((t) =>
+                  t.id === state.activeTripId ? moveStopToDay(t, placeKey, targetDay) : t,
                 ),
               }
             : state,
         ),
       optimizeTripOrder: () =>
-        set((state) =>
-          state.activeTripId
-            ? {
-                trips: state.trips.map((t) =>
-                  t.id === state.activeTripId ? orderByProximity(t) : t,
-                ),
-              }
-            : state,
-        ),
+        set((state) => {
+          if (!state.activeTripId) return state;
+          // Banned stops are hidden from the itinerary, so they must not be
+          // sequenced either - otherwise the visible order routes through a
+          // stop the user cannot see and looks arbitrary.
+          const codes = new Set(state.userBannedCountries);
+          const visible = (stop: TripStop) => !isEffectivelyBanned(stop.place, codes);
+          return {
+            trips: state.trips.map((t) =>
+              t.id === state.activeTripId ? orderByProximity(t, visible) : t,
+            ),
+          };
+        }),
       openTrips: () => set({ tripsOpen: true, selectedPlaceKey: null, previewPlace: null }),
       closeTrips: () => set({ tripsOpen: false }),
       openSettings: () => set({ settingsOpen: true }),
@@ -405,6 +510,8 @@ export const useAppStore = create<AppState>()(
         flightOriginAirport: state.flightOriginAirport,
         tier: state.tier,
         timeWindow: state.timeWindow,
+        dateRange: state.dateRange,
+        watchlist: state.watchlist,
         comfort: state.comfort,
         unit: state.unit,
         unitSystem: state.unitSystem,
@@ -420,8 +527,23 @@ export const useAppStore = create<AppState>()(
         userBannedCountries: state.userBannedCountries,
       }),
       // Runs on every rehydration (not gated on version), so previously-saved
-      // pins/trips are re-purged whenever the banned list grows. Starts from the
-      // default shallow merge, then scrubs banned pins and trip stops.
+      // pins/trips/watches are re-purged whenever the banned list grows. Starts
+      // from the default shallow merge, then scrubs banned places out of every
+      // saved collection.
+      //
+      // `dateRange` and `watchlist` were added after v1 shipped, so a blob saved
+      // before them simply has no such key and the spread leaves the current
+      // default in place. Both are read defensively for that reason - same as
+      // `recentPlaces ?? []`. A blob from the build where preset taps froze
+      // their dates carries a concrete span here; nothing distinguishes it from
+      // a hand-picked one, so it rehydrates as exactly that and one preset tap
+      // puts it back on a rolling window.
+      //
+      // Adding persisted fields this way is what lets the
+      // version stay at 1: bumping it with no `migrate` makes zustand log
+      // "couldn't be migrated" and hand merge() an undefined blob, which would
+      // silently reset the store to defaults and then overwrite the user's real
+      // saved trips and pins on the next write.
       merge: (persisted: unknown, current: AppState): AppState => {
         const merged = { ...current, ...(persisted as object) } as AppState;
         return {
@@ -432,6 +554,8 @@ export const useAppStore = create<AppState>()(
             ...trip,
             stops: trip.stops.filter((stop) => !isBannedPlace(stop.place)),
           })),
+          dateRange: normalizeDateRange(merged.dateRange),
+          watchlist: sanitizeWatchlist(merged.watchlist),
         };
       },
     },

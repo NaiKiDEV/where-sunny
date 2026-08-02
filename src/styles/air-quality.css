@@ -116,6 +116,14 @@
   color: var(--color-danger);
 }
 
+/* Which index the numbers below are on. Only rendered outside Europe, where
+   the CAMS European series is all-null and the US AQI is the published one. */
+.air-note-scale {
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-ink-faint);
+}
+
 /* Expanded per-day list - rises in on expand; collapse is an instant unmount. */
 .air-note-days {
   display: flex;

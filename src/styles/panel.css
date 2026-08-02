@@ -154,7 +154,7 @@
   background: linear-gradient(
     150deg,
     var(--color-sun-100),
-    rgba(255, 243, 214, 0.35)
+    color-mix(in srgb, var(--color-sun-100) 35%, transparent)
   );
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
@@ -291,7 +291,7 @@
   gap: 0.2em;
   margin-left: 0.4em;
   padding: 0.05em 0.4em;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-line);
   color: var(--color-ink-soft);
   font-size: var(--text-xs);
@@ -326,10 +326,11 @@
    instead of relying on a fixed pixel nudge. The negative inline-start margin
    lets the glyph hang out to the panel's content edge, per the app-bar convention. */
 .back-button {
+  --back-button-size: calc(var(--text-xl) * var(--leading-title));
   flex: none;
   display: grid;
   place-items: center;
-  block-size: calc(var(--text-xl) * var(--leading-title));
+  block-size: var(--back-button-size);
   aspect-ratio: 1;
   margin-inline-start: calc(-1 * var(--space-2));
   color: var(--color-ink-soft);
@@ -342,6 +343,23 @@
 .back-button:hover {
   color: var(--color-ink);
   background: var(--color-sun-100);
+}
+
+/* The only way back out of a detail, and 28.5px tall at the type scale above.
+   The 44px floor (DESIGN-LANGUAGE §1) applies here like everywhere else, but a
+   plain min-height would drop the chevron to the middle of a taller box and
+   shove the title sideways. Instead the box grows around its own centre and the
+   overflow is absorbed by negative margins: a real 44x44 hit target, glyph
+   still centred on the heading's first line and at the panel's content edge. */
+@media (max-width: 767px) {
+  .back-button {
+    --back-button-bleed: calc((44px - var(--back-button-size)) / 2);
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    margin-block: calc(-1 * var(--back-button-bleed));
+    margin-inline: calc(-1 * var(--space-2) - var(--back-button-bleed))
+      calc(-1 * var(--back-button-bleed));
+  }
 }
 
 .place-detail-name {
@@ -442,7 +460,7 @@
 .day-stats-grid dt {
   font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -481,21 +499,22 @@
   transition:
     filter var(--dur-fast) var(--ease-standard),
     border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard);
+    background var(--dur-fast) var(--ease-standard);
 }
 
 .directions-link {
-  color: #fff;
+  /* Ink, not white: white on sun-600 is 2.41:1, ink is 6.54:1 (§2.1). */
+  color: var(--color-ink);
   text-decoration: none;
   padding: 12px 18px;
   background: var(--color-sun-600);
   box-shadow: var(--shadow-chip);
 }
 
+/* Surface control (ANIMATION §4a): it sits in the panel, not over the map, so
+   hover brightens the fill instead of lifting. */
 .directions-link:hover {
   filter: brightness(1.05);
-  transform: translateY(-1px);
 }
 
 .detail-action-secondary {
@@ -508,7 +527,6 @@
 .detail-action-secondary:hover {
   border-color: var(--color-sun-500);
   background: var(--color-sun-100);
-  transform: translateY(-1px);
 }
 
 /* ============ states ============ */
@@ -578,7 +596,14 @@
   font-size: var(--text-xs);
   font-weight: 750;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-ink-faint);
+}
+
+/* A section header that ships its own action stays visible when its list is
+   empty, so it needs a line under it rather than a blank region (§8). */
+.section-empty {
+  font-size: var(--text-sm);
   color: var(--color-ink-faint);
 }
 
@@ -656,12 +681,6 @@
   color: var(--color-sun-600);
 }
 
-.pin-toggle:disabled {
-  opacity: 0.35;
-  cursor: default;
-  transform: none;
-}
-
 .pin-toggle-detail {
   width: auto;
   height: auto;
@@ -706,13 +725,18 @@
   margin-top: 0;
 }
 
+/* Same wrap pattern as .detail-actions: three equal-width actions share the row
+   until it can't hold them, then fall to a second line. Without the wrap, "Add
+   to trip" is clipped at 320px, where each third is about 90px. */
 .place-detail-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--space-2);
 }
 
 .place-detail-actions > button {
-  flex: 1;
+  flex: 1 1 140px;
   justify-content: center;
 }
 
@@ -752,10 +776,12 @@
   color: var(--color-ink-faint);
 }
 
+/* 44px, not 36: each hour cell is only ~14px wide, so the track's height is the
+   whole of the scrub target on touch (DESIGN-LANGUAGE §1). */
 .sun-timeline-track {
   display: flex;
   gap: 1px;
-  height: 36px;
+  height: 44px;
   border-radius: var(--radius-sm);
   overflow: hidden;
   /* let vertical drags scroll the sheet while horizontal drags scrub hours */
@@ -787,7 +813,7 @@
   right: 0;
   bottom: 0;
   height: 4px;
-  background: #5f8fb4;
+  background: var(--color-sky);
 }
 
 .sun-timeline-scale {
@@ -831,7 +857,7 @@
   font-size: var(--text-xs);
   font-weight: 750;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   padding: 4px 10px;
   border-radius: var(--radius-pill);
 }
@@ -842,12 +868,12 @@
 }
 
 .consensus-level-medium {
-  background: rgba(163, 147, 122, 0.16);
+  background: color-mix(in srgb, var(--color-ink-faint) 16%, transparent);
   color: var(--color-ink-soft);
 }
 
 .consensus-level-low {
-  background: rgba(194, 69, 45, 0.12);
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
   color: var(--color-danger);
 }
 
@@ -938,7 +964,7 @@
 .place-glance-cap {
   font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-soft);
 }
 
@@ -961,9 +987,12 @@
   color: var(--color-ink);
 }
 
+/* auto-fit, not a hard 3-up: at 320px each third is ~77px, which wraps
+   "TEMPERATURE" and "RAIN CHANCE" onto two lines and pulls the three values off
+   a shared baseline. Below the min the row folds to two columns instead. */
 .place-glance-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
   gap: var(--space-3);
   margin: 0;
 }
@@ -971,7 +1000,7 @@
 .place-glance-stats dt {
   font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -1015,7 +1044,7 @@
   font-size: var(--text-xs);
   font-weight: 750;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-sun-700);
 }
 
@@ -1102,16 +1131,19 @@
   background: var(--color-sun-500);
 }
 
+/* Bar tones are token mixes, not free hex: cloud is ink-faint washed back to a
+   warm grey, rain is the app's sky tone (shared with .sun-timeline-rain, so the
+   two rain readings match), wind is sky cooled by the sun mid. */
 .breakdown-bar-cloud {
-  background: #a8a29a;
+  background: color-mix(in srgb, var(--color-ink-faint) 65%, var(--color-surface));
 }
 
 .breakdown-bar-rain {
-  background: #5f8fb4;
+  background: var(--color-sky);
 }
 
 .breakdown-bar-wind {
-  background: #7fa99b;
+  background: color-mix(in srgb, var(--color-sky) 55%, var(--color-sun-300));
 }
 
 .breakdown-detail {
@@ -1133,11 +1165,11 @@
   font-size: var(--text-xs);
   font-weight: 650;
   color: var(--color-sun-700);
-  transition: color var(--dur-fast) var(--ease-standard);
 }
 
+/* Hover adds the underline and nothing else: the old sun-600 swap took the
+   label from 5.14:1 down to 2.41:1, i.e. hovering made it harder to read (§2.1). */
 .breakdown-explain:hover {
-  color: var(--color-sun-600);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1198,51 +1230,26 @@
   color: var(--color-ink-soft);
 }
 
+/* The switcher row: the tablist plus the "new trip" button, which is not a tab
+   and therefore lives outside the list (DESIGN-LANGUAGE §7.1). */
 .trip-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.trip-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-line);
-  background: transparent;
-  color: var(--color-ink-soft);
-  font-weight: 600;
-  font-size: var(--text-sm);
+.trip-chip-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.trip-chip.is-active {
-  background: var(--color-sun-100);
-  border-color: var(--color-sun-500);
-  color: var(--color-sun-700);
-}
-
-.trip-chip-count {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--color-line);
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
+/* Geometry and the active fill come from .pill / .count-badge; the only thing
+   left here is which fill the badge takes on an active chip. */
 .trip-chip.is-active .trip-chip-count {
   background: var(--color-sun-500);
-  color: #fff;
-}
-
-.trip-chip-new {
-  padding: 6px 10px;
 }
 
 .active-trip {
@@ -1251,24 +1258,23 @@
   gap: var(--space-3);
 }
 
+/* An editable title needs a resting affordance - with a transparent underline
+   and no focus ring it rendered exactly like the <h2> above it. A step below
+   .trips-title so the two stacked display titles carry a hierarchy. */
 .trip-name-input {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 750;
+  font-size: var(--text-lg);
+  font-weight: 700;
   color: var(--color-ink);
   background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2px solid var(--color-line);
   padding: 2px 0;
+  transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .trip-name-input:hover {
-  border-bottom-color: var(--color-line);
-}
-
-.trip-name-input:focus {
-  outline: none;
-  border-bottom-color: var(--color-sun-500);
+  border-bottom-color: var(--color-ink-faint);
 }
 
 .trip-heading {
@@ -1329,6 +1335,13 @@
   font-size: var(--text-sm);
 }
 
+/* Days past the end of the scheduled dates have a real calendar date but no
+   forecast. Saying so beats repeating the last covered day's weather. */
+.trip-day-note {
+  color: var(--color-ink-faint);
+  font-size: var(--text-xs);
+}
+
 .trip-day-count {
   margin-left: auto;
   color: var(--color-ink-faint);
@@ -1342,6 +1355,13 @@
   gap: 2px;
 }
 
+/* Lift the row holding an open day stepper above the rows below it, mirroring
+   the layer-control popover rule in widgets.css. */
+.trip-stop:has(.menu-popover) {
+  position: relative;
+  z-index: var(--z-controls);
+}
+
 .trip-leg {
   display: block;
   padding-left: 40px;
@@ -1352,6 +1372,7 @@
 
 .trip-stop-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
@@ -1362,23 +1383,13 @@
   background: var(--color-sun-100);
 }
 
-.trip-stop-index {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--color-line);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--color-ink-soft);
-}
-
+/* A basis rather than `flex: 1`: four 44px controls plus a name need ~330px, so
+   below that the actions wrap to their own line instead of crushing the name to
+   an ellipsis and nothing else. */
 .trip-stop-main {
-  flex: 1;
+  flex: 1 1 100px;
   min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1386,6 +1397,23 @@
   background: transparent;
   border: none;
   padding: 0;
+}
+
+/* Booking link for the stop's nights. Out of the actions row on purpose: four
+   44px controls plus this one do not fit a 375px row, and this is content, not
+   a reorder control. */
+.trip-stop-stay {
+  display: inline-flex;
+  align-items: center;
+  padding-left: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-sky-text);
+}
+
+.trip-stop-stay:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .trip-stop-meta {
@@ -1401,23 +1429,6 @@
   flex: none;
 }
 
-.trip-stop-day {
-  font-weight: 700;
-  color: var(--color-ink);
-}
-
-.trip-score-dot {
-  min-width: 20px;
-  height: 18px;
-  padding: 0 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
 .trip-stop-timing,
 .trip-stop-sea {
   display: inline-flex;
@@ -1430,22 +1441,29 @@
   font-weight: 600;
 }
 
+/* Three reorder controls plus remove, all at the 44px floor on mobile. They
+   were 30px and 2px apart, which put a stop's delete button one mis-tap away
+   from its "move later" chevron. */
 .trip-stop-actions {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
+  margin-left: auto;
   flex-shrink: 0;
 }
 
 .trip-icon-btn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
   color: var(--color-ink-faint);
   background: transparent;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
 
 .trip-icon-btn:hover:not(:disabled) {
@@ -1453,66 +1471,88 @@
   color: var(--color-ink);
 }
 
-.trip-icon-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
+/* Destructive at rest, not on hover: hover does not exist on touch, which is
+   most of this app's traffic (DESIGN-LANGUAGE §7.2). */
+.trip-icon-remove {
+  color: var(--color-danger);
 }
 
 .trip-icon-remove:hover:not(:disabled) {
-  color: #c0392b;
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-danger);
 }
 
-.trip-summary {
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-line);
+/* The between-days control: a Day N pill that opens a stepper of absolute
+   targets, so an impossible move is disabled instead of silently doing nothing. */
+.trip-day-move {
+  position: relative;
+  display: inline-flex;
 }
 
-.trip-summary-note {
-  color: var(--color-ink-faint);
+/* Anchored to the right edge - the trigger sits at the end of a narrow row, so
+   the shared left-aligned popover would run off the panel. Doubled up on
+   .menu-popover because widgets.css is imported after this file. */
+.menu-popover.trip-day-menu {
+  left: auto;
+  right: 0;
+  width: min(220px, 70vw);
+}
+
+/* A move that cannot happen must not read as pressable - the shared .menu-item
+   hover wash has no :not(:disabled) guard. */
+.trip-day-menu .menu-item:disabled:hover {
+  background: transparent;
 }
 
 .trip-footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
-.trip-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-line);
-  background: transparent;
-  color: var(--color-ink-soft);
-  font-weight: 650;
-  font-size: var(--text-sm);
-}
-
-.trip-action:hover {
-  color: var(--color-ink);
-  background: var(--color-sun-100);
-}
-
+/* Geometry comes from .pill; these variants set fill and label only. */
 .trip-action-primary {
-  background: var(--color-sun-500);
-  border-color: var(--color-sun-500);
-  color: #fff;
+  background: linear-gradient(160deg, var(--color-sun-500), var(--color-sun-600));
+  border-color: var(--color-sun-600);
+  /* Ink, not white: white on this gradient is 1.86:1 (DESIGN-LANGUAGE §13.1). */
+  color: var(--color-ink);
   align-self: flex-start;
+  /* Fill and label are fixed here, so this replaces .pill's transition list
+     rather than extending it. */
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    filter var(--dur-fast) var(--ease-standard);
 }
 
-.trip-action-primary:hover {
-  background: var(--color-sun-600);
-  color: #fff;
+.trip-action-primary:hover:not(:disabled) {
+  border-color: var(--color-sun-600);
+  color: var(--color-ink);
+  filter: brightness(1.05);
 }
 
-.trip-action-danger:hover {
-  color: #c0392b;
-  background: transparent;
-  border-color: #c0392b;
+.trip-action-danger {
+  color: var(--color-danger);
+}
+
+.trip-action-danger:hover:not(:disabled) {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* Inline confirm that replaces the delete button in place - no modal, and no
+   silent immediate discard of a saved trip (DESIGN-LANGUAGE §7.2). */
+.trip-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.trip-confirm-text {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-ink);
 }
 
 /* ============ airport detail block ============ */
@@ -1522,8 +1562,8 @@
   gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-md);
-  background: rgba(74, 134, 197, 0.09);
-  border: 1px solid rgba(74, 134, 197, 0.22);
+  background: color-mix(in srgb, var(--color-sky) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-sky) 22%, transparent);
 }
 
 .airport-codes {
@@ -1533,21 +1573,23 @@
   gap: var(--space-2);
 }
 
+/* The fill is --color-sky-text, not --color-sky: white on the lighter fill tone
+   is 3.81:1, on this one 4.95:1 (§2.1). Same hue, one step down. */
 .airport-code {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-sm);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: #fff;
-  background: var(--color-sky);
+  background: var(--color-sky-text);
   padding: 3px 8px;
   border-radius: var(--radius-sm);
 }
 
 .airport-code-secondary {
-  color: var(--color-sky);
+  color: var(--color-sky-text);
   background: transparent;
-  border: 1.5px solid rgba(74, 134, 197, 0.5);
+  border: 1.5px solid color-mix(in srgb, var(--color-sky) 50%, transparent);
 }
 
 .airport-serves,
@@ -1562,10 +1604,12 @@
   gap: var(--space-3);
 }
 
+/* --color-sky-text, not --color-sky: the fill tone is 3.75:1 on cream and this
+   is small text (§2.1). Same for every other sky-toned label in this file. */
 .airport-link {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-sky);
+  color: var(--color-sky-text);
   text-decoration: none;
 }
 
@@ -1583,12 +1627,14 @@
   background: var(--color-surface);
 }
 
+/* 650 is the app's section-head weight; this head and .stay-links-head sit in
+   the same tray, so 600 read as a wobble between two adjacent titles. */
 .flight-links-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
   color: var(--color-ink);
 }
 
@@ -1610,7 +1656,7 @@
   flex-shrink: 0;
   font-size: var(--text-xs);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -1630,7 +1676,7 @@
   padding: 0;
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--color-sky);
+  color: var(--color-sky-text);
   cursor: pointer;
 }
 
@@ -1745,7 +1791,7 @@
 
 .flight-picker-auto {
   font-weight: 600;
-  color: var(--color-sky);
+  color: var(--color-sky-text);
 }
 
 /* ============ calendar note (holidays + long weekends) ============ */
@@ -1755,7 +1801,9 @@
   gap: var(--space-2);
 }
 
-/* Holiday on the selected day - the celebratory sun accent flags closures/crowds. */
+/* Holiday on the selected day - the celebratory sun accent flags closures/crowds.
+   The tint carries that emphasis on its own; the border it used to have made a
+   box inside the tray it renders in (DESIGN-LANGUAGE §6). */
 .calendar-callout {
   display: flex;
   gap: var(--space-2);
@@ -1764,9 +1812,8 @@
   background: linear-gradient(
     150deg,
     var(--color-sun-100),
-    rgba(255, 243, 214, 0.35)
+    color-mix(in srgb, var(--color-sun-100) 35%, transparent)
   );
-  border: 1px solid var(--color-sun-500);
 }
 
 .calendar-callout > svg {
@@ -1946,11 +1993,6 @@
   text-decoration: none;
   color: var(--color-ink);
   scroll-snap-align: start;
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.poi-card:hover {
-  transform: translateY(-2px);
 }
 
 .poi-thumb {
@@ -1961,6 +2003,13 @@
   overflow: hidden;
   background: var(--color-sun-100);
   border: 1px solid var(--color-line);
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+/* Surface control (ANIMATION §4a): the card sits in the panel, so hover warms
+   the thumbnail's border and the title instead of lifting the card. */
+.poi-card:hover .poi-thumb {
+  border-color: var(--color-sun-500);
 }
 
 .poi-thumb img {
@@ -1998,10 +2047,4 @@
 .poi-dist {
   font-size: var(--text-xs);
   color: var(--color-ink-faint);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .poi-card:hover {
-    transform: none;
-  }
 }

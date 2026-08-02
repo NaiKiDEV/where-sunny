@@ -18,7 +18,7 @@
   position: relative;
   width: 22px;
   height: 22px;
-  animation: fade-in var(--dur-base) ease both;
+  animation: fade-in var(--dur-base) var(--ease-out) both;
 }
 
 .user-marker-dot {
@@ -62,7 +62,7 @@
 .open-place-marker {
   width: 28px;
   height: 34px;
-  animation: fade-in var(--dur-base) ease both;
+  animation: fade-in var(--dur-base) var(--ease-out) both;
   filter: drop-shadow(0 2px 3px rgba(43, 33, 21, 0.45));
   cursor: pointer;
 }
@@ -99,7 +99,7 @@
 
 /* soften maplibre chrome to match the app */
 .maplibregl-ctrl-attrib {
-  font-size: 10px;
+  font-size: var(--text-xs);
   background: var(--color-surface-veil) !important;
   border-radius: var(--radius-sm) 0 0 0;
 }
@@ -140,7 +140,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-faint);
 }
 
@@ -198,7 +198,7 @@
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
   /* Floating chip: fade in when radar mode mounts it (opacity-only, one-shot). */
-  animation: fade-in var(--dur-base) ease both;
+  animation: fade-in var(--dur-base) var(--ease-out) both;
 }
 
 @media (min-width: 768px) {
@@ -224,6 +224,16 @@
 
 .radar-timeline-play:hover {
   background: color-mix(in srgb, var(--color-sun-300) 55%, transparent);
+}
+
+/* The 44px floor (DESIGN-LANGUAGE §1) for a 34px floating control on the map.
+   Applied as CSS rather than the `.touch-target` class because RadarTimeline.tsx
+   lives in src/components/map/, which this stylesheet's owner does not edit. */
+@media (max-width: 767px) {
+  .radar-timeline-play {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .radar-timeline-scrub {

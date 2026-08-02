@@ -1,4 +1,4 @@
-import { Cloud, CloudRain, Sun, Thermometer, Wind, type LucideIcon } from 'lucide-react';
+import { Cloud, CloudRain, Droplets, Sun, Thermometer, Wind, type LucideIcon } from 'lucide-react';
 import type { ScorePartId } from '../../core/scoring/explain';
 
 export interface ScorePartMeta {
@@ -18,5 +18,8 @@ export const SCORE_PART_META: Record<ScorePartId, ScorePartMeta> = {
   warmth: { label: 'Warmth', Icon: Thermometer, barClass: 'breakdown-bar-warmth' },
   cloud: { label: 'Clouds', Icon: Cloud, barClass: 'breakdown-bar-cloud' },
   rain: { label: 'Rain risk', Icon: CloudRain, barClass: 'breakdown-bar-rain' },
+  // Shares the rain bar colour on purpose: chance and amount are one family,
+  // and reusing it keeps the palette to the colours panel.css already defines.
+  rainAmount: { label: 'Rain amount', Icon: Droplets, barClass: 'breakdown-bar-rain' },
   wind: { label: 'Wind', Icon: Wind, barClass: 'breakdown-bar-wind' },
 };

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   ChevronLeft,
   Clock,
@@ -10,14 +10,14 @@ import {
   Navigation,
   Route,
   Star,
+  Thermometer,
 } from 'lucide-react';
 import type { ScoredDay, ScoredPlace } from '../../core/types';
 import { isNotableTerrain, terrainOf, TERRAIN_LABEL } from '../../core/candidates/feature';
-import { bestForecastWindow } from '../../core/outlook/bestWindow';
-import { addIsoDays } from '../../core/scoring/window';
 import { useDriveRoute } from '../../hooks/useDriveRoute';
 import { usePlaceForecast } from '../../hooks/usePlaceForecast';
 import { usePlaceInsight } from '../../hooks/usePlaceInsight';
+import { useTravelDates } from '../../hooks/useTravelDates';
 import {
   countryDisplayName,
   countryFlag,
@@ -59,6 +59,14 @@ import { SharePlaceButton } from './SharePlaceButton';
 import { SnowNote } from './SnowNote';
 import { StayLinks } from './StayLinks';
 import { SunTimeline } from './SunTimeline';
+import { WatchDatesButton } from './WatchDatesButton';
+
+/**
+ * Feels-like overnight low at which a night stops being restful without air
+ * conditioning - the classic Mediterranean-August trip-killer, and the one
+ * number a sunshine score cannot express. Below it the line stays silent.
+ */
+const WARM_NIGHT_MIN_C = 22;
 
 function DayChip({
   day,
@@ -77,6 +85,14 @@ function DayChip({
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={isActive}
+      // Roving tab stop: the strip is a single stop and the arrow keys move
+      // inside it, so seven chips never cost seven tabs (DESIGN-LANGUAGE §7.1).
+      tabIndex={isActive ? 0 : -1}
+      // The visible chip is a glyph, a date and a temperature; spelled out here
+      // so it does not read as an unlabelled button.
+      aria-label={`${shortDayLabel(day.date)} ${dayOfMonth(day.date)}, ${describeWeather(day.weatherCode)}, ${formatTemp(day.tempMax, unit)}, sun score ${day.score}`}
       className={`day-chip${isActive ? ' is-active' : ''}${isInWindow ? ' is-window' : ''}`}
       style={{ '--chip-score': scoreColor(day.score) } as CSSProperties}
       onClick={onClick}
@@ -97,8 +113,8 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const origin = useAppStore((s) => s.origin);
   const unit = useAppStore((s) => s.unit);
   const system = useAppStore((s) => s.unitSystem);
-  const comfort = useAppStore((s) => s.comfort);
   const currency = useAppStore((s) => s.currency);
+  const timeWindow = useAppStore((s) => s.timeWindow);
   const pinned = useAppStore((s) => s.pinned);
   const addPin = useAppStore((s) => s.addPin);
   const removePin = useAppStore((s) => s.removePin);
@@ -108,10 +124,15 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const removeFromTrip = useAppStore((s) => s.removeFromTrip);
 
   const [activeDate, setActiveDate] = useState(scored.best.date);
+  const dayStripRef = useRef<HTMLDivElement>(null);
   const day = scored.days.find((d) => d.date === activeDate) ?? scored.best;
   const weatherLabel = describeWeather(day.weatherCode);
   const { Icon: WeatherGlyph, color: weatherColor } = weatherVisual(day.weatherCode);
-  const windowDates = new Set(scored.windowDays.map((d) => d.date));
+  // One travel span drives every dated section below: which chips read as
+  // "in your window", which holidays land on the trip, and the dates baked into
+  // the flight and lodging links.
+  const travel = useTravelDates(timeWindow);
+  const windowDates = new Set(travel.dates);
 
   const insight = usePlaceInsight(scored.place);
   const extended = usePlaceForecast(scored.place);
@@ -142,13 +163,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       : `about ${formatDriveTime(driveRoute.totalMinutes)} by car`
     : null;
 
-  // Check-in/check-out follow the best-window chip (same forecast + comfort
-  // profile); the fallback is one night on the selected day. Check-out is the
-  // morning after the window's last night.
-  const stayWindow = extended.forecast ? bestForecastWindow(extended.forecast.days, comfort) : null;
-  const stayCheckIn = stayWindow?.startDate ?? day.date;
-  const stayCheckOut = addIsoDays(stayWindow?.endDate ?? day.date, 1);
-
   const togglePin = () => {
     if (isPinned) {
       removePin(pinKey);
@@ -162,6 +176,26 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const toggleTrip = () => (inTrip ? removeFromTrip(place.key) : addToTrip(place));
 
   const startFromHere = () => setOrigin({ lat: place.lat, lon: place.lon, label: place.name });
+
+  // Declaring role="tablist" buys the arrow-key contract too (DESIGN-LANGUAGE
+  // §7.1): left/right wrap through the days, Home/End jump to the ends, and
+  // selection follows focus - there is no cost to landing on a day here.
+  const onDayStripKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const dates = scored.days.map((d) => d.date);
+    const last = dates.length - 1;
+    const current = dates.indexOf(day.date);
+    let next: number;
+    if (e.key === 'ArrowRight') next = current === last ? 0 : current + 1;
+    else if (e.key === 'ArrowLeft') next = current <= 0 ? last : current - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = last;
+    else return;
+    const nextDate = dates[next];
+    if (!nextDate) return;
+    e.preventDefault();
+    setActiveDate(nextDate);
+    dayStripRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  };
 
   return (
     // reveal-group: the container owns the section entrances - each direct child
@@ -208,6 +242,9 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
               <Star size={15} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
               {isPinned ? 'Watching' : 'Watch'}
             </button>
+            {/* Renders only while part of the picked span is still past the
+                forecast horizon - see WatchDatesButton. */}
+            <WatchDatesButton place={place} range={travel.range} />
             <SharePlaceButton place={place} />
           </div>
         )}
@@ -277,7 +314,13 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
           </span>
         </div>
 
-        <div className="day-strip" role="tablist" aria-label="Forecast days">
+        <div
+          className="day-strip"
+          role="tablist"
+          aria-label="Forecast days"
+          ref={dayStripRef}
+          onKeyDown={onDayStripKeyDown}
+        >
           {scored.days.map((d) => (
             <DayChip
               key={d.date}
@@ -345,12 +388,24 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         <div className="day-conditions">
           <NightSkyNote hoursByDate={insight.hoursByDate} date={day.date} coords={place} />
           <SnowNote days={extended.forecast?.days ?? []} place={place} activeDate={day.date} />
+          {day.apparentTempMin !== undefined && day.apparentTempMin >= WARM_NIGHT_MIN_C && (
+            <p className="inset-note">
+              <Thermometer size={16} strokeWidth={2} aria-hidden />
+              Warm night · low feels like {formatTemp(day.apparentTempMin, unit)}
+            </p>
+          )}
         </div>
         <dl className="day-stats-grid">
           <div>
             <dt>Cloud cover</dt>
             <dd>{Math.round(day.cloudCoverMean)}%</dd>
           </div>
+          {day.daylightDuration > 0 && (
+            <div>
+              <dt>Daylight</dt>
+              <dd>{formatSunHours(day.daylightDuration)}</dd>
+            </div>
+          )}
           {day.apparentTempMax !== undefined && (
             <div>
               <dt>Feels like</dt>
@@ -380,19 +435,9 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
 
       <DetailSection icon={CloudSun} label="Sea, air & sky">
         <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
-        <AirQualityNote
-          coords={place}
-          activeDate={day.date}
-          windowDates={scored.windowDays.map((d) => d.date)}
-        />
+        <AirQualityNote coords={place} activeDate={day.date} windowDates={travel.dates} />
         <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
-        {!isHome && (
-          <CalendarNote
-            place={place}
-            activeDate={day.date}
-            windowDates={scored.windowDays.map((d) => d.date)}
-          />
-        )}
+        {!isHome && <CalendarNote place={place} activeDate={day.date} range={travel.range} />}
         <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
       </DetailSection>
 
@@ -405,12 +450,11 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       {!isHome && (
         <DetailSection icon={Luggage} label="Getting there & staying">
           <PracticalInfo place={place} timezone={extended.forecast?.timezone} />
-          <FlightLinks place={place} date={day.date} />
+          <FlightLinks place={place} range={travel.range} />
           <StayLinks
             placeName={place.name}
             countryName={countryDisplayName(place)}
-            checkIn={stayCheckIn}
-            checkOut={stayCheckOut}
+            range={travel.range}
             currency={currency}
           />
           <div className="detail-actions">

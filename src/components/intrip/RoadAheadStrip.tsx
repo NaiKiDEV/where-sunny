@@ -49,8 +49,11 @@ export function RoadAheadStrip({ flags, glare, tempTrend }: RoadAheadStripProps)
 
   const TrendIcon = tempTrend?.direction === 'cooling' ? ThermometerSnowflake : ThermometerSun;
 
+  // No role="status": every chip carries a distance that changes with each GPS
+  // fix, so a live region re-announced the whole strip every few hundred metres
+  // of driving. It is a glanceable channel, not a notification one.
   return (
-    <div className="intrip-road-ahead" role="status">
+    <div className="intrip-road-ahead" aria-label="Conditions on the road ahead">
       {flags.map((flag) => {
         const { Icon, label, hazard } = FLAG_VISUALS[flag.kind];
         return (

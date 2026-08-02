@@ -2,16 +2,29 @@
   /* warm, sun-drenched palette */
   --color-ink: #2b2115;
   --color-ink-soft: #6f5f48;
-  --color-ink-faint: #a3937a;
+  /* Darkened from #a3937a (2.94:1 on --color-surface, a fail) to 4.93:1. The
+     whole hint/meta tier reads through this one token, so the fix lands
+     everywhere without touching a single call site. */
+  --color-ink-faint: #7d6d54;
   --color-surface: #fffdf7;
   --color-surface-veil: rgba(255, 252, 244, 0.88);
   --color-line: rgba(87, 66, 30, 0.14);
   --color-sun-100: #fff3d6;
   --color-sun-300: #f7cf6e;
+  /* sun-500/600 are FILL tones, never a text colour: they carry 1.86:1 and
+     2.41:1 against white. Labels sitting on the sun gradient use --color-ink
+     (8.48:1 / 6.54:1). See DESIGN-LANGUAGE.md §13.1. */
   --color-sun-500: #f2b33d;
   --color-sun-600: #e79514;
-  --color-sun-700: #c97a06;
+  /* The one amber that IS a text colour. Darkened from #c97a06 (3.29:1, fails
+     small text) to 5.14:1 on --color-surface, 4.74:1 on --color-sun-100. */
+  --color-sun-700: #9c5e04;
+  /* Split, not darkened: --color-sky is a FILL tone (sea bands, rain bars, night
+     tints) where its 3.75:1 on --color-surface is irrelevant. Darkening it would
+     change those visuals for no accessibility gain, so text and links take
+     --color-sky-text (4.87:1) instead. See DESIGN-LANGUAGE.md §13. */
   --color-sky: #4a86c5;
+  --color-sky-text: #4073a9;
   --color-danger: #c2452d;
 
   --radius-lg: 22px;
@@ -36,6 +49,10 @@
      so the back button can size itself to exactly one heading line and stay
      vertically centred on the title without per-font pixel nudging. */
   --leading-title: 1.15;
+
+  /* The single tracking for uppercase micro-labels. Before this token the app
+     carried five values (0.04-0.09em) for one visual idiom. */
+  --tracking-caps: 0.06em;
 
   --space-1: 4px;
   --space-2: 8px;

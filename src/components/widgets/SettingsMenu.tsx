@@ -5,6 +5,7 @@ import { useCountryList } from '../../hooks/useCountryList';
 import { formatTempBare, type TempUnit, type UnitSystem } from '../../lib/format';
 import { useAppStore } from "../../state/store";
 import { CurrencySelect } from "./CurrencySelect";
+import { useEscapeKey, useFocusTrap } from './overlayHooks';
 import { Segmented } from "./Segmented";
 
 const UNIT_OPTIONS: { id: TempUnit; label: string }[] = [
@@ -41,6 +42,13 @@ export function SettingsMenu() {
   const isOpen = useAppStore((s) => s.settingsOpen);
   const openSettings = useAppStore((s) => s.openSettings);
   const closeSettings = useAppStore((s) => s.closeSettings);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // role="dialog" is a contract (§7.1): Escape out, Tab stays in, focus returns
+  // to the gear. The nested currency/passport pickers swallow their own Escape
+  // so closing a picker does not also close the menu around it.
+  useEscapeKey(isOpen, closeSettings);
+  useFocusTrap(isOpen, popoverRef);
 
   const active =
     COMFORT_PRESETS.find(
@@ -63,9 +71,12 @@ export function SettingsMenu() {
         <>
           <div className="menu-backdrop" onClick={closeSettings} />
           <div
+            ref={popoverRef}
             className="menu-popover settings-popover"
             role="dialog"
+            aria-modal="true"
             aria-label="Settings"
+            tabIndex={-1}
           >
             <section className='settings-section settings-row'>
               <p className='menu-popover-title'>Temperature</p>
@@ -256,7 +267,12 @@ function PassportSelect({ value, onChange, ariaLabel }: PassportSelectProps) {
           aria-label={`Search ${ariaLabel.toLowerCase()}`}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Escape') {
+              // Collapse just this picker - without stopping here the settings
+              // popover's own Escape handler would close the menu around it too.
+              e.stopPropagation();
+              setOpen(false);
+            }
             // A single match is an unambiguous pick - Enter commits it.
             if (e.key === 'Enter' && results.length === 1) select(results[0].code);
           }}

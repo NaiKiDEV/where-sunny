@@ -90,50 +90,131 @@ ul {
   flex-shrink: 0;
 }
 
-.score-badge-lg {
-  min-width: 54px;
-  height: 54px;
-  font-size: var(--text-xl);
-}
-
+/* The large CTA pair. Deliberately bigger than .pill - these are the one-per-
+   screen primary actions (welcome overlay, empty states), not inline controls. */
 .button-primary {
   background: linear-gradient(160deg, var(--color-sun-500), var(--color-sun-600));
-  color: #fff;
+  /* Ink, not white: white on this gradient is 1.86:1. See DESIGN-LANGUAGE §13.1. */
+  color: var(--color-ink);
   font-weight: 600;
-  padding: 12px 22px;
+  padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-chip);
-  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+  transition:
+    box-shadow var(--dur-fast) var(--ease-standard),
+    filter var(--dur-fast) var(--ease-standard);
 }
 
-.button-primary:hover {
+/* Brightness only, no lift: this button renders on the welcome card and in empty
+   states, never over the map with veil + blur, so it is a surface control
+   (ANIMATION-LANGUAGE §4a). The lift is the map-layer depth cue. */
+.button-primary:hover:not(:disabled) {
   filter: brightness(1.05);
-  transform: translateY(-1px);
-}
-
-.button-primary:active {
-  transform: translateY(0);
-}
-
-.button-primary:disabled {
-  filter: saturate(0.4);
-  cursor: default;
-  transform: none;
 }
 
 .button-secondary {
   background: var(--color-surface);
   color: var(--color-ink);
   font-weight: 600;
-  padding: 12px 22px;
+  padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-line);
-  transition: border-color 120ms ease, background 120ms ease;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
 }
 
-.button-secondary:hover {
+.button-secondary:hover:not(:disabled) {
   border-color: var(--color-sun-600);
   background: var(--color-sun-100);
+}
+
+/* ============ shared primitives (see docs/DESIGN-LANGUAGE.md §6) ============ */
+
+/* One geometry for the whole inline pill family - trip chips, filter chips,
+   suggestions, toggles, small actions. Variants change FILL only; anything that
+   re-declares padding, border-width or radius here is drift. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+/* Hover shifts line + label only. The steady fill belongs to .is-active alone,
+   so a hovered OFF pill can never be mistaken for an ON one (ANIMATION §6 bug #2). */
+.pill:hover:not(:disabled) {
+  border-color: var(--color-sun-500);
+  color: var(--color-sun-700);
+}
+
+.pill.is-active {
+  background: var(--color-sun-100);
+  border-color: var(--color-sun-500);
+  color: var(--color-sun-700);
+}
+
+/* Small round count/score badge. Fill is set by the call site; the label stays
+   ink because every fill it takes is an amber or a light tint. */
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Quiet inset strip - DESIGN-LANGUAGE Shape A. Icon colour is inherited, so a
+   note only overrides `svg { color }` when it wants a semantic tone. */
+.inset-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+}
+
+/* Disabled reads the same everywhere. Global rather than per-component because
+   the misses were invisible: .search-locate is disabled while geolocating and
+   looked exactly like its enabled self. */
+button:disabled,
+a[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Mobile hit-area floor (DESIGN-LANGUAGE §1). Grows the box, not the design -
+   apply to the control itself, which must already be a flex/inline-flex box
+   with centred content. Inline text controls that must not widen take
+   `min-height: 44px` on their own instead. */
+@media (max-width: 767px) {
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* ============ shared motion (see docs/ANIMATION-LANGUAGE.md) ============ */

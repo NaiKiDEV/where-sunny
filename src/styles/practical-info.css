@@ -34,8 +34,7 @@
   color: var(--color-ink);
 }
 
-.practical-hint,
-.practical-sep {
+.practical-hint {
   color: var(--color-ink-faint);
 }
 

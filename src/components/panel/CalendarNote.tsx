@@ -4,6 +4,7 @@ import {
   upcomingLongWeekends,
   type PublicHoliday,
 } from '../../core/calendar/holidays';
+import type { DateRange } from '../../core/dates/range';
 import type { Place } from '../../core/types';
 import { useCountryCalendar } from '../../hooks/useCountryCalendar';
 import { useLocalDate } from '../../hooks/useLocalDate';
@@ -15,8 +16,12 @@ interface CalendarNoteProps {
   place: Place;
   /** The day currently selected in the detail view (YYYY-MM-DD). */
   activeDate: string;
-  /** Every date in the forecast window (YYYY-MM-DD). */
-  windowDates: string[];
+  /**
+   * The user's whole travel span, not just the forecastable part of it: a
+   * holiday closing everything on their tenth day is worth knowing even when
+   * the forecast cannot reach that far.
+   */
+  range: DateRange;
 }
 
 /** Join holiday names for a compact one-liner, keeping the local name. */
@@ -30,7 +35,7 @@ function holidayNames(holidays: PublicHoliday[]): string {
  * the next long weekends. Renders nothing when the country is unknown,
  * unsupported, or has no relevant dates - it degrades silently.
  */
-export function CalendarNote({ place, activeDate, windowDates }: CalendarNoteProps) {
+export function CalendarNote({ place, activeDate, range }: CalendarNoteProps) {
   const { holidaysByDate, longWeekends, isUnsupported } = useCountryCalendar(place);
   const todayIso = useLocalDate();
 
@@ -39,11 +44,8 @@ export function CalendarNote({ place, activeDate, windowDates }: CalendarNotePro
   const allHolidays = [...holidaysByDate.values()].flat();
   const onActiveDay = holidaysByDate.get(activeDate) ?? [];
 
-  const sortedWindow = [...windowDates].sort();
-  const windowStart = sortedWindow[0] ?? activeDate;
-  const windowEnd = sortedWindow[sortedWindow.length - 1] ?? activeDate;
-  // Holidays elsewhere in the forecast window, excluding the active day (already shown above).
-  const thisWeek = holidaysInRange(allHolidays, windowStart, windowEnd).filter(
+  // Holidays elsewhere in the travel span, excluding the active day (already shown above).
+  const thisWeek = holidaysInRange(allHolidays, range.start, range.end).filter(
     (h) => h.date !== activeDate,
   );
 
@@ -69,7 +71,7 @@ export function CalendarNote({ place, activeDate, windowDates }: CalendarNotePro
         <div className="calendar-row calendar-row-holidays">
           <CalendarDays size={16} strokeWidth={2} aria-hidden />
           <span className="calendar-row-text">
-            <span className="calendar-row-label">Holidays this week</span>
+            <span className="calendar-row-label">Holidays while you're there</span>
             {thisWeek.map((h) => (
               <span key={`${h.date}-${h.name}`} className="calendar-holiday">
                 {h.localName}

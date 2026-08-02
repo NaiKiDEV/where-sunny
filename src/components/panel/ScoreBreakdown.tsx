@@ -1,11 +1,14 @@
 import { HelpCircle } from 'lucide-react';
 import { explainScore, type ScorePart } from '../../core/scoring/explain';
+import { SCORE_MODEL_VERSION } from '../../core/scoring/model';
 import { comfortTemp } from '../../core/scoring/score';
 import type { ScoredDay } from '../../core/types';
 import {
+  formatRainAmount,
   formatSunHours,
   formatTemp,
   formatTempBare,
+  formatWetHours,
   formatWind,
   type TempUnit,
   type UnitSystem,
@@ -13,6 +16,17 @@ import {
 import { scoreWord } from '../../lib/scoreLabel';
 import { useAppStore } from '../../state/store';
 import { SCORE_PART_META } from './scoreParts';
+
+/** "6 h wet · 12 mm" - whichever of the two readings the forecast carries. */
+function rainAmountDetail(day: ScoredDay, system: UnitSystem): string {
+  const isDry = !day.precipHours && !day.precipSum;
+  if (isDry) return 'no rain in the forecast';
+  const readings = [
+    day.precipHours === undefined ? '' : `${formatWetHours(day.precipHours)} wet`,
+    day.precipSum === undefined ? '' : formatRainAmount(day.precipSum, system),
+  ];
+  return readings.filter(Boolean).join(' · ');
+}
 
 function partDetail(
   id: ScorePart['id'],
@@ -38,6 +52,8 @@ function partDetail(
       return `${Math.round(day.cloudCoverMean)}% average cover`;
     case 'rain':
       return `${Math.round(day.precipProbMax)}% chance of rain`;
+    case 'rainAmount':
+      return rainAmountDetail(day, system);
     case 'wind':
       return day.windMax === undefined ? '' : `${formatWind(day.windMax, system)} peak wind`;
   }
@@ -95,7 +111,7 @@ export function ScoreBreakdown({ day }: { day: ScoredDay }) {
       )}
       <button type="button" className="breakdown-explain" onClick={openScoreInfo}>
         <HelpCircle size={14} strokeWidth={2} aria-hidden />
-        How the Sunny Score works
+        How the Sunny Score works · v{SCORE_MODEL_VERSION}
       </button>
     </div>
   );

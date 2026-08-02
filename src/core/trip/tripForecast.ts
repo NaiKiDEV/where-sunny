@@ -11,7 +11,13 @@ const API_BASE = 'https://api.open-meteo.com/v1/forecast';
 
 // Marine probing lives in core/marine/marine.ts (shared with the place-detail
 // sea conditions section); re-exported so trip consumers keep this import path.
-export { buildMarineUrl, fetchSeaTemps, parseSeaTemp } from '../marine/marine';
+export {
+  buildMarineUrl,
+  fetchSeaTemps,
+  parseSeaTemp,
+  parseSeaTemps,
+  type SeaTempProbe,
+} from '../marine/marine';
 
 /** Per-stop daily forecast plus sun-up/sun-down clock times (the trip "timings"). */
 export interface TripStopForecast {

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Plane } from 'lucide-react';
 import { MAX_FLIGHT_AIRPORT_KM, nearestFlightAirport } from '../../core/airports/nearest';
 import type { Airport } from '../../core/airports/types';
+import type { DateRange } from '../../core/dates/range';
 import { buildFlightLinks, type FlightLink } from '../../core/flights/flightLinks';
 import { GROUND_LINK_MAX_KM, buildRome2RioLink } from '../../core/flights/groundLinks';
 import { haversineKm } from '../../core/geo';
 import type { Place } from '../../core/types';
 import { useAirports } from '../../hooks/useAirports';
-import { dayLabel, formatDistance } from '../../lib/format';
+import { formatDistance, formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { AirportPicker, FlightProviderLinks, RouteEnd, type Endpoint } from './RouteControls';
 
@@ -16,11 +17,12 @@ type PickerTarget = 'origin' | 'destination';
 
 /**
  * "Check live prices" deep-links (docs/FLIGHT-LINKS.md) from the user's
- * departure airport to this place, departing on the selected forecast day.
- * Both ends default to the nearest IATA airport but can be overridden by
- * search - the closest airport isn't always the one you'd fly from.
+ * departure airport to this place, over their travel span: out on its first
+ * day and, when the span covers more than one, back on its last. Both ends
+ * default to the nearest IATA airport but can be overridden by search - the
+ * closest airport isn't always the one you'd fly from.
  */
-export function FlightLinks({ place, date }: { place: Place; date: string }) {
+export function FlightLinks({ place, range }: { place: Place; range: DateRange }) {
   const origin = useAppStore((s) => s.origin);
   const flightOriginAirport = useAppStore((s) => s.flightOriginAirport);
   const setFlightOriginAirport = useAppStore((s) => s.setFlightOriginAirport);
@@ -66,14 +68,17 @@ export function FlightLinks({ place, date }: { place: Place; date: string }) {
   }
 
   const sameAirport = originEnd.code !== undefined && originEnd.code === destEnd.code;
+  // A span of more than a day implies a return leg; a single day stays one-way.
+  const returnDate = range.end > range.start ? range.end : null;
   let links: FlightLink[] = [];
   if (!sameAirport) {
     try {
       links = buildFlightLinks({
         origin: originEnd.code ?? origin.label,
         destination: destEnd.code ?? place.name,
-        departDate: date,
+        departDate: range.start,
         currency,
+        ...(returnDate ? { returnDate } : {}),
       });
     } catch {
       // Only reachable when a label is somehow blank; an empty row beats a crash.
@@ -103,7 +108,11 @@ export function FlightLinks({ place, date }: { place: Place; date: string }) {
     <div className="flight-links">
       <div className="flight-links-head">
         <Plane size={15} strokeWidth={2} aria-hidden />
-        <span>Flights · departing {dayLabel(date)}</span>
+        <span>
+          {returnDate
+            ? `Flights · ${formatWeekendDate(range.start)} - ${formatWeekendDate(returnDate)}`
+            : `Flights · departing ${formatWeekendDate(range.start)}`}
+        </span>
       </div>
       <div className="flight-route">
         <RouteEnd
