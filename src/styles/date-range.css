@@ -1,7 +1,7 @@
 /* ============ travel dates (preset row + range picker) ============ */
 /* Imported by TopControls.tsx - kept out of widgets.css deliberately.
-   The row is assembled from primitives rather than new shapes: .pill for the
-   presets, .icon-chip for the trailing action, .select-chip for the frozen
+   The row is assembled from primitives rather than new shapes: .segmented for
+   the presets, .icon-chip for the trailing action, .select-chip for the frozen
    span, and the shared .menu-* popover for the tray. Only the row's layout and
    the tray's own contents are new here, and everything derives from tokens. */
 
@@ -13,60 +13,60 @@
   min-width: 0;
 }
 
-/* In the drawer the dates share the header row with the tier chip instead of
-   claiming one of their own - the icon-only calendar chip is what buys that
-   space back. The basis is 0 so the pair can never wrap; the grow weight hands
-   every spare pixel to the presets and lets the tier chip settle at the width
-   of its own label. */
+/* ---- drawer layout: two rows on purpose ----
+   Four legible presets, the tier chip and the calendar chip do not fit 288px of
+   drawer content (the four labels alone measure 194px at --text-sm/600, and the
+   two chips need ~290px between them), so the previous single row hid two of
+   the four presets behind a sideways scroll. Rather than shrink the labels, the
+   header gives the presets a row of their own:
+
+     row 1  [Today][Tomorrow][Weekend][7 days]
+     row 2  [Day trip           v] [cal]
+
+   The wrapper dissolves so the drawer's own wrapping flex row owns all three
+   boxes directly - the alternative, wrapping inside .date-range, would strand
+   the tier chip on a third row. The calendar chip is the only item that has to
+   move against DOM order, so it is the only one carrying an `order`.
+
+   display:contents drops the element from the accessibility tree, which is safe
+   here only because .date-range is a bare layout div with no role of its own -
+   do not add one, and do not reach for this on an element that carries
+   semantics. */
 .drawer-controls .date-range {
-  flex: 3 1 0;
+  display: contents;
 }
 
-/* A frozen span reads as a sentence - dates, a night count, and the control
-   that drops it - so it takes the row over and the tier chip wraps below. That
-   is the rare state; the rolling default stays a single row. */
-.drawer-controls .date-range--explicit {
+/* Row 1, whole. The frozen span takes the same slot: it reads as a sentence
+   (dates, a night count, the control that drops it) and earns the width. */
+.drawer-controls .date-range .segmented,
+.drawer-controls .date-range-span {
   flex: 1 1 100%;
 }
 
-/* Shape D strip: the presets stay one tap each and scroll sideways under width
-   pressure rather than wrapping, so the row never quietly becomes two. The
-   padding is not decoration - a scroll container clips on both axes, and the
-   global focus ring (2px at 2px offset) would otherwise be cut off the pill
-   the keyboard is actually on. */
-.date-range-presets {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
+/* Options grow into whatever the row leaves, so the padding below is a floor,
+   not the resting look: at 320px it is what makes all four fit (194 of labels
+   + 72 of padding + 6 of inter-option gaps = 272 of 288), and on any wider
+   phone the grow spreads the slack evenly and they read as roomy as the 13px
+   default elsewhere. The 6px the track used to spend on its own horizontal
+   padding is now slack too - the vertical half of that padding had to go so the
+   options' 44px hit box is the whole control's height (widgets.css), and the
+   horizontal half went with it to keep the fill flush on every edge.
+   The 7px vertical stays in step with the base option; only the 9px is ours. */
+.drawer-controls .date-range .segmented-option {
+  flex: 1 0 auto;
+  padding: 7px 9px;
 }
 
-.date-range-presets::-webkit-scrollbar {
-  display: none;
+.drawer-controls .date-range-chip--inset {
+  order: 1;
 }
 
-.date-range-preset {
-  flex-shrink: 0;
-}
-
-/* Over the map the pills need a surface of their own: .pill is a hairline on a
-   transparent fill, and its label has no contrast floor to clear against map
-   tiles (DESIGN-LANGUAGE §2.1). This is the veil the segmented track already
-   carries, so the group reads as one floating control - and the pills inside it
-   are surface controls, which is why none of them lift (ANIMATION §4a). */
-.date-range-presets--floating {
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-veil);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--shadow-chip);
-  /* .top-controls is pointer-events:none so the map stays draggable between its
-     chips, and only its buttons opt back in. A scroll container has to opt in
-     too, or a drag across the strip pans the map underneath instead. */
-  pointer-events: auto;
+/* With the wrapper gone, the tray anchors to .drawer-controls (already
+   position:relative while a popover is open) and drops below the whole header
+   instead of below the chip. Its padding box starts at the sheet edge, so the
+   inset that .date-range used to provide has to be restated. */
+.drawer-controls .date-range-popover {
+  left: var(--space-4);
 }
 
 .date-range-span {

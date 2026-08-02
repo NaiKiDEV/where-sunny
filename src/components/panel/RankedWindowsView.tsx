@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CalendarCheck, CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type DateRange, rangeLengthDays } from '../../core/dates/range';
 import {
   rankWindows,
@@ -10,8 +10,8 @@ import {
 import type { Place, ScoredPlace } from '../../core/types';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import { countryFlag, formatWeekendDate } from '../../lib/format';
-import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
+import { BestWindowLine } from './BestWindowChip';
 import { PlaceCard } from './PlaceCard';
 
 /**
@@ -114,23 +114,14 @@ function RankedEntryRow({ entry, rank, shortlistCoveredDays }: RankedEntryRowPro
   // ranked average can otherwise flatter.
   const isThin = coveredDays < shortlistCoveredDays;
   return (
-    <div className="ranked-entry">
-      <ol className="place-list">
-        <PlaceCard scored={entry.place} rank={rank} />
-      </ol>
-      <p className="best-window ranked-window">
-        <CalendarCheck size={16} strokeWidth={2} aria-hidden />
-        <span className="best-window-text">
-          {entry.window.length} days · {formatWeekendDate(entry.window.startDate)} -{' '}
-          {formatWeekendDate(entry.window.endDate)} · avg{' '}
-          <span
-            className="best-window-avg"
-            style={{ background: scoreColor(avg), color: scoreTextColor(avg) }}
-          >
-            {avg}
-          </span>
-        </span>
-      </p>
+    // The entry IS the list item, so the card comes bare: one entry per ranked
+    // place, rather than twenty one-item lists announced in a row.
+    <li className="ranked-entry">
+      <PlaceCard scored={entry.place} rank={rank} bare />
+      <BestWindowLine avg={avg} className="ranked-window">
+        {entry.window.length} days · {formatWeekendDate(entry.window.startDate)} -{' '}
+        {formatWeekendDate(entry.window.endDate)}
+      </BestWindowLine>
       {/* The ranking key is a mean, so it is length-neutral - but a mean over two
           days clears a high bar far more easily than one over fifteen. The
           module reports coverage rather than secretly discounting it, which
@@ -141,7 +132,7 @@ function RankedEntryRow({ entry, rank, shortlistCoveredDays }: RankedEntryRowPro
           high more easily.
         </p>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -218,7 +209,7 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
       {coverage && <p className="dim-hint">{coverage}</p>}
 
       {ranking.entries.length > 0 ? (
-        <div className="ranked-list">
+        <ol className="ranked-list">
           {ranking.entries.map((entry, index) => (
             <RankedEntryRow
               key={entry.key}
@@ -227,7 +218,7 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
               shortlistCoveredDays={ranking.coverage.coveredDays}
             />
           ))}
-        </div>
+        </ol>
       ) : (
         <div className="panel-message">
           <strong>{empty.title}</strong>

@@ -155,8 +155,6 @@ interface AppState {
   setDateRange: (range: DateRange) => void;
   /** Drop back to the rolling preset. */
   clearDateRange: () => void;
-  /** @deprecated Alias for setTimeWindow; drop once ResultsList calls that directly. */
-  setDateRangeFromPreset: (windowId: WindowId) => void;
   /** Watch a place for a span; ignored when banned, duplicate, or list is full. */
   addWatch: (place: Place, range: DateRange) => void;
   removeWatch: (id: string) => void;
@@ -225,7 +223,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       origin: null,
       flightOriginAirport: null,
       tier: 'day',
@@ -283,7 +281,6 @@ export const useAppStore = create<AppState>()(
           return { dateRange: normalized, selectedPlaceKey: null };
         }),
       clearDateRange: () => set({ dateRange: null, selectedPlaceKey: null }),
-      setDateRangeFromPreset: (windowId) => get().setTimeWindow(windowId),
       addWatch: (place, range) =>
         set((state) => {
           if (isEffectivelyBanned(place, new Set(state.userBannedCountries))) return state;

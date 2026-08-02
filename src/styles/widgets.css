@@ -423,10 +423,22 @@
 }
 
 /* ============ segmented control ============ */
+/* The track carries no padding of its own, and that is what keeps the control
+   the same height as everything around it. Each option is a control in its own
+   right (role="radio"), so the 44px mobile floor has to sit on the OPTION - a
+   3px band around it then stacked on top, and the whole thing measured 50px
+   against 44px for every other control in the app. With the band gone the
+   option's height IS the track's height, on both breakpoints.
+
+   The active fill is therefore flush to the track edge rather than floating
+   3px inside it - deliberate, not a side effect. Track and pill share
+   --radius-pill at the same height, so their ends trace the same curve and the
+   control reads as one capsule divided rather than a pill parked in a tray.
+   The 2px gap keeps the divider between options. */
 .segmented {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 0;
   border-radius: var(--radius-pill);
   background: var(--color-surface-veil);
   backdrop-filter: blur(12px);
@@ -436,7 +448,10 @@
 }
 
 /* inline-flex + centring so the .touch-target floor grows the hit box around the
-   label instead of dropping it to the top of a taller button. */
+   label instead of dropping it to the top of a taller button. This padding is
+   the control's whole vertical size (the track adds none), so it sets the
+   desktop height: 7 + one --text-sm line + 7, which lands between .select-chip
+   and .location-chip. Change it and the segmented leaves that family. */
 .segmented-option {
   display: inline-flex;
   align-items: center;
@@ -468,8 +483,8 @@
 
 /* Inset variant: for solid surfaces (menus, panels) where the floating chip's
    translucency, blur, and drop shadow read as an out-of-place hovering element.
-   Matches the flat sun-100 track used by the in-drawer day/range filters
-   (.drawer-controls .segmented) so every on-surface toggle reads the same. */
+   Its flat sun-100 track is the same one .select-chip--inset takes, so every
+   on-surface control in the drawer header reads as one family. */
 .segmented--inset {
   background: var(--color-sun-100);
   box-shadow: none;

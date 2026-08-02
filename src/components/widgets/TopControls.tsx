@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   CalendarDays,
   ChevronDown,
@@ -25,6 +25,7 @@ import {
 } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
+import { Segmented } from './Segmented';
 import { SelectMenu, type SelectOption } from './SelectMenu';
 import { SettingsMenu } from './SettingsMenu';
 import { WeatherLayerControl } from './WeatherLayerControl';
@@ -221,9 +222,9 @@ function horizonNote(range: DateRange, todayIso: string, coveredDays: number): s
  * When you are going, as a real date span, in two states that look different on
  * purpose.
  *
- * Rolling (the default) is the preset row: one visible tap each, and each one
+ * Rolling (the default) is the preset track: one visible tap each, and each one
  * leaves the range unset, so "7 days" still means the next seven days tomorrow.
- * The calendar chip beside them opens the From/To tray.
+ * The calendar chip opens the From/To tray.
  *
  * Explicit is what the tray writes: a frozen span that takes the row over,
  * says how many nights it is, and carries the control that drops it. A frozen
@@ -250,7 +251,6 @@ function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
   const [draft, setDraft] = useState(range);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
-  const stripRef = useRef<HTMLDivElement>(null);
 
   useEscapeKey(isOpen, () => setOpen(false));
   useFocusTrap(isOpen, trayRef);
@@ -262,16 +262,6 @@ function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
   const isRolling = dateRange === null;
   const isInset = variant === 'inset';
   const note = horizonNote(range, todayIso, dates.length);
-
-  // A phone-width strip does not show all four presets at once, so the lit one
-  // can start out of sight - which reads as "nothing is selected". `nearest`
-  // keeps it to the minimum scroll and does nothing when it is already visible.
-  useEffect(() => {
-    if (!isRolling) return;
-    stripRef.current
-      ?.querySelector('[aria-pressed="true"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [isRolling, timeWindow]);
 
   const toggle = () => {
     if (!isOpen) {
@@ -296,24 +286,15 @@ function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
   const trailingChip = `icon-chip touch-target${isInset ? ' date-range-chip--inset' : ''}`;
 
   return (
-    <div className={`date-range${isRolling ? '' : ' date-range--explicit'}`}>
+    <div className="date-range">
       {isRolling ? (
-        <div
-          ref={stripRef}
-          className={`date-range-presets${isInset ? '' : ' date-range-presets--floating'}`}
-        >
-          {TIME_WINDOWS.map((shortcut) => (
-            <button
-              key={shortcut.id}
-              type="button"
-              className={`pill touch-target date-range-preset${timeWindow === shortcut.id ? ' is-active' : ''}`}
-              aria-pressed={timeWindow === shortcut.id}
-              onClick={() => setTimeWindow(shortcut.id)}
-            >
-              {shortcut.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          options={TIME_WINDOWS}
+          value={timeWindow}
+          onChange={setTimeWindow}
+          ariaLabel="Travel window"
+          variant={variant}
+        />
       ) : (
         <button
           type="button"
@@ -406,8 +387,9 @@ function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
 /**
  * Travel dates + how-far filters. Reused floating (desktop, over the map) and
  * inset (mobile, inside the drawer) - the variant only swaps surface treatment.
- * The dates take as much of the row as the tier chip's label leaves, and their
- * preset strip scrolls rather than wrapping, so the pair stays one row.
+ * Desktop keeps all of it on one row; the drawer gives the presets a row of
+ * their own and pairs the tier chip with the calendar chip below (see
+ * date-range.css). The split is CSS-only, so both variants share this markup.
  */
 export function FilterControls({ variant = 'floating' }: { variant?: 'floating' | 'inset' }) {
   const tier = useAppStore((s) => s.tier);

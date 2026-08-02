@@ -117,15 +117,6 @@ describe('setTimeWindow', () => {
   });
 });
 
-describe('setDateRangeFromPreset', () => {
-  it('is an alias for setTimeWindow, so the results-list shortcut also rolls', () => {
-    useAppStore.getState().setDateRange({ start: '2026-08-10', end: '2026-08-12' });
-    useAppStore.getState().setDateRangeFromPreset('week');
-
-    expect(useAppStore.getState()).toMatchObject({ timeWindow: 'week', dateRange: null });
-  });
-});
-
 describe('setDateRange', () => {
   it('freezes an explicit span across days', () => {
     const picked = { start: '2026-08-10', end: '2026-08-12' };

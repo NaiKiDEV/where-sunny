@@ -41,16 +41,12 @@ function LoadingSkeleton() {
 }
 
 /** Jumps the travel span to the next 7 days - the escape hatch from a dim or
- *  unforecastable range. Writes the range itself, not the legacy preset: with a
- *  span set, setTimeWindow only moves the fallback and nothing visible changes. */
+ *  unforecastable range. setTimeWindow drops any explicit span on its way, so
+ *  this moves what is on screen and not just the rolling fallback behind it. */
 function NextWeekAction({ label }: { label: string }) {
-  const setDateRangeFromPreset = useAppStore((s) => s.setDateRangeFromPreset);
+  const setTimeWindow = useAppStore((s) => s.setTimeWindow);
   return (
-    <button
-      type="button"
-      className="dim-hint-action"
-      onClick={() => setDateRangeFromPreset('week')}
-    >
+    <button type="button" className="dim-hint-action" onClick={() => setTimeWindow('week')}>
       {label}
     </button>
   );

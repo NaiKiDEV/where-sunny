@@ -1,9 +1,54 @@
+import type { ReactNode } from 'react';
 import { CalendarCheck } from 'lucide-react';
 import { bestForecastWindow } from '../../core/outlook/bestWindow';
 import type { PlaceForecast } from '../../core/types';
 import { dayOfMonth, shortDayLabel } from '../../lib/format';
 import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
+
+/**
+ * The line itself: calendar glyph, a caller-written span, and the average in
+ * the app's score colours. Shared with the cross-place ranking, which writes a
+ * different span (no "best" prefix, and full dates because a ranked window can
+ * cross a month) but must not drift on the badge - that is the part carrying
+ * the score model.
+ */
+export function BestWindowLine({
+  avg,
+  className,
+  onClick,
+  children,
+}: {
+  avg: number;
+  /** Extra class on the line; the ranking uses it to indent under the card. */
+  className?: string;
+  /** Makes the line a button rather than a paragraph. */
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  const content = (
+    <>
+      <CalendarCheck size={16} strokeWidth={2} aria-hidden />
+      <span className="best-window-text">
+        {children} · avg{' '}
+        <span
+          className="best-window-avg"
+          style={{ background: scoreColor(avg), color: scoreTextColor(avg) }}
+        >
+          {avg}
+        </span>
+      </span>
+    </>
+  );
+  const classes = `best-window${className ? ` ${className}` : ''}`;
+
+  if (!onClick) return <p className={classes}>{content}</p>;
+  return (
+    <button type="button" className={classes} onClick={onClick}>
+      {content}
+    </button>
+  );
+}
 
 /**
  * One glanceable line answering "which stretch of days is the trip": the
@@ -26,27 +71,13 @@ export function BestWindowChip({
   const best = forecast ? bestForecastWindow(forecast.days, comfort) : null;
   if (!best) return null;
 
-  const avg = Math.round(best.avgScore);
-  const content = (
-    <>
-      <CalendarCheck size={16} strokeWidth={2} aria-hidden />
-      <span className="best-window-text">
-        Best {best.length}-day window: {shortDayLabel(best.startDate)} {dayOfMonth(best.startDate)}{' '}
-        - {shortDayLabel(best.endDate)} {dayOfMonth(best.endDate)} · avg{' '}
-        <span
-          className="best-window-avg"
-          style={{ background: scoreColor(avg), color: scoreTextColor(avg) }}
-        >
-          {avg}
-        </span>
-      </span>
-    </>
-  );
-
-  if (!onSelectDay) return <p className="best-window">{content}</p>;
   return (
-    <button type="button" className="best-window" onClick={() => onSelectDay(best.startDate)}>
-      {content}
-    </button>
+    <BestWindowLine
+      avg={Math.round(best.avgScore)}
+      onClick={onSelectDay ? () => onSelectDay(best.startDate) : undefined}
+    >
+      Best {best.length}-day window: {shortDayLabel(best.startDate)} {dayOfMonth(best.startDate)} -{' '}
+      {shortDayLabel(best.endDate)} {dayOfMonth(best.endDate)}
+    </BestWindowLine>
   );
 }
