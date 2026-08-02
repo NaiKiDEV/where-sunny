@@ -1218,20 +1218,71 @@
   color: var(--color-ink-soft);
 }
 
-/* The switcher row: the tablist plus the "new trip" button, which is not a tab
-   and therefore lives outside the list (DESIGN-LANGUAGE §7.1). */
-.trip-chips {
+/* Build it yourself or be told: two equal ways in, so they sit side by side
+   rather than stacking as two full-width blocks (which a bare button in the
+   column flex above would do). Wraps before either label has to shrink. */
+.trips-empty-actions {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The switcher row: the tablist plus the "new trip" button, which is not a tab
+   and therefore lives outside the list (DESIGN-LANGUAGE §7.1). It no longer
+   wraps - the tablist absorbs every extra trip by scrolling, so the button
+   stays on the same single row as the tabs. */
+.trip-chips {
+  display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
+/* Only the tablist yields width; the button keeps its 44px. */
+.trip-chips > .pill {
+  flex: none;
+}
+
+/* One row, always. Four trips used to wrap the chips over three rows and push
+   the button onto a fourth - a measured 200px of switcher above the itinerary,
+   identically at 288, 328 and 368px of content, because wrapping does not care
+   how much room it has once the names are long. Scrolling instead is the
+   .day-strip / .poi-row idiom, and the partly-visible next chip is the
+   affordance. The space-1 padding is room for the focus ring (2px outline +
+   2px offset), which an overflow container clips; the matching negative margin
+   puts the first chip back flush with the panel gutter and leaves an exact
+   space-2 to the button. */
 .trip-chip-tabs {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  flex: 1 1 auto;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+}
+
+.trip-chip-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* .touch-target's min-width: 44px replaces the automatic content-based minimum,
+   so without this a chip shrinks to 44px and ellipsises its own name instead of
+   letting the row scroll. */
+.trip-chip {
+  flex: none;
+}
+
+/* Trip names are user-typed and unbounded. 16ch measures 123.5px at
+   --text-sm/650 - clear of every plausible name ("Costa Brava week" is 110.9px)
+   and capping a chip at 175.7px, so at the 288px floor, where the scroller gets
+   236px, 52px of the next chip always shows. The ellipsis is visual only: the
+   full name stays the button's accessible name, and title repeats it on hover. */
+.trip-chip-name {
+  line-height: 1.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 16ch;
 }
 
 /* Geometry and the active fill come from .pill / .count-badge; the only thing
@@ -1486,20 +1537,62 @@
   width: min(220px, 70vw);
 }
 
+/* Six actions of three different weights shared one wrap-flex row, and at the
+   288px floor that measured five rows carrying 652px of ragged gap - four of
+   them one pill wide. Three bands instead: the primary alone on a full-width
+   row, the secondary tools filling whatever rows they need, and the destructive
+   action on its own below a hairline. */
 .trip-footer {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The primary IS the row here, so it centres its label across the full width.
+   It no longer has to undo an align-self it never wanted - that moved to the
+   one call site that needs it. */
+.trip-footer > .trip-action-primary {
+  justify-content: center;
+}
+
+/* `1 1 auto`, not equal cells: line breaking still uses each pill's natural
+   width and only the slack left on a line is shared out, so every row is flush
+   at both ends whether one tool or four are present. `1 1 0` puts all four on
+   one 288px line instead, because .touch-target's min-width: 44px replaces the
+   automatic content minimum and lets them shrink past their own labels. The
+   truncation note is not a .pill, so it keeps its own full-width row. */
+.trip-footer-tools {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
 }
 
-/* Geometry comes from .pill; these variants set fill and label only. */
+.trip-footer-tools > .pill {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* Alone on its row so the inline confirm has nowhere to push: it swaps a 116px
+   button for a 246px group, and with no sibling beside it the footer's measured
+   height does not change. The hairline is the separation a destructive action
+   needs (DESIGN-LANGUAGE §7.2) - danger colour alone still left it reading as
+   the next item in the same run as Share. */
+.trip-footer-danger {
+  display: flex;
+  align-items: center;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+
+/* Geometry comes from .pill; these variants set fill and label only.
+   `align-self` used to live here and was §6 drift - a fill-only variant
+   carrying layout, which every consumer then had to override. It now sits on
+   `.suggestion-use`, the one call site that actually needs it. */
 .trip-action-primary {
   background: linear-gradient(160deg, var(--color-sun-500), var(--color-sun-600));
   border-color: var(--color-sun-600);
   /* Ink, not white: white on this gradient is 1.86:1 (DESIGN-LANGUAGE §13.1). */
   color: var(--color-ink);
-  align-self: flex-start;
   /* Fill and label are fixed here, so this replaces .pill's transition list
      rather than extending it. */
   transition:

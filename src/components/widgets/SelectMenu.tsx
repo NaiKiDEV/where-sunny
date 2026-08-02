@@ -76,7 +76,11 @@ export function SelectMenu<T extends string>({
                   type="button"
                   role="menuitemradio"
                   aria-checked={isActive}
-                  className={`menu-item${isActive ? ' is-active' : ''}`}
+                  // `touch-target` was missing here, so any option without a
+                  // hint rendered a ~35px row against the 44px floor (§1). The
+                  // existing menus all happened to carry hints and cleared it by
+                  // accident; a hintless option set did not.
+                  className={`menu-item touch-target${isActive ? ' is-active' : ''}`}
                   onClick={() => {
                     onChange(option.id);
                     setOpen(false);

@@ -17,6 +17,7 @@ import {
   sanitizeWatchlist,
 } from '../core/watchlist/watchlist';
 import type { TempUnit, UnitSystem } from '../lib/format';
+import type { Suggestion, SolverParams } from '../core/trip/solver';
 import type { Trip, TripStop } from '../core/trip/trip';
 import {
   addStop,
@@ -32,6 +33,21 @@ export const MAX_PINS = 12;
 
 /** Recent searches ring: newest first, deduped by key, capped at this many. */
 export const MAX_RECENT_PLACES = 8;
+
+/**
+ * Opening state for the trip solver.
+ *
+ * `minNights: 2` is a gate finding, not a guess: at 1 the solver reliably buys a
+ * few points with a whole extra relocation - a 74-minute drive for a single night
+ * to gain 4, and a 16-day Alpine itinerary with six stops and 19.3 hours of
+ * driving. 3 h/day is the setting where the sample scenarios produce useful
+ * answers; 2 h mostly declines, which is correct but a poor first impression.
+ */
+export const DEFAULT_SUGGEST_PARAMS: SolverParams = {
+  maxDriveMinutesPerDay: 180,
+  shape: 'one-way',
+  minNights: 2,
+};
 
 function generateId(): string {
   try {
@@ -128,6 +144,15 @@ interface AppState {
   trips: Trip[];
   activeTripId: string | null;
   tripsOpen: boolean; // UI: trips surface is showing (not persisted)
+  /**
+   * Trip suggestions - the solver that sits beside the cart, never replacing it
+   * (docs/plans/trip-solver.md). The surface flag and the seed are session-only;
+   * only the parameters are worth remembering between visits.
+   */
+  suggestOpen: boolean; // UI: the suggestions surface is showing (not persisted)
+  /** Trip whose existing stops the solver must plan around; null = suggest from scratch. */
+  suggestSeedTripId: string | null;
+  suggestParams: SolverParams;
   settingsOpen: boolean; // UI: settings menu popover is showing (not persisted)
   scoreInfoOpen: boolean; // UI: "how the Sunny Score works" sheet is showing (not persisted)
   /** ISO alpha-2 codes the user chose to ban, layered on top of the built-in list. */
@@ -201,6 +226,16 @@ interface AppState {
   optimizeTripOrder: () => void;
   openTrips: () => void;
   closeTrips: () => void;
+  /** Open the suggestions surface. Pass a trip id to plan around its existing stops. */
+  openSuggest: (seedTripId?: string | null) => void;
+  closeSuggest: () => void;
+  setSuggestParams: (next: Partial<SolverParams>) => void;
+  /**
+   * Turn a suggestion into a saved trip. ALWAYS a new trip, never an overwrite
+   * (docs/plans/trip-solver.md, locked decision 4) - it is the only action in the
+   * feature capable of destroying hand-built work.
+   */
+  acceptSuggestion: (suggestion: Suggestion, name?: string) => void;
   openSettings: () => void;
   closeSettings: () => void;
   openScoreInfo: () => void;
@@ -223,7 +258,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       origin: null,
       flightOriginAirport: null,
       tier: 'day',
@@ -249,6 +284,9 @@ export const useAppStore = create<AppState>()(
       trips: [],
       activeTripId: null,
       tripsOpen: false,
+      suggestOpen: false,
+      suggestSeedTripId: null,
+      suggestParams: DEFAULT_SUGGEST_PARAMS,
       settingsOpen: false,
       scoreInfoOpen: false,
       userBannedCountries: [],
@@ -457,7 +495,61 @@ export const useAppStore = create<AppState>()(
           };
         }),
       openTrips: () => set({ tripsOpen: true, selectedPlaceKey: null, previewPlace: null }),
-      closeTrips: () => set({ tripsOpen: false }),
+      closeTrips: () => set({ tripsOpen: false, suggestOpen: false, suggestSeedTripId: null }),
+      openSuggest: (seedTripId = null) =>
+        set({
+          suggestOpen: true,
+          suggestSeedTripId: seedTripId,
+          tripsOpen: true,
+          selectedPlaceKey: null,
+          previewPlace: null,
+        }),
+      closeSuggest: () => set({ suggestOpen: false, suggestSeedTripId: null }),
+      setSuggestParams: (next) =>
+        set((state) => ({ suggestParams: { ...state.suggestParams, ...next } })),
+      acceptSuggestion: (suggestion, name) => {
+        // One stop per day-block, so seq is always 0 - the cart re-stamps both on
+        // its first edit anyway (see stampSequence in core/trip/trip.ts).
+        const stops: TripStop[] = suggestion.stops.map((stop) => ({
+          placeKey: stop.placeKey,
+          place: stop.place,
+          day: stop.day,
+          seq: 0,
+        }));
+
+        const state = get();
+        const target = state.trips.find((t) => t.id === state.suggestSeedTripId) ?? null;
+        // Filling a trip in place is what the user expects - opening the solver
+        // from a trip and getting a second one leaves them holding an empty
+        // original. But writing back must never lose a stop they placed by hand,
+        // so it only happens when the suggestion already contains all of them.
+        // A seeded solve satisfies that by construction (mustIncludeKeys pins
+        // every stop), so the ordinary path always writes back; the exception is
+        // the over-the-cap case, where nothing could be pinned and replacing the
+        // stops would silently discard them.
+        const suggested = new Set(stops.map((stop) => stop.placeKey));
+        const keepsEverything =
+          target !== null && target.stops.every((stop) => suggested.has(stop.placeKey));
+
+        if (target !== null && keepsEverything) {
+          set({
+            trips: state.trips.map((t) => (t.id === target.id ? { ...t, stops } : t)),
+            activeTripId: target.id,
+            suggestOpen: false,
+            suggestSeedTripId: null,
+          });
+          return;
+        }
+
+        // Routed through importTrip so a suggestion gets the same scrubbing a
+        // shared trip does - banned places stripped, duplicate keys dropped.
+        get().importTrip({
+          name: name?.trim() || 'Suggested trip',
+          origin: state.origin ?? undefined,
+          stops,
+        });
+        set({ suggestOpen: false, suggestSeedTripId: null });
+      },
       openSettings: () => set({ settingsOpen: true }),
       closeSettings: () => set({ settingsOpen: false }),
       openScoreInfo: () => set({ scoreInfoOpen: true }),
@@ -521,6 +613,10 @@ export const useAppStore = create<AppState>()(
         recentPlaces: state.recentPlaces,
         trips: state.trips,
         activeTripId: state.activeTripId,
+        // Safe to add: a rehydrated object missing this key keeps the default
+        // under the shallow merge. Adding keys is fine; bumping `version` is the
+        // thing that silently wipes saved trips (see the note above).
+        suggestParams: state.suggestParams,
         userBannedCountries: state.userBannedCountries,
       }),
       // Runs on every rehydration (not gated on version), so previously-saved

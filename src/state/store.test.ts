@@ -27,6 +27,8 @@ import { horizonStatus } from '../core/dates/horizon';
 import { resolveTravelRange } from '../core/dates/presets';
 import type { DateRange } from '../core/dates/range';
 import { windowRange } from '../core/scoring/window';
+import type { Suggestion } from '../core/trip/solver';
+import type { Trip } from '../core/trip/trip';
 import type { Place } from '../core/types';
 import { useAppStore } from './store';
 
@@ -49,6 +51,36 @@ const LISBON: Place = {
   lon: -9.13,
   population: 545_000,
 };
+
+const PORTO: Place = {
+  key: 'c2',
+  kind: 'city',
+  name: 'Porto',
+  country: 'PT',
+  lat: 41.15,
+  lon: -8.61,
+  population: 231_000,
+};
+
+/** A solver suggestion carrying just the fields acceptSuggestion reads. */
+function suggestionOf(places: Place[]): Suggestion {
+  return {
+    kind: 'best-sun',
+    stops: places.map((place, i) => ({
+      placeKey: place.key,
+      place,
+      day: i + 1,
+      nights: 1,
+      avgScore: 80,
+      estimatedMinutes: 60,
+      estimatedKm: 80,
+    })),
+    avgScore: 80,
+    totalEstimatedMinutes: 60,
+    totalEstimatedKm: 80,
+    vsStayingHome: 10,
+  };
+}
 
 const INITIAL = useAppStore.getInitialState();
 
@@ -202,6 +234,58 @@ describe('rehydration', () => {
 
     expect(useAppStore.getState().trips).toEqual([trip]);
     expect(useAppStore.getState().pinned).toEqual([LISBON]);
+  });
+
+  it('fills the seed trip in place instead of leaving the user an empty original', () => {
+    const trip: Trip = {
+      id: 't1',
+      name: 'Coast run',
+      stops: [{ placeKey: LISBON.key, place: LISBON, day: 1 }],
+      createdAt: '2026-07-01T00:00:00.000Z',
+    };
+    useAppStore.setState({ trips: [trip], activeTripId: 't1', suggestSeedTripId: 't1' });
+
+    useAppStore.getState().acceptSuggestion(suggestionOf([LISBON, PORTO]), 'Suggested');
+
+    const { trips, activeTripId, suggestOpen } = useAppStore.getState();
+    expect(trips).toHaveLength(1);
+    expect(trips[0].id).toBe('t1');
+    // The trip keeps its own name - filling it out is not renaming it.
+    expect(trips[0].name).toBe('Coast run');
+    expect(trips[0].stops.map((s) => s.placeKey)).toEqual([LISBON.key, PORTO.key]);
+    expect(activeTripId).toBe('t1');
+    expect(suggestOpen).toBe(false);
+  });
+
+  it('creates a new trip when there is no seed to fill', () => {
+    useAppStore.setState({ trips: [], activeTripId: null, suggestSeedTripId: null });
+
+    useAppStore.getState().acceptSuggestion(suggestionOf([PORTO]), 'Suggested - 1-7 Aug');
+
+    const { trips } = useAppStore.getState();
+    expect(trips).toHaveLength(1);
+    expect(trips[0].name).toBe('Suggested - 1-7 Aug');
+    expect(trips[0].stops.map((s) => s.placeKey)).toEqual([PORTO.key]);
+  });
+
+  it('never writes back over a hand-built stop the suggestion dropped', () => {
+    // Reachable when the trip holds more stops than the solver will pin, so the
+    // solve is unconstrained and need not include them. Overwriting there would
+    // silently discard places the user chose.
+    const trip: Trip = {
+      id: 't1',
+      name: 'Coast run',
+      stops: [{ placeKey: LISBON.key, place: LISBON, day: 1 }],
+      createdAt: '2026-07-01T00:00:00.000Z',
+    };
+    useAppStore.setState({ trips: [trip], activeTripId: 't1', suggestSeedTripId: 't1' });
+
+    useAppStore.getState().acceptSuggestion(suggestionOf([PORTO]), 'Suggested');
+
+    const { trips } = useAppStore.getState();
+    expect(trips).toHaveLength(2);
+    expect(trips[0].stops.map((s) => s.placeKey)).toEqual([LISBON.key]);
+    expect(trips[1].stops.map((s) => s.placeKey)).toEqual([PORTO.key]);
   });
 
   it('stays on persist version 1 with no migrate - a bump would wipe saved state', () => {

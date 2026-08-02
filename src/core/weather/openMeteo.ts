@@ -123,10 +123,72 @@ function optionalNum(value: number | null | undefined): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
+/**
+ * The variables that tell us a forecast day is genuinely published: exactly the
+ * ones `mapDaily` would otherwise have to invent a value for.
+ *
+ * Pointedly excludes `daylight_duration`, `uv_index_max` and
+ * `precipitation_hours`. Those are astronomical or climatological, so the API
+ * fills them in for the unpublished tail day as well - keying the check on them
+ * would mean never detecting one.
+ */
+const PUBLISHED_MARKERS = [
+  'sunshine_duration',
+  'cloud_cover_mean',
+  'precipitation_probability_max',
+  'temperature_2m_max',
+  'temperature_2m_min',
+  'weather_code',
+] as const;
+
+/**
+ * Has the API published anything for day `i`, or only reserved its slot?
+ *
+ * One real reading is enough. A day with cloud cover but no sunshine is a real
+ * day, and the cloud-derived sunshine estimate below exists precisely to keep
+ * such days rankable - only a day with nothing scoreable at all is unpublished.
+ */
+function isPublished(daily: OpenMeteoDaily, i: number): boolean {
+  return PUBLISHED_MARKERS.some((key) => typeof daily[key]?.[i] === 'number');
+}
+
+/**
+ * How many leading days to keep: the length with the unpublished tail removed.
+ *
+ * Trailing only, by design. Open-Meteo reserves the final day's `time` entry
+ * before publishing its values, so the unpublished run is always at the end and
+ * always fills in later the same day. A null day in the *middle* is a different
+ * animal - a genuinely malformed response - and is kept, hard defaults and all:
+ * deleting it would hide the anomaly and shift every later day's position, for
+ * a case that has never been observed.
+ */
+function publishedLength(daily: OpenMeteoDaily, total: number): number {
+  let end = total;
+  while (end > 0 && !isPublished(daily, end - 1)) end--;
+  return end;
+}
+
+/**
+ * Map one location's daily block to `DayForecast[]`, dropping trailing days the
+ * API has reserved a date for but not yet filled in.
+ *
+ * The trap: Open-Meteo publishes the final forecast day's `time` entry hours
+ * before that day's values, so a 16-day request routinely returns 16 dates and
+ * 15 days of data. Letting the defaults below cover the gap manufactures a
+ * plausible-looking day - daylight 0, half cloud, no rain, 15 C - that scores,
+ * renders as a real chip in the outlook, and skews the 16-day averages. A day
+ * with no data must read as "no data", the same way AirQualityNote refuses to
+ * report a null series as clean air.
+ *
+ * So the result may be shorter than `daily.time`, and it varies per location:
+ * within one multi-location response some places publish all 16 days while
+ * others publish 15. Consumers must look days up by date, never by index.
+ */
 export function mapDaily(daily: OpenMeteoDaily): DayForecast[] {
   const time = daily.time ?? [];
+  const published = publishedLength(daily, time.length);
   const days: DayForecast[] = [];
-  for (let i = 0; i < time.length; i++) {
+  for (let i = 0; i < published; i++) {
     const daylight = daily.daylight_duration?.[i] ?? 0;
     const cloud = daily.cloud_cover_mean?.[i] ?? 50;
     // Some regions lack sunshine data; estimate it from cloud cover so they

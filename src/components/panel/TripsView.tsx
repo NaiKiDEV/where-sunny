@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -8,30 +8,31 @@ import {
   Plus,
   Route,
   Share2,
+  Sparkles,
   Sunrise,
   Trash2,
   Waves,
   Wand2,
   X,
-} from 'lucide-react';
-import { haversineKm } from '../../core/geo';
-import { buildBookingUrl } from '../../core/lodging/stayLinks';
-import type { DriveLeg } from '../../core/routing/osrm';
-import { addIsoDays } from '../../core/scoring/window';
-import { encodeTrip } from '../../core/trip/share';
+} from "lucide-react";
+import { haversineKm } from "../../core/geo";
+import { buildBookingUrl } from "../../core/lodging/stayLinks";
+import type { DriveLeg } from "../../core/routing/osrm";
+import { addIsoDays } from "../../core/scoring/window";
+import { encodeTrip } from "../../core/trip/share";
 import {
   orderedStops,
   stopDay,
   tripDayCount,
   type Trip,
   type TripStop,
-} from '../../core/trip/trip';
-import type { Place } from '../../core/types';
-import { useBannedFilter } from '../../hooks/useBannedFilter';
-import { useCountryCalendar } from '../../hooks/useCountryCalendar';
-import { useDriveRoute } from '../../hooks/useDriveRoute';
-import { useTravelDates } from '../../hooks/useTravelDates';
-import { useTripPlan, type StopInsight } from '../../hooks/useTripPlan';
+} from "../../core/trip/trip";
+import type { Place } from "../../core/types";
+import { useBannedFilter } from "../../hooks/useBannedFilter";
+import { useCountryCalendar } from "../../hooks/useCountryCalendar";
+import { useDriveRoute } from "../../hooks/useDriveRoute";
+import { useTravelDates } from "../../hooks/useTravelDates";
+import { useTripPlan, type StopInsight } from "../../hooks/useTripPlan";
 import {
   countryDisplayName,
   countryFlag,
@@ -41,11 +42,12 @@ import {
   formatTemp,
   formatWeekendDate,
   tripDirectionsUrl,
-} from '../../lib/format';
-import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
-import { weatherVisual } from '../../lib/weatherIcon';
-import { useAppStore } from '../../state/store';
-import { TerrainTag } from './TerrainTag';
+} from "../../lib/format";
+import { scoreColor, scoreTextColor } from "../../lib/scoreColor";
+import { weatherVisual } from "../../lib/weatherIcon";
+import { useAppStore } from "../../state/store";
+import { TerrainTag } from "./TerrainTag";
+import { TripSuggestionsView } from "./TripSuggestionsView";
 
 // Only nudge "sunnier on X" when the better day is meaningfully better.
 const BETTER_DAY_MARGIN = 12;
@@ -60,13 +62,18 @@ function StopMeta({ insight }: { insight: StopInsight }) {
   if (!forecast || plan.beyondHorizon) return null;
   const { Icon: WeatherGlyph, color } = weatherVisual(forecast.weatherCode);
   const betterElsewhere =
-    best && best.date !== assignedDate && best.score - forecast.score >= BETTER_DAY_MARGIN;
+    best &&
+    best.date !== assignedDate &&
+    best.score - forecast.score >= BETTER_DAY_MARGIN;
 
   return (
     <span className="trip-stop-meta">
       <span
         className="count-badge"
-        style={{ background: scoreColor(forecast.score), color: scoreTextColor(forecast.score) }}
+        style={{
+          background: scoreColor(forecast.score),
+          color: scoreTextColor(forecast.score),
+        }}
       >
         {forecast.score}
       </span>
@@ -78,10 +85,13 @@ function StopMeta({ insight }: { insight: StopInsight }) {
       )}
       {seaTempC !== undefined && (
         <span className="trip-stop-sea">
-          <Waves size={13} strokeWidth={2} aria-hidden /> {formatTemp(seaTempC, unit)}
+          <Waves size={13} strokeWidth={2} aria-hidden />{" "}
+          {formatTemp(seaTempC, unit)}
         </span>
       )}
-      {betterElsewhere && <span className="trip-stop-better">sunnier {dayLabel(best!.date)}</span>}
+      {betterElsewhere && (
+        <span className="trip-stop-better">sunnier {dayLabel(best!.date)}</span>
+      )}
     </span>
   );
 }
@@ -99,7 +109,7 @@ function StopHolidayFlag({ place, date }: { place: Place; date: string }) {
   return (
     <span
       className="trip-stop-holiday"
-      title={holidays.map((h) => h.localName).join(', ')}
+      title={holidays.map((h) => h.localName).join(", ")}
     >
       <CalendarDays size={13} strokeWidth={2} aria-hidden /> Holiday
     </span>
@@ -138,22 +148,28 @@ function DayStepper({
   const aloneOnLastDay = isLastDay && dayStopCount === 1;
 
   const moves: DayMove[] = [
-    { label: 'Earlier day', targetDay: day - 1, disabled: day <= 1 },
+    { label: "Earlier day", targetDay: day - 1, disabled: day <= 1 },
     {
-      label: isLastDay ? 'New day at the end' : 'Later day',
+      label: isLastDay ? "New day at the end" : "Later day",
       targetDay: day + 1,
       disabled: aloneOnLastDay,
     },
     ...(isLastDay
       ? []
-      : [{ label: 'New day at the end', targetDay: dayCount + 1, disabled: false }]),
+      : [
+          {
+            label: "New day at the end",
+            targetDay: dayCount + 1,
+            disabled: false,
+          },
+        ]),
   ];
 
   return (
     <span
       className="trip-day-move"
       onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
-        if (event.key === 'Escape' && open) setOpen(false);
+        if (event.key === "Escape" && open) setOpen(false);
       }}
     >
       <button
@@ -228,25 +244,39 @@ function TripStopRow({
     <li className="trip-stop reveal">
       {legKm !== null && (
         <span className="trip-leg">
-          ↳{' '}
+          ↳{" "}
           {driveLeg
             ? `${formatDriveTime(driveLeg.minutes)} · ${formatDistance(driveLeg.km, system)}`
             : formatDistance(legKm, system)}
         </span>
       )}
       <div className="trip-stop-row">
-        <button type="button" className="trip-stop-main" onClick={() => setPreviewPlace(stop.place)}>
+        <button
+          type="button"
+          className="trip-stop-main"
+          onClick={() => setPreviewPlace(stop.place)}
+        >
           <span className="place-name">
-            {stop.place.name} <span className="place-flag">{countryFlag(stop.place.country)}</span>
+            {stop.place.name}{" "}
+            <span className="place-flag">
+              {countryFlag(stop.place.country)}
+            </span>
             <TerrainTag elevation={stop.place.elevation} />
           </span>
           {insight && <StopMeta insight={insight} />}
           {insight && !insight.plan.beyondHorizon && (
-            <StopHolidayFlag place={stop.place} date={insight.plan.assignedDate} />
+            <StopHolidayFlag
+              place={stop.place}
+              date={insight.plan.assignedDate}
+            />
           )}
         </button>
         <span className="trip-stop-actions">
-          <DayStepper stop={stop} dayCount={dayCount} dayStopCount={dayStopCount} />
+          <DayStepper
+            stop={stop}
+            dayCount={dayCount}
+            dayStopCount={dayStopCount}
+          />
           <button
             type="button"
             className="trip-icon-btn touch-target"
@@ -277,7 +307,7 @@ function TripStopRow({
       </div>
       {stayUrl && (
         <a
-          className="trip-stop-stay touch-target"
+          className="trip-stop-stay"
           href={stayUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -311,7 +341,7 @@ function ShareTripButton({ trip }: { trip: Trip }) {
   };
   return (
     <button type="button" className="pill touch-target" onClick={share}>
-      <Share2 size={15} aria-hidden /> {copied ? 'Link copied' : 'Share'}
+      <Share2 size={15} aria-hidden /> {copied ? "Link copied" : "Share"}
     </button>
   );
 }
@@ -342,7 +372,11 @@ function DeleteTripButton({ trip }: { trip: Trip }) {
   }
 
   return (
-    <span className="trip-confirm" role="group" aria-label={`Delete ${trip.name}`}>
+    <span
+      className="trip-confirm"
+      role="group"
+      aria-label={`Delete ${trip.name}`}
+    >
       <span className="trip-confirm-text">Delete trip?</span>
       <button
         ref={cancelRef}
@@ -367,6 +401,7 @@ function ActiveTrip({ trip }: { trip: Trip }) {
   const renameActiveTrip = useAppStore((s) => s.renameActiveTrip);
   const optimizeTripOrder = useAppStore((s) => s.optimizeTripOrder);
   const enterTripView = useAppStore((s) => s.enterTripView);
+  const openSuggest = useAppStore((s) => s.openSuggest);
   const currency = useAppStore((s) => s.currency);
   const system = useAppStore((s) => s.unitSystem);
   const { byKey, isLoading } = useTripPlan(trip);
@@ -376,16 +411,22 @@ function ActiveTrip({ trip }: { trip: Trip }) {
   // mutating the saved trip - un-banning brings them straight back.
   const ordered = orderedStops(trip).filter((stop) => !isBanned(stop.place));
   const dayCount = tripDayCount(trip);
+
+  const pinnableStopCount = trip.stops.filter(
+    (stop) => stop.place.kind !== "home",
+  ).length;
   // The same dates useTripPlan schedules against. Computing a window here
   // independently made the day heads disagree with the assigned days the moment
   // a user picked a range that does not start today.
-  const { dates } = useTravelDates('week');
+  const { dates } = useTravelDates("week");
 
   // Day N is always the range start plus N-1. planTrip clamps its assignedDate
   // to the last scheduled date, so reading a date off the plan repeats that day
   // for every stop past the end instead of naming the real one.
-  const dayDate = (day: number) => (dates.length > 0 ? addIsoDays(dates[0], day - 1) : '');
-  const isBeyondHorizon = (day: number) => dates.length > 0 && day > dates.length;
+  const dayDate = (day: number) =>
+    dates.length > 0 ? addIsoDays(dates[0], day - 1) : "";
+  const isBeyondHorizon = (day: number) =>
+    dates.length > 0 && day > dates.length;
 
   // Leg distance from the previous stop in visiting order (origin for the first).
   const legByKey = new Map<string, number | null>();
@@ -404,7 +445,10 @@ function ActiveTrip({ trip }: { trip: Trip }) {
   // One routed request for the origin (when set) plus the whole stop chain,
   // so the drive-time total measures the same journey as tripTotalKm. Null
   // while loading / skipped / unroutable - legs keep the straight-line km.
-  const stopCoords = ordered.map((s) => ({ lat: s.place.lat, lon: s.place.lon }));
+  const stopCoords = ordered.map((s) => ({
+    lat: s.place.lat,
+    lon: s.place.lon,
+  }));
   const driveChain = trip.origin
     ? [{ lat: trip.origin.lat, lon: trip.origin.lon }, ...stopCoords]
     : stopCoords;
@@ -412,7 +456,9 @@ function ActiveTrip({ trip }: { trip: Trip }) {
   // last retyping step between "trip planned" and "in the car". Null when the
   // chain is too short or a coordinate is unusable.
   const directions = tripDirectionsUrl(driveChain);
-  const { route: driveRoute } = useDriveRoute(driveChain.length >= 2 ? driveChain : null);
+  const { route: driveRoute } = useDriveRoute(
+    driveChain.length >= 2 ? driveChain : null,
+  );
   // With an origin, legs[0] is origin→first stop, so each stop's incoming leg
   // is legs[i]; without one, the first stop has no leg and legs shift by one.
   const driveLegByKey = new Map<string, DriveLeg>();
@@ -454,7 +500,12 @@ function ActiveTrip({ trip }: { trip: Trip }) {
   const canOptimize = trip.origin !== undefined && trip.stops.length >= 3;
 
   return (
-    <section className="active-trip" id="trip-panel" role="tabpanel" aria-label={trip.name}>
+    <section
+      className="active-trip"
+      id="trip-panel"
+      role="tabpanel"
+      aria-label={trip.name}
+    >
       <div className="trip-heading">
         <input
           key={trip.id}
@@ -464,7 +515,7 @@ function ActiveTrip({ trip }: { trip: Trip }) {
           placeholder="Name this trip"
           onBlur={(e) => renameActiveTrip(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
         />
         <p className="trip-meta">
@@ -472,15 +523,19 @@ function ActiveTrip({ trip }: { trip: Trip }) {
           {trip.stops.length > 0 && (
             <>
               <span>
-                {dayCount} {dayCount === 1 ? 'day' : 'days'}
+                {dayCount} {dayCount === 1 ? "day" : "days"}
               </span>
               <span>
-                {trip.stops.length} {trip.stops.length === 1 ? 'stop' : 'stops'}
+                {trip.stops.length} {trip.stops.length === 1 ? "stop" : "stops"}
               </span>
               <span>
                 {formatDistance(visibleTotalKm, system)}
-                {driveRoute ? ` · ${formatDriveTime(driveRoute.totalMinutes)} by car` : ''}
-                {isLoading ? ' · planning…' : ''}
+                {isLoading ? " · planning…" : ""}
+              </span>
+              <span>
+                {driveRoute
+                  ? `${formatDriveTime(driveRoute.totalMinutes)} by car`
+                  : ""}
               </span>
             </>
           )}
@@ -489,8 +544,9 @@ function ActiveTrip({ trip }: { trip: Trip }) {
 
       {trip.stops.length === 0 ? (
         <p className="trip-empty">
-          No stops yet. Add places from the map, a search, or any place's detail - they land here.
-          The arrows reorder a stop inside its day; the Day pill moves it to another one.
+          No stops yet. Add places from the map, a search, or any place's detail
+          - they land here. The arrows reorder a stop inside its day; the Day
+          pill moves it to another one.
         </p>
       ) : (
         Array.from({ length: dayCount }, (_, i) => i + 1).map((day) => {
@@ -505,11 +561,15 @@ function ActiveTrip({ trip }: { trip: Trip }) {
               <div className="trip-day-head">
                 <span className="trip-day-badge">Day {day}</span>
                 <span className="trip-day-date">
-                  {beyond ? formatWeekendDate(headerDate) : dayLabel(headerDate)}
+                  {beyond
+                    ? formatWeekendDate(headerDate)
+                    : dayLabel(headerDate)}
                 </span>
-                {beyond && <span className="trip-day-note">no forecast yet</span>}
+                {beyond && (
+                  <span className="trip-day-note">no forecast yet</span>
+                )}
                 <span className="trip-day-count">
-                  {dayStops.length} {dayStops.length === 1 ? 'stop' : 'stops'}
+                  {dayStops.length} {dayStops.length === 1 ? "stop" : "stops"}
                 </span>
               </div>
               <ol className="trip-stops">
@@ -533,6 +593,8 @@ function ActiveTrip({ trip }: { trip: Trip }) {
         })
       )}
 
+      {/* Three bands, not one run of six pills: what you do with a finished trip,
+          the tools that change it, and the one action that destroys it. */}
       <div className="trip-footer">
         {trip.stops.length > 0 && (
           <button
@@ -543,35 +605,52 @@ function ActiveTrip({ trip }: { trip: Trip }) {
             <Navigation size={15} aria-hidden /> Start trip view
           </button>
         )}
-        {directions && (
-          <a
-            className="pill trip-directions touch-target"
-            href={directions.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Navigation size={15} aria-hidden /> Open in Maps ↗
-          </a>
-        )}
-        {canOptimize && (
+        <div className="trip-footer-tools">
+          {directions && (
+            <a
+              className="pill trip-directions touch-target"
+              href={directions.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Navigation size={15} aria-hidden /> Open in Maps ↗
+            </a>
+          )}
+          {canOptimize && (
+            <button
+              type="button"
+              className="pill touch-target"
+              onClick={optimizeTripOrder}
+            >
+              <Wand2 size={15} aria-hidden /> Optimize order
+            </button>
+          )}
+          {/* The cart-to-solver direction. The trip id is both the seed and the
+              write-back target; whether its stops can actually be pinned is the
+              hook's call, since MUST_INCLUDE_MAX_KEYS is a solver limit. */}
           <button
             type="button"
             className="pill touch-target"
-            onClick={optimizeTripOrder}
+            onClick={() => openSuggest(trip.id)}
           >
-            <Wand2 size={15} aria-hidden /> Optimize order
+            <Sparkles size={15} aria-hidden />{" "}
+            {pinnableStopCount > 0 ? "Fill out this trip" : "Suggest stops"}
           </button>
-        )}
-        {trip.stops.length > 0 && <ShareTripButton trip={trip} />}
-        <DeleteTripButton key={trip.id} trip={trip} />
-        {/* Google caps a public Maps URL at 9 waypoints and the builder drops the
-            tail, so losing stops has to be said out loud, not discovered in the car. */}
-        {directions?.truncated && (
-          <p className="trip-directions-note">
-            Maps takes 9 waypoints - the last {directions.droppedPoints}{' '}
-            {directions.droppedPoints === 1 ? 'stop is' : 'stops are'} not in this link.
-          </p>
-        )}
+          {trip.stops.length > 0 && <ShareTripButton trip={trip} />}
+          {/* Google caps a public Maps URL at 9 waypoints and the builder drops the
+              tail, so losing stops has to be said out loud, not discovered in the
+              car. It sits with the link it is about, not at the end of the footer. */}
+          {directions?.truncated && (
+            <p className="trip-directions-note">
+              Maps takes 9 waypoints - the last {directions.droppedPoints}{" "}
+              {directions.droppedPoints === 1 ? "stop is" : "stops are"} not in
+              this link.
+            </p>
+          )}
+        </div>
+        <div className="trip-footer-danger">
+          <DeleteTripButton key={trip.id} trip={trip} />
+        </div>
       </div>
     </section>
   );
@@ -580,16 +659,45 @@ function ActiveTrip({ trip }: { trip: Trip }) {
 /**
  * The trip switcher. `role="tablist"` is a keyboard contract (DESIGN-LANGUAGE
  * §7.1), so it carries roving tabindex and arrow-key navigation; the "new trip"
- * button sits outside it because it is not a tab.
+ * button sits outside it because it is not a tab. The strip scrolls rather than
+ * wraps, so the selected tab is kept in view - see the effect below.
  */
-function TripTabs({ trips, activeTripId }: { trips: Trip[]; activeTripId: string | null }) {
+function TripTabs({
+  trips,
+  activeTripId,
+}: {
+  trips: Trip[];
+  activeTripId: string | null;
+}) {
   const setActiveTrip = useAppStore((s) => s.setActiveTrip);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIndex = trips.findIndex((t) => t.id === activeTripId);
   const rovingIndex = activeIndex >= 0 ? activeIndex : 0;
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  // A tab can become selected while off screen: arrow keys walk past the right
+  // edge, and a newly created trip lands at the far end without the user having
+  // touched the strip. Nudging the strip's own scrollLeft rather than calling
+  // scrollIntoView keeps the panel's vertical scroll exactly where it was.
+  useEffect(() => {
+    const list = listRef.current;
+    const tab = tabRefs.current[rovingIndex];
+    if (!list || !tab) return;
+    const listBox = list.getBoundingClientRect();
+    const tabBox = tab.getBoundingClientRect();
+    if (tabBox.left < listBox.left) {
+      list.scrollBy({ left: tabBox.left - listBox.left });
+    } else if (tabBox.right > listBox.right) {
+      list.scrollBy({ left: tabBox.right - listBox.right });
+    }
+  }, [rovingIndex]);
+
+  const onKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    const step =
+      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (step === 0) return;
     event.preventDefault();
     const next = (index + step + trips.length) % trips.length;
@@ -598,7 +706,12 @@ function TripTabs({ trips, activeTripId }: { trips: Trip[]; activeTripId: string
   };
 
   return (
-    <div className="trip-chip-tabs" role="tablist" aria-label="Your trips">
+    <div
+      className="trip-chip-tabs"
+      role="tablist"
+      aria-label="Your trips"
+      ref={listRef}
+    >
       {trips.map((t, i) => (
         <button
           key={t.id}
@@ -610,11 +723,15 @@ function TripTabs({ trips, activeTripId }: { trips: Trip[]; activeTripId: string
           aria-selected={t.id === activeTripId}
           aria-controls="trip-panel"
           tabIndex={i === rovingIndex ? 0 : -1}
-          className={`pill trip-chip touch-target${t.id === activeTripId ? ' is-active' : ''}`}
+          className={`pill trip-chip touch-target${t.id === activeTripId ? " is-active" : ""}`}
+          // The label is capped at 16ch on screen; the element's text is still
+          // the whole name, so the accessible name is untouched and this only
+          // adds the pointer path to it.
+          title={t.name}
           onClick={() => setActiveTrip(t.id)}
           onKeyDown={(event) => onKeyDown(event, i)}
         >
-          {t.name}
+          <span className="trip-chip-name">{t.name}</span>
           <span className="count-badge trip-chip-count">{t.stops.length}</span>
         </button>
       ))}
@@ -627,14 +744,26 @@ export function TripsView() {
   const activeTripId = useAppStore((s) => s.activeTripId);
   const closeTrips = useAppStore((s) => s.closeTrips);
   const createTrip = useAppStore((s) => s.createTrip);
+  const openSuggest = useAppStore((s) => s.openSuggest);
+  const suggestOpen = useAppStore((s) => s.suggestOpen);
 
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
+
+  // The solver takes over the whole trips surface rather than layering over it:
+  // it owns a back button and its own parameters, and the cart underneath would
+  // only compete for the same scroll.
+  if (suggestOpen) return <TripSuggestionsView />;
 
   return (
     <div className="trips-view">
       <header className="panel-sticky-header">
         <div className="panel-title-row">
-          <button type="button" className="back-button" onClick={closeTrips} aria-label="Back">
+          <button
+            type="button"
+            className="back-button"
+            onClick={closeTrips}
+            aria-label="Back"
+          >
             <ChevronLeft size={18} aria-hidden />
           </button>
           <h2 className="trips-title">
@@ -645,14 +774,28 @@ export function TripsView() {
 
       {trips.length === 0 ? (
         <div className="trips-empty">
-          <p>Plan a sunny route. Collect places into a trip and see the whole itinerary - which day, when the sun's up, how far between stops.</p>
-          <button
-            type="button"
-            className="pill trip-action-primary touch-target"
-            onClick={() => createTrip()}
-          >
-            <Plus size={15} aria-hidden /> New trip
-          </button>
+          <p>
+            Plan a sunny route. Collect places into a trip and see the whole
+            itinerary - which day, when the sun's up, how far between stops.
+          </p>
+          <div className="trips-empty-actions">
+            <button
+              type="button"
+              className="pill trip-action-primary touch-target"
+              onClick={() => createTrip()}
+            >
+              <Plus size={15} aria-hidden /> New trip
+            </button>
+            {/* Two ways in, deliberately equal weight: build it yourself when you
+                know where you are going, or be told when you do not. */}
+            <button
+              type="button"
+              className="pill touch-target"
+              onClick={() => openSuggest(null)}
+            >
+              <Sparkles size={15} aria-hidden /> Suggest a trip
+            </button>
+          </div>
         </div>
       ) : (
         <>
@@ -664,7 +807,7 @@ export function TripsView() {
               aria-label="New trip"
               onClick={() => createTrip()}
             >
-              <Plus size={15} aria-hidden />
+              <Plus size={18} aria-hidden />
             </button>
           </div>
           {activeTrip && <ActiveTrip trip={activeTrip} />}

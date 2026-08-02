@@ -234,7 +234,13 @@ function horizonNote(range: DateRange, todayIso: string, coveredDays: number): s
  * Both states resolve through useTravelDates, so there is still one answer
  * downstream.
  */
-function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
+/**
+ * Exported for the trip-suggestions surface, which needs the same travel-dates
+ * control on a solid panel. It reads and writes the one global `dateRange`
+ * deliberately: the span you are planning for is a single app-wide fact, and a
+ * second private copy inside the solver would let the two disagree.
+ */
+export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
   const timeWindow = useAppStore((s) => s.timeWindow);
   const dateRange = useAppStore((s) => s.dateRange);
   const setDateRange = useAppStore((s) => s.setDateRange);

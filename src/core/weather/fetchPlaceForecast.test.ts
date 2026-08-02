@@ -92,6 +92,30 @@ describe('fetchPlaceForecast', () => {
     expect(result.days[0].snowDepthMax).toBeUndefined();
   });
 
+  it('drops a trailing day the API dated but has not published', async () => {
+    // Same trim as the batch/grid path - both go through mapDaily - and this is
+    // the path that requests the full 16 days, where the gap actually shows up.
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse(
+        apiResponse({
+          time: ['2026-07-15', '2026-07-16', '2026-07-17'],
+          sunshine_duration: [30_000, 10_000, null],
+          cloud_cover_mean: [20, 80, null],
+          precipitation_probability_max: [5, 60, null],
+          temperature_2m_max: [24, 18, null],
+          temperature_2m_min: [14, 11, null],
+          weather_code: [1, 61, null],
+          // Astronomical, so the API supplies it for the unpublished day too.
+          daylight_duration: [60_000, 60_000, 60_000],
+        }),
+      ),
+    );
+    const result = await fetchPlaceForecast(COORD, { fetchImpl, forecastDays: 3 });
+    expect(result.days).toHaveLength(2);
+    expect(result.days.at(-1)?.date).toBe('2026-07-16');
+    expect(result.timezone).toBe('Europe/Zurich');
+  });
+
   it('normalizes an array-wrapped response', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse([apiResponse()]));
     const result = await fetchPlaceForecast(COORD, { fetchImpl });

@@ -31,8 +31,15 @@ export interface WindowSearchResult {
   hasCandidate: boolean;
 }
 
-// Never recommend a bad trip: suppress below this average.
-const MIN_AVG_SCORE = 55;
+/**
+ * Never recommend a bad trip: suppress below this average.
+ *
+ * Exported because the trip solver applies the same floor to a stop's stay
+ * (docs/plans/trip-solver.md). A place the finder refuses to recommend as a
+ * window must not appear as a solver stop on the same days, or the two
+ * surfaces contradict each other on screen.
+ */
+export const MIN_AVG_SCORE = 55;
 
 // Two windows count as "equally sunny" when their average scores sit within
 // this many points. A longer window landing inside this margin of the best

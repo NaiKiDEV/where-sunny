@@ -1,0 +1,452 @@
+/* ============ trip suggestions (the solver's surface) ============ */
+/* Imported by TripSuggestions.tsx and SuggestionCard.tsx - kept out of
+   panel.css deliberately. Three offers, never a ranked list: the first card is
+   the recommendation and carries the warm fill, the larger figure and the only
+   amber action, so the set never reads as a uniform grid of equals. Assembled
+   from primitives wherever one exists - the inset .select-chip for the drive
+   ladder and the inset .segmented for the two binary parameters, the whole
+   .date-range control for the dates, .pill + .trip-action-primary for the
+   accept action, .count-badge
+   for per-stop scores, .place-flag / .section-header / .panel-sticky-header for
+   the surrounding chrome. Only the stop rail, the card frame and the decline
+   block are new here, and everything derives from tokens.css variables.
+   See docs/plans/trip-solver.md. */
+
+.trip-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  /* Matches .trips-view and .results-list: .panel-sticky-header's negative
+     margins are written against exactly this padding pair. */
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+
+.trip-suggest-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 750;
+  line-height: var(--leading-title);
+  color: var(--color-sun-700);
+}
+
+/* The title can carry a user-typed trip name, so it wraps rather than centring
+   on a single assumed line. The glyph then sits on the FIRST line: the same
+   one-heading-line arithmetic .back-button uses, halved around the icon. */
+.trip-suggest-title svg {
+  margin-top: calc((var(--text-xl) * var(--leading-title) - 20px) / 2);
+}
+
+.trip-suggest-title-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trip-suggest-lead {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+/* ---- the parameters ---- */
+/* Grouped in one bordered block (Shape B) rather than floated loose above the
+   answer: they are the question, and the cards below are the reply. */
+.trip-suggest-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* Both popovers in this block (the drive ladder, the date tray) open over the
+   suggestion cards, which are later siblings in the same flex column - so the
+   block lifts while one is open, exactly as .drawer-controls does over the
+   results list. */
+.trip-suggest-controls:has(.menu-popover) {
+  position: relative;
+  z-index: 1;
+}
+
+/* .menu-popover anchors left:0 to its trigger, which is right where the top
+   controls put their chips. Here the row is space-between, so the chip sits at
+   the far right and a 240px popover hung off its left edge runs off the screen
+   (101px past it at 320px). Hang it off the right edge instead. Scoped to the
+   select menu on purpose: the date tray anchors to the whole row, not to a
+   right-aligned chip, and flipping it would push it off the other side. */
+.trip-suggest-row .select-menu .menu-popover {
+  left: auto;
+  right: 0;
+}
+
+
+/* Title and control on one line - the .settings-row convention. It is allowed
+   to wrap, and the dates row below always uses that permission. */
+.trip-suggest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.trip-suggest-label {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-ink);
+}
+
+/* ---- the dates row ---- */
+/* The date control arrives whole - a preset track plus a trailing chip - and it
+   is the one row that cannot sit beside its label. The four preset labels
+   measure 194px at --text-sm/600, so the track needs 272px, against 230px of
+   card content at 320px (288 of drawer, less this surface's --space-4 and the
+   card's --space-3 and hairline). So .date-range dissolves and this row's flex
+   owns its boxes directly - the same move .drawer-controls makes for the same
+   reason - and the trailing chip rides up beside the label instead of stranding
+   itself on a third line.
+
+   display:contents drops .date-range from the accessibility tree, which is safe
+   only because it is a bare layout div carrying no role (date-range.css says
+   so, and says not to give it one). The tray it used to anchor re-anchors to
+   this row, which is why the row is positioned; it then drops below the whole
+   row rather than below the chip, which is where there is room for it. */
+.trip-suggest-dates {
+  position: relative;
+}
+
+.trip-suggest-dates .date-range {
+  display: contents;
+}
+
+.trip-suggest-dates .segmented,
+.trip-suggest-dates .date-range-span {
+  order: 1;
+  flex: 1 1 100%;
+}
+
+/* Options grow into whatever the line leaves, so this padding is a floor rather
+   than the resting look - the same 9px .drawer-controls settled on, and the
+   same reason not to go below it. It fits unaided from ~360px up; under that
+   the track scrolls, which keeps every option reachable where clipping one or
+   squeezing the labels past the floor would not. .day-strip, .outlook-strip and
+   .poi-row are the same shape: a control row that outgrows a narrow sheet
+   scrolls with the scrollbar hidden. */
+.trip-suggest-dates .segmented {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.trip-suggest-dates .segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.trip-suggest-dates .segmented-option {
+  flex: 1 0 auto;
+  padding: 7px 9px;
+}
+
+/* The tray's own 86vw floor assumes it hangs off the sheet edge; anchored to
+   this row it starts a card's worth further in and reaches the screen edge
+   exactly at 320px. Bound it to the row instead, which is true at every width. */
+.trip-suggest-dates .date-range-popover {
+  width: min(300px, 100%);
+}
+
+/* Why the two pace options are not equals - see TripSuggestions.tsx. */
+.trip-suggest-hint {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+/* ---- one itinerary ---- */
+.suggestion-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-sun-500) 45%, transparent);
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--color-sun-100) 80%, transparent),
+    var(--color-surface)
+  );
+}
+
+.suggestion-kind {
+  font-size: var(--text-xs);
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-sun-700);
+}
+
+/* The app's spine, and the largest thing on the card: every answer is measured
+   against not going. Hidden entirely when there was no home forecast to compare
+   against - a "+0" would be a claim the solver never made. */
+.suggestion-gain {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.suggestion-gain-value {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 750;
+  line-height: 1;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-gain-label {
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--color-ink-soft);
+}
+
+.suggestion-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-meta span + span::before {
+  content: "·";
+  margin: 0 0.5em;
+  color: var(--color-ink-faint);
+}
+
+/* ---- the stops, as a sequence ---- */
+/* A hairline rail down the gutter with a node at each stay and the estimated
+   leg hanging between them, so the itinerary reads as one journey rather than
+   as a stack of rows. The rail geometry lives in these two custom properties:
+   the node sits --node-top below its stop's top edge, which is what lets each
+   segment be positioned exactly instead of eyeballed. */
+.suggestion-stops {
+  --node-size: 9px;
+  --node-top: 6px;
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-1);
+}
+
+.suggestion-stop {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.suggestion-stop:last-child {
+  padding-bottom: 0;
+}
+
+.suggestion-node {
+  flex: none;
+  width: var(--node-size);
+  height: var(--node-size);
+  margin-top: var(--node-top);
+  border-radius: var(--radius-pill);
+  background: var(--color-sun-500);
+}
+
+/* Home is where the journey starts, not a stop on it: a hollow node. */
+.suggestion-stop--home .suggestion-node {
+  border: 2px solid var(--color-ink-faint);
+  background: var(--color-surface);
+}
+
+/* One rail segment per stop, from this node's bottom edge to the next node's
+   top edge - so it is continuous between the first and last node and stops
+   dead at both, without a container-level line that overshoots either end. */
+.suggestion-stop:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: calc((var(--node-size) - 1px) / 2);
+  top: calc(var(--node-top) + var(--node-size));
+  bottom: calc(-1 * var(--node-top));
+  width: 1px;
+  background: var(--color-line);
+}
+
+.suggestion-stop-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggestion-stop-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.suggestion-stop-day {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-sun-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.suggestion-stop-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: 650;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggestion-stop-nights {
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+
+/* The estimated drive out of the node above it. Hedged in the copy, quiet in
+   the type: it is the least certain number on the card. */
+.suggestion-leg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--color-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The card is a flex column, so the default `stretch` would blow this button
+   out to the full card width. It hugs its label instead. This declaration used
+   to sit on `.trip-action-primary` in panel.css, where it was layout riding on
+   a fill-only variant and every other consumer had to override it. */
+.suggestion-use {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+
+/* ---- the alternatives ---- */
+.trip-suggest-alts {
+  display: flex;
+  flex-direction: column;
+}
+
+/* .section-header carries its own margins for the block-flow results list; in
+   this flex column the gap already does that job. */
+.trip-suggest-alts .section-header {
+  margin: 0 0 var(--space-2);
+}
+
+.trip-suggest-alt-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Same card, deliberately recessed. Scale and fill carry the hierarchy - the
+   alternatives are other answers, not runners-up, so they are quieter without
+   being dimmed. */
+.trip-suggest-alt .suggestion-card {
+  border-color: var(--color-line);
+  background: var(--color-surface);
+}
+
+.trip-suggest-alt .suggestion-kind {
+  color: var(--color-ink-faint);
+}
+
+.trip-suggest-alt .suggestion-gain-value {
+  font-size: var(--text-lg);
+}
+
+.trip-suggest-alt .suggestion-stop-name {
+  font-size: var(--text-sm);
+}
+
+.trip-suggest-alt .suggestion-node {
+  background: var(--color-sun-300);
+}
+
+/* One primary per screen. The action keeps .pill's geometry and .trip-action-
+   primary's shape; only the fill comes off, so three amber buttons in a column
+   never flatten the hierarchy the cards build. The :not(:disabled) is carried
+   here purely for specificity - without it this ties .trip-action-primary:hover
+   and the winner would depend on stylesheet import order. */
+.trip-suggest-alt .suggestion-use {
+  background: none;
+  border-color: var(--color-line);
+  color: var(--color-ink-soft);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.trip-suggest-alt .suggestion-use:hover:not(:disabled) {
+  border-color: var(--color-sun-500);
+  color: var(--color-sun-700);
+  filter: none;
+}
+
+/* ---- when there is nothing to offer ---- */
+/* A decline is the feature working (docs/plans/trip-solver.md §3), never an
+   error and never a consolation itinerary, so it gets a real block with real
+   copy. The dashed hairline is this app's "deliberately nothing here" edge, as
+   on .trip-empty and .dim-hint. */
+.trip-suggest-decline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.trip-suggest-decline-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.trip-suggest-decline-title svg {
+  margin-top: 2px;
+  color: var(--color-sun-600);
+}
+
+.trip-suggest-decline-body {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-ink-soft);
+}
+
+/* One quiet line while the forecast behind the solve is still arriving, or when
+   there is not yet enough input to solve at all. The user navigated here, so it
+   resolves visibly (DESIGN-LANGUAGE §8) - no spinner, no empty shell. */
+.trip-suggest-status {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-ink-soft);
+}
+
+/* Why every drive figure above says "about". */
+.trip-suggest-note {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-ink-faint);
+}

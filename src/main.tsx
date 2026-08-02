@@ -21,6 +21,7 @@ import './styles/sea-conditions.css';
 import './styles/snow-note.css';
 import './styles/stay-links.css';
 import './styles/trip-directions.css';
+import './styles/trip-suggestions.css';
 import './styles/watchlist.css';
 import App from './app/App';
 import { AppProviders } from './app/providers';
