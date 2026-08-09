@@ -1,44 +1,48 @@
 /* ============ practical info (local time & currency) ============ */
 /* Imported by PracticalInfo.tsx - kept out of panel.css deliberately.
-   A quiet list of label-left/value-right rows (v2 detail content map rYUDa,
-   "Logistics Body > Practical Info"); everything derives from tokens.css
-   variables. Card framing matches neighboring lower-section blocks
-   (sea-conditions, air-quality) for visual unity - detail-section.css strips
-   this border/background when nested one level deeper, inside an already-
-   open DetailSection. */
+   A quiet key/value row list (v2 design node kHtqF > P7IBop, "Logistics Body >
+   Practical Info"); everything derives from tokens.css variables. This is a
+   filled $surface-2 tint, not a bordered box - detail-section.css's tray rule
+   knowingly exempts .practical-info so the fill survives nested one level
+   deeper, inside an already-open DetailSection. */
 
 .practical-info {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
   font-size: var(--text-sm);
   color: var(--color-ink);
 }
 
 .practical-item {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
+  padding: 9px 0;
+}
+
+/* Row dividers: a hairline top rule on every row but the first, per the
+   design's [9,0] row padding plus a 1px $line top border on rows 2-6. */
+.practical-item + .practical-item {
+  border-top: 1px solid var(--color-line);
 }
 
 .practical-item > svg {
   align-self: center;
   flex: none;
-  color: var(--color-ink-2);
+  color: var(--color-ink-3);
 }
 
+/* The key takes the row's width so the value hugs the far edge - quiet,
+   normal-weight label; the value carries the emphasis. */
 .practical-label {
-  flex: none;
-  font-weight: 650;
-  color: var(--color-ink);
+  flex: 1 1 auto;
+  font-weight: 400;
+  color: var(--color-ink-3);
 }
 
-/* Pushed to the row's far edge - the row reads as a key on the left, its
-   answer on the right, same shape across every fact regardless of length. */
 .practical-value {
   margin-left: auto;
   display: inline-flex;
@@ -48,13 +52,13 @@
   gap: 0 var(--space-1);
   max-width: 65%;
   text-align: right;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--color-ink);
 }
 
 .practical-hint {
   font-weight: 400;
-  color: var(--color-ink-2);
+  color: var(--color-ink-3);
 }
 
 /* Visa footnote: a muted line under the rows ("Check official sources - data

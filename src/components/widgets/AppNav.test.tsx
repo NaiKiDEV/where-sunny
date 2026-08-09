@@ -38,6 +38,26 @@ describe('AppNav - dock visibility on pushed surfaces', () => {
     expect(container.querySelector('.app-nav')).not.toBeNull();
   });
 
+  // The search screen is the one surface the design draws *with* the dock still
+  // on its perch (nodes tBiTU/a7xUsh/w4cMq, Explore lit) - searching happens
+  // inside Explore, so leaving sideways is legitimate.
+  it.each(['explore', 'airport', 'flights', 'origin'] as const)(
+    'keeps the dock on screen while the %s search screen is open',
+    (mode) => {
+      useAppStore.setState({ searchMode: mode });
+      const { container } = render(<AppNav />);
+      expect(container.querySelector('.app-nav')).not.toBeNull();
+    },
+  );
+
+  // The flip side of leaving the dock up: a tab tap has to dismiss search, or
+  // the screen stays parked over whichever tab the user just switched to.
+  it('leaves no search screen open behind a tab switch', () => {
+    useAppStore.setState({ searchMode: 'explore' });
+    useAppStore.getState().setTab('watching');
+    expect(useAppStore.getState().searchMode).toBeNull();
+  });
+
   // Regression for the class of bug covered in ResultsPanel.test.tsx's
   // "self-healing selectedPlaceKey" suite: a pushed-surface flag with no data
   // to go stale against (unlike selectedPlaceKey, which ResultsPanel resolves)

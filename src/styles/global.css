@@ -216,6 +216,19 @@ a[aria-disabled='true'] {
   }
 }
 
+@keyframes popover-in-up {
+  /* the same entrance for a menu that had to flip above its trigger - it
+     still travels towards the trigger, which is now below it */
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes dialog-in {
   /* centered modal cards */
   from {

@@ -51,19 +51,22 @@
   font-weight: 650;
 }
 
+/* The track itself is the design's $surface-3 fill (kHtqF > Oasoj) - the bar
+   is a fill_container child anchored to the bottom, not a bar floating in
+   empty space. */
 .climate-bar-track {
   display: flex;
   align-items: flex-end;
-  height: 44px;
+  height: 26px;
   width: 100%;
-  justify-content: center;
+  border-radius: 4px;
+  background: var(--color-surface-3);
+  overflow: hidden;
 }
 
 .climate-bar {
-  width: 60%;
-  max-width: 14px;
+  width: 100%;
   min-height: 2px;
-  border-radius: 3px 3px 1px 1px;
 }
 
 /* One dot per ~4 wet days; the row keeps its height even when dry. */
@@ -83,7 +86,7 @@
 
 .climate-month {
   font-size: var(--text-xs);
-  color: var(--color-ink-2);
+  color: var(--color-ink-3);
 }
 
 .climate-col-now .climate-month {
@@ -119,26 +122,7 @@
   }
 }
 
-/* ============ forecast anomaly one-liner ============ */
-/* Non-interactive card, framed like the expandable summaries around it so the
-   note reads as part of the same family (spacing and display stay consistent). */
-.anomaly-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-}
-
-.anomaly-note-warmer svg {
-  color: var(--color-amber-text);
-}
-
-.anomaly-note-cooler svg {
-  color: var(--color-sky);
-}
+/* The forecast anomaly one-liner used to own a bordered card and a directional
+   warmer/cooler icon tint here. It is now a plain ui/DetailFactRow ("Against
+   the average"), which the design draws with one static thermometer glyph in
+   $ink-3 regardless of direction - so those three rules went with it. */

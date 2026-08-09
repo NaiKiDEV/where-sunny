@@ -1,71 +1,7 @@
 /* ============ sea conditions (coastal places only) ============ */
 /* Imported by SeaConditions.tsx - kept out of panel.css deliberately.
-   Everything derives from tokens.css variables. */
-
-.sea-conditions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-/* The whole header row is the expand button - one card, chevron on the right,
-   mirroring .air-note-summary / .climate-toggle so the expandables match. */
-.sea-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.sea-summary:disabled {
-  cursor: default;
-}
-
-.sea-summary:hover:not(:disabled) {
-  border-color: var(--color-ink-2);
-}
-
-.sea-summary > svg {
-  flex: none;
-  color: var(--color-sky);
-}
-
-.sea-row-text {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: var(--text-sm);
-}
-
-.sea-row-loading {
-  color: var(--color-ink-2);
-}
-
-.sea-row-label {
-  font-weight: 650;
-  color: var(--color-ink);
-}
-
-.sea-row-hint {
-  font-weight: 500;
-  color: var(--color-ink-2);
-}
-
-.sea-wave {
-  color: var(--color-ink-2);
-}
+   The summary/toggle row itself is DetailFactRow (src/styles/ui/detail-fact-row.css);
+   this file only styles the detail revealed underneath it when expanded. */
 
 /* Swim band pill: sea-blue for the bracing end, amber for the warm end, built
    with color-mix on tokens so it adapts to the active theme. */
@@ -92,21 +28,10 @@
   background: color-mix(in srgb, var(--color-amber-deep) 30%, transparent);
 }
 
-.sea-chevron {
-  flex: none;
-  margin-left: auto;
-  color: var(--color-ink-2);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.sea-chevron-open {
-  transform: rotate(180deg);
-}
-
-/* Tide times: one quiet footnote row under the summary card; times arrive as
+/* Tide times: one quiet footnote row under the summary row; times arrive as
    destination-local strings straight from the marine API. */
 .sea-tides {
-  margin: 0;
+  margin: var(--space-1) 0 0 0;
   padding: 2px var(--space-3);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
@@ -117,13 +42,13 @@
   color: var(--color-ink-2);
 }
 
-/* The revealed forecast window rises in when the card expands; collapse is an
+/* The revealed forecast window rises in when the row expands; collapse is an
    instant React unmount, so there is no exit animation to build. */
 .sea-days {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0;
+  margin: var(--space-1) 0 0 0;
   padding: 0 var(--space-2);
   list-style: none;
   animation: reveal-rise var(--dur-base) var(--ease-out);
@@ -167,9 +92,5 @@
 @media (prefers-reduced-motion: reduce) {
   .sea-days {
     animation: none;
-  }
-
-  .sea-chevron {
-    transition: none;
   }
 }

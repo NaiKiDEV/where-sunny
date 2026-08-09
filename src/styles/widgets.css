@@ -520,69 +520,45 @@
   z-index: 1;
 }
 
-/* ============ search dialog ============ */
-.search-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  /* v1 literal, no v2 token match - --color-scrim is a much lighter tint and
-     --color-shadow a different hue; either would visibly thin this backdrop. */
-  background: rgba(43, 33, 21, 0.35);
-  backdrop-filter: blur(3px);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: max(10vh, var(--space-5)) var(--space-4) var(--space-4);
-  animation: fade-in var(--dur-base) var(--ease-out);
-}
+/* ============ search screen ============ */
+/* The v2 search screens (design nodes tBiTU / a7xUsh / w4cMq) are FullscreenView
+   surfaces - the shell, its scroll region and the wrapper rhythm all live in
+   ui/fullscreen-view.css. What is left here is the screen's own content: the
+   query row, the sections it stacks, and the flight planner's boxes. */
 
-.search-dialog {
-  width: min(480px, 100%);
-  /* dvh tracks the *visible* viewport: iOS resolves vh against the large
-     (URL-bar-hidden) viewport, which parks the sheet's bottom under the browser
-     chrome where it can't be reached. vh stays as a fallback for old engines. */
-  max-height: 70vh;
-  max-height: 70dvh;
-  overflow-y: auto;
-  /* Keep the drag inside the sheet. Without this, WebKit chains an
-     inner-scroll gesture to the fixed (non-scrolling) page and eats it as
-     rubber-banding, so the modal feels frozen on iOS. */
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  animation: dialog-in var(--dur-slow) var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-backdrop,
-  .search-dialog {
-    animation: none;
-  }
-}
-
-/* The dialog's mode tabs span the full width so three options read as one
-   evenly-divided switcher rather than a floating chip parked to the left. */
-.search-dialog .segmented {
+/* The mode tabs span the full width so three options read as one evenly-divided
+   switcher rather than a floating chip parked to the left. */
+.search-screen .segmented {
   display: flex;
 }
 
-.search-dialog .segmented-option {
+.search-screen .segmented-option {
   flex: 1;
   text-align: center;
 }
 
-/* Search Row: v2 SearchField (ui/search-field.css) + a plain-text Cancel,
-   replacing the raw <input class="search-input"> this dialog used to own. */
+/* Search Row (design node G0tpKI): the SearchField (or, on the flights tab, the
+   screen title in its place) and a plain-text Cancel. gap is the design's $s-3. */
 .search-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  /* The flights tab swaps the field for a title, which is shorter - without the
+     field's height held here, changing tabs slid the tabs, the hint and every
+     section below them up by the difference. The design's own rows do shift
+     (45 -> 27); a switcher that moves what sits under it is worse than an 18px
+     deviation. */
+  min-height: var(--search-field-height);
+}
+
+/* A section is a Section Label plus the list under it. Both are direct children
+   of the design's Wrapper, one 16 apart like every other pair of blocks, so the
+   section that groups them for AT has to reproduce that rhythm rather than
+   collapsing the two into one item. */
+.search-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .search-row .search-field {
@@ -590,11 +566,16 @@
   min-width: 0;
 }
 
+/* margin-left:auto so Cancel still parks at the right edge on the flights tab,
+   where the title beside it is fit-content rather than a stretched field. */
 .search-cancel {
   flex-shrink: 0;
+  margin-left: auto;
   font-family: var(--font-ui);
   font-weight: 600;
-  font-size: var(--text-sm);
+  /* 15px literal from design node jPBdN - between --text-sm (~13.5) and
+     --text-base (~15.2), and this label has to hold its own beside a 22px title. */
+  font-size: 15px;
   color: var(--color-amber-text);
   padding: var(--space-2) var(--space-1);
   transition: color var(--dur-fast) var(--ease-standard);
@@ -612,10 +593,12 @@
 
 /* ButtonGhost (ui/button-ghost.css) defaults to a stretched flex item inside
    this column layout - opt back out, same as the row it replaces used to. */
-.search-dialog .button-ghost {
+.search-screen .button-ghost {
   align-self: flex-start;
 }
 
+/* Still the query field in BannedCountriesSheet; the search screen itself moved
+   to the v2 SearchField (ui/search-field.css). */
 .search-input {
   font: inherit;
   padding: 12px 16px;
@@ -635,12 +618,67 @@
   border-color: var(--color-amber-deep);
 }
 
-/* Flight search tab: route pickers reuse the .flight-* styles from panel.css;
-   only the date row is specific to the dialog. */
+/* ---- flights tab (design node w4cMq, "05c Search · flights") ---- */
+/* The tab's own blocks sit in the wrapper's 16 rhythm like every other section,
+   so this column matches it rather than the tighter 12 the dialog used. */
 .flight-search {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The two route ends here are separate filled boxes 8 apart (design node QNqsf),
+   not the flush bordered card the place detail's Route Ends draws - scoped to the
+   search screen so FlightLinks keeps its own card. Same reason every rule below
+   is scoped: RouteEnd and .flight-provider-links are shared components. */
+.search-screen .flight-route {
+  gap: var(--space-2);
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.search-screen .flight-route-end {
+  /* Design node yMhQ2: filled box, [12,14] padding, centre-aligned so the side
+     label, badge and Change control line up with the name rather than its
+     baseline (the detail card's variant aligns to baseline). */
+  align-items: center;
   gap: var(--space-3);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-base);
+}
+
+/* Each end is its own box now, so the rule that divided them inside the shared
+   card would draw a line across the gap between them. */
+.search-screen .flight-route-end + .flight-route-end {
+  border-top: none;
+}
+
+/* The accent-blue IATA badge, unlike the neutral chip the detail card's ends use
+   - node HLKJa paints $sky-text with a white code, same as the airport rows on
+   the tab next door. Restores panel.css's base .airport-code fill. */
+.search-screen .flight-route-end .airport-code {
+  color: var(--color-on-sky);
+  background: var(--color-sky-text);
+}
+
+.search-screen .flight-route-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.search-screen .flight-route-note {
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+
+/* Amber, like every other doorway control on this screen (Cancel, the ground
+   link) - the detail card's sky-blue reads as a second accent here. */
+.search-screen .flight-route-change {
+  font-size: 13px;
+  color: var(--color-amber-text);
 }
 
 .flight-search-dates {
@@ -648,37 +686,119 @@
   gap: var(--space-3);
 }
 
+/* Label above a filled date box (design nodes aOHVg / Ein6m). The label is the
+   same 11/600 caps as a Section Label, so the two read as one family down the
+   screen; `gap: 5` is the design's own. */
 .flight-search-date {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-2);
+  color: var(--color-ink-3);
 }
 
+/* "(optional)" is a qualifier, not part of the shouted label - the design writes
+   it inside the caps run, but at 11px the parenthetical needs the case break to
+   stay readable. */
 .flight-search-optional {
   font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
 }
 
-.flight-search-date input {
-  font: inherit;
-  font-size: var(--text-sm);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  color: var(--color-ink);
+/* Wraps the icon and the native date input as one surface, so the field can have
+   the design's calendar glyph without giving up the platform date picker. */
+.flight-date-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  /* 2px in both states so focus only changes the colour, never the layout -
+     same discipline as .search-field. */
+  border: 2px solid transparent;
+  transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
-.flight-search-date input:focus {
-  border-color: var(--color-sky);
+.flight-date-box:focus-within {
+  border-color: var(--color-amber);
+}
+
+.flight-date-box-icon {
+  flex-shrink: 0;
+  color: var(--color-ink-3);
+}
+
+.flight-date-box input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-ui);
+  /* 14px is the design's value and, unlike a text input, a date field cannot be
+     typed into freely on iOS - the 16px no-zoom floor does not apply. */
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--color-ink);
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+/* The wrapper's :focus-within border is already the full indicator; the input's
+   own ring would sit inside the box and fight it (same call as .search-field). */
+.flight-date-box input:focus-visible {
+  outline: none;
+}
+
+/* Provider deep-links as pill chips (design nodes CgxIP / r9d1u / oPQul), not the
+   bare amber text links the detail tray uses - they are the point of this screen,
+   so they get a hit area. */
+.search-screen .flight-provider-links {
+  gap: var(--space-2);
+}
+
+.search-screen .flight-provider-links .airport-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    filter var(--dur-fast) var(--ease-standard);
+}
+
+.search-screen .flight-provider-links .airport-link:hover {
+  border-color: var(--color-ink-2);
+  filter: brightness(1.06);
+  text-decoration: none;
+}
+
+/* The ground option stays a quiet amber text link on its own line below the
+   chips (design node k26tS) - it is the alternative to flying, not a fourth
+   provider, so it must not read as one of the pills. */
+.search-screen .flight-ground-link .airport-link--ground {
+  font-size: 13px;
+  color: var(--color-amber-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flight-date-box,
+  .search-screen .flight-provider-links .airport-link {
+    transition: none;
+  }
 }
 
 .search-error {
@@ -686,9 +806,13 @@
   font-size: var(--text-sm);
 }
 
+/* 12px / 1.4 from design node i2j49U - a step below body text, because it
+   explains the screen rather than being its content. */
 .search-hint {
   color: var(--color-ink-2);
-  font-size: var(--text-sm);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 /* The answer when a search returns nothing, so it reads a step stronger than a
@@ -701,9 +825,13 @@
   line-height: 1.45;
 }
 
+/* gap:2 is the design's own list gap (nodes xfZP0 / oM5rg) - the rows already
+   carry 8 of vertical padding each, so 2 is all that is needed to keep two
+   adjacent rows from reading as one block. */
 .search-results {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 /* Row shell for the remaining v1 callers - BannedCountriesSheet and
@@ -889,17 +1017,23 @@
   text-align: center;
 }
 
-/* ============ search dialog additions ============ */
+/* ============ search screen additions ============ */
+/* Design node wEXLl ("Find flights"): 22/600 display. The place and airport tabs
+   carry no title at all - their tabs and hint say what the screen is - so this
+   only ever labels the flights tab and the origin picker. */
 .search-title {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 750;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-ink);
 }
 
+/* gap $s-3, matching the design row's own spacing between its body and the
+   trailing control (score pill on place rows, watch star on airport rows). */
 .search-result-row {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-3);
 }
 
 .search-result-row .search-result {
@@ -1180,22 +1314,11 @@
   align-items: center;
 }
 
-/* ============ explore empty state (recents + suggestions) ============ */
-/* One coherent surface used in the explore search dialog: recent places first
-   (when any), then curated sunny suggestions. SuggestedDestinations is also
-   reused standalone on the welcome overlay. */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.recent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
+/* ============ curated suggestions ============ */
+/* SuggestedDestinations: the welcome overlay's "start somewhere sunny" block, and
+   the search screen's stand-in for its ranked shortlist while there is no origin
+   to rank against (SearchBrightest). Recents moved to their own section on the
+   search screen - see .search-section and ui/recent-place-chip.css. */
 .suggest-head {
   display: flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   CarFront,
@@ -55,6 +55,7 @@ import { SectionLabel } from "../ui/SectionLabel";
 import { StatPair } from "../ui/StatPair";
 import { StopCard } from "../ui/StopCard";
 import { TripCard } from "../ui/TripCard";
+import { useEscapeKey } from "../widgets/overlayHooks";
 import { TerrainTag } from "./TerrainTag";
 import { TripSuggestionsView } from "./TripSuggestionsView";
 
@@ -143,6 +144,10 @@ function DayStepper({
 }) {
   const moveTripStopToDay = useAppStore((s) => s.moveTripStopToDay);
   const [open, setOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  useEscapeKey(open, () => setOpen(false));
 
   const day = stopDay(stop);
   const isLastDay = day === dayCount;
@@ -168,27 +173,47 @@ function DayStepper({
         ]),
   ];
 
+  // Measured rather than estimated (the menu carries two or three items
+  // depending on the stop): a stop near the end of a long itinerary sits close
+  // enough to the bottom of the viewport that the default downward menu opens
+  // off-screen. Layout effect, so the flip is decided before the first paint.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = menuRef.current;
+    const trigger = triggerRef.current;
+    if (!menu || !trigger) return;
+    const { top, bottom } = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - bottom;
+    setDropUp(spaceBelow < menu.offsetHeight && top > spaceBelow);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    setDropUp(false);
+  };
+
   return (
-    <span
-      className="trip-day-move"
-      onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
-        if (event.key === "Escape" && open) setOpen(false);
-      }}
-    >
+    <span className="trip-day-move">
       <button
+        ref={triggerRef}
         type="button"
-        className="pill touch-target"
+        className="trip-day-pill touch-target"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Day ${day} · move ${stop.place.name} to another day`}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => (open ? close() : setOpen(true))}
       >
         Day {day}
+        <ChevronDown className="trip-day-pill-caret" size={13} aria-hidden />
       </button>
       {open && (
         <>
-          <div className="menu-backdrop" onClick={() => setOpen(false)} />
-          <div className="menu-popover trip-day-menu" role="menu">
+          <div className="menu-backdrop" onClick={close} />
+          <div
+            ref={menuRef}
+            className={`menu-popover trip-day-menu${dropUp ? " is-drop-up" : ""}`}
+            role="menu"
+          >
             <p className="menu-popover-title">Move to</p>
             {moves.map((move) => (
               <button
@@ -199,7 +224,7 @@ function DayStepper({
                 disabled={move.disabled}
                 onClick={() => {
                   moveTripStopToDay(stop.placeKey, move.targetDay);
-                  setOpen(false);
+                  close();
                 }}
               >
                 <span className="menu-item-label">{move.label}</span>
@@ -257,21 +282,23 @@ function TripStopRow({
             : formatDistance(legKm, system)}
         </span>
       )}
-      <div className="trip-stop-row">
-        <StopCard
-          name={stop.place.name}
-          country={codeOf(stop.place)}
-          meta={meta}
-          score={score}
-          onClick={() => setPreviewPlace(stop.place)}
-          className="trip-stop-main"
+      <StopCard
+        name={stop.place.name}
+        country={codeOf(stop.place)}
+        meta={meta}
+        score={score}
+        onClick={() => setPreviewPlace(stop.place)}
+      />
+      {/* Design node pjzDv "Stop Actions": its own full-width row under the
+          card, day pill at one end and the three reorder controls at the
+          other - not a cluster crowded in beside the card. */}
+      <span className="trip-stop-actions">
+        <DayStepper
+          stop={stop}
+          dayCount={dayCount}
+          dayStopCount={dayStopCount}
         />
-        <span className="trip-stop-actions">
-          <DayStepper
-            stop={stop}
-            dayCount={dayCount}
-            dayStopCount={dayStopCount}
-          />
+        <span className="trip-stop-buttons">
           <button
             type="button"
             className="trip-icon-btn touch-target"
@@ -299,7 +326,7 @@ function TripStopRow({
             <X size={16} aria-hidden />
           </button>
         </span>
-      </div>
+      </span>
       <span className="trip-stop-badges">
         <TerrainTag elevation={stop.place.elevation} />
         {showHolidayFlag && (

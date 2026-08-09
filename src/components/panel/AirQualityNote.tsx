@@ -1,4 +1,4 @@
-import { ChevronDown, Flower2, Wind } from 'lucide-react';
+import { Flower2, Wind } from 'lucide-react';
 import { useState } from 'react';
 import {
   aqiBand,
@@ -9,6 +9,14 @@ import {
 import type { LatLon } from '../../core/types';
 import { useAirQuality } from '../../hooks/useAirQuality';
 import { dayLabel } from '../../lib/format';
+import { DetailFactRow } from '../ui/DetailFactRow';
+
+const AQI_BAND_LABEL: Record<AqiBand, string> = {
+  good: 'Good',
+  fair: 'Fair',
+  poor: 'Poor',
+  'very poor': 'Very poor',
+};
 
 interface AirQualityNoteProps {
   /** Where to sample air quality (a Place works - it extends LatLon). */
@@ -89,6 +97,18 @@ function pollenClass(level: DominantPollen['level']): string {
   return `air-badge air-badge-pollen-${level}`;
 }
 
+/** "Good · AQI at 42" / "Birch pollen high" / both joined - the fact row's value. */
+function airFactValue(day: AirDaySummary): string {
+  const aqi = aqiOf(day);
+  const parts = [
+    aqi !== null ? `${AQI_BAND_LABEL[aqi.band]} · AQI at ${aqi.value}` : null,
+    day.dominantPollen
+      ? `${POLLEN_NOUN[day.dominantPollen.kind]} pollen ${day.dominantPollen.level}`
+      : null,
+  ].filter((part): part is string => part !== null);
+  return parts.join(' · ');
+}
+
 function DayBadges({ day, showNumeric = false }: { day: AirDaySummary; showNumeric?: boolean }) {
   const aqi = aqiOf(day);
   return (
@@ -118,9 +138,9 @@ function DayBadges({ day, showNumeric = false }: { day: AirDaySummary; showNumer
  * Air quality + pollen caveat for the forecast window. Silence is the default:
  * renders nothing while loading, on error, without data, or when every day is
  * good air with no notable pollen - a warning is the feature (the same
- * philosophy as the dim-range hint). The collapsed card is just the labeled
- * title (badges wrap and inflate the header otherwise); expanding reveals the
- * per-day detail.
+ * philosophy as the dim-range hint). The row's value line leads with the
+ * active day's own reading (or the first noteworthy day); expanding reveals
+ * the per-day detail.
  *
  * TO FINISH "US AQI outside Europe": add an exported region test to
  * core/air/airQuality.ts (an ISO alpha-2 Europe set, or a coords predicate) and
@@ -146,25 +166,21 @@ export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNo
   // reader is looking at - but only where it is not the European default.
   const isUsScale = windowDays.some((d) => aqiOf(d)?.scale === 'us');
 
+  // Prefer the active day's own reading; fall back to the first noteworthy
+  // day so the row always leads with a real signal, not a quiet one.
+  const shownDay = noteworthy.find((d) => d.date === activeDate) ?? noteworthy[0];
+  const dayHint = shownDay.date !== activeDate ? ` · ${dayLabel(shownDay.date)}` : '';
+  const value = `${airFactValue(shownDay)}${dayHint}`;
+
   return (
-    <section className="air-note" aria-label="Air quality and pollen">
-      <button
-        type="button"
-        className="air-note-summary"
+    <>
+      <DetailFactRow
+        icon={Wind}
+        label="Air quality"
+        value={value}
         onClick={() => setIsExpanded((v) => !v)}
-        aria-expanded={isExpanded}
-      >
-        <span className="air-note-title">
-          <Wind size={16} strokeWidth={2} aria-hidden />
-          Air quality & pollen
-        </span>
-        <ChevronDown
-          size={16}
-          strokeWidth={2}
-          aria-hidden
-          className={isExpanded ? 'air-note-chevron air-note-chevron-open' : 'air-note-chevron'}
-        />
-      </button>
+        expanded={isExpanded}
+      />
 
       {isExpanded && isUsScale && (
         <p className="air-note-scale">Values are on the US AQI scale - no European index here.</p>
@@ -188,6 +204,6 @@ export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNo
           })}
         </ul>
       )}
-    </section>
+    </>
   );
 }

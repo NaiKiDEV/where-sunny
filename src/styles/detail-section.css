@@ -3,71 +3,61 @@
    lower-priority place-detail sections into calm, expandable groups. The
    header composes the v2 <DisclosureRow> (src/components/ui/DisclosureRow.tsx
    + disclosure-row.css, not owned here); this file owns only the section
-   wrapper, the grouped-list divider, and the indented body tray so a group
+   wrapper, the grouped-list divider, and the indented open body so a group
    holding already-collapsible cards (Sea conditions, Air quality, Climate)
-   reads as unmistakably nested rather than a broken double-chevron. */
+   reads as nested under its row label - a plain indent, no left rule, per
+   the design's own frames (no fill, no stroke, no radius). */
 
 .detail-section {
   display: flex;
   flex-direction: column;
 }
 
-/* Several DetailSections stacked together (PlaceDetail's "More" list) read as
-   one bordered card with hairline dividers between rows - the v2 Disclosure
-   Row list shape. DisclosureRow's own `+` adjacent-sibling divider rule can't
-   reach across each section's wrapper, so the same visual is replicated here
-   against the wrapper instead. */
+/* The design's own nodes here (QSDA5 > Hl5IW, RXuIR > VKhuh, kHtqF > T2XyQ)
+   are plain frames - no fill, no stroke, no radius. Rows carry their own
+   hairlines (DisclosureRow's `+` adjacent-sibling divider), so this wrapper
+   draws nothing of its own; it exists only to host that divider rule across
+   sibling sections. */
 .detail-section-list {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  padding: 0 var(--space-4);
 }
 
 .detail-section-list > .detail-section + .detail-section > .disclosure-row {
   border-top: 1px solid var(--color-line);
 }
 
-/* Indented tray: the left rule + inset make nested cards read as "inside this
-   group", so an inner Shape-C card's own chevron never looks like a broken
-   duplicate of the group chevron. Rises in on expand; collapse is an unmount. */
+/* Plain 30px left indent (design's open-body padding [0,0,16,30]) landing the
+   body under the disclosure row's label (icon 19 + gap 12) - no left rule,
+   the design draws none. Rises in on expand; collapse is an unmount. */
 .detail-section-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  margin: 0 0 var(--space-3) var(--space-2);
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--color-line);
+  padding: 0 0 var(--space-4) 30px;
   animation: reveal-rise var(--dur-base) var(--ease-out);
 }
 
 /* The rule, which holds whether or not this selector list has caught up
    (DESIGN-LANGUAGE §6): a card nested in a tray drops its border and surface
-   fill and aligns to the tray's rule - one flat list instead of boxes-in-boxes.
+   fill and aligns to the indent - one flat list instead of boxes-in-boxes.
    Emphasis inside a tray is carried by a tint, never by a border, so an
-   intentionally tinted block (the holiday callout) keeps its fill and padding
-   and simply ships no border of its own; coloured pills and action buttons
-   keep their whole treatment.
+   intentionally tinted block keeps its fill and padding and simply ships no
+   border of its own; coloured pills and action buttons keep their whole
+   treatment. .practical-info and .consensus are exempt from this list even
+   though they live in a tray: the design draws both as filled $surface-2
+   cards, not bordered boxes, so their fill is a tint too and must survive
+   nesting.
 
    Adding a class here is the mechanism, not the rule. CSS cannot express "any
    card" without a marker class on every card, so when you add a card that can
-   appear inside a tray, either drop its border at the source (as
-   .calendar-callout does) or add it to this list in the same change. */
-.detail-section-body
-  :is(
-    .sea-summary,
-    .air-note-summary,
-    .practical-info,
-    .stay-links,
-    .flight-links,
-    .consensus,
-    .breakdown,
-    .calendar-row,
-    .anomaly-note
-  ) {
+   appear inside a tray, either drop its border at the source or add it to
+   this list in the same change. Equally, when a card stops rendering as a card
+   - the four "Sea, air & sky" widgets became flat ui/DetailFactRow rows -
+   remove its entry, or the list quietly grows into a list of names that no
+   longer match anything. */
+.detail-section-body :is(.stay-links, .flight-links, .breakdown) {
   border: none;
   background: transparent;
   padding-left: 0;

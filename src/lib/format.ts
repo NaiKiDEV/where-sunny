@@ -181,16 +181,9 @@ function joinParts(parts: Intl.DateTimeFormatPart[]): string {
   return parts.map((part) => part.value).join('');
 }
 
-/**
- * A travel span in as few characters as it can be said: "10-24 Aug" while both
- * ends share a month, "28 Aug - 3 Sep" across two, and the year only when it is
- * not the current one. Day/month order follows the device, so an en-US reader
- * gets "Aug 10-24" - the same locale deference every date helper here applies.
- */
-export function formatDateRangeCompact(range: DateRange, now = new Date()): string {
+function dateRangeCompact(range: DateRange, withYear: boolean): string {
   const startYear = Number(range.start.slice(0, 4));
   const endYear = Number(range.end.slice(0, 4));
-  const withYear = startYear !== now.getFullYear() || endYear !== now.getFullYear();
 
   if (range.start === range.end) return joinParts(dayMonthParts(range.start, withYear));
 
@@ -208,6 +201,27 @@ export function formatDateRangeCompact(range: DateRange, now = new Date()): stri
   // The year rides the end alone unless the span actually crosses new year.
   const start = joinParts(dayMonthParts(range.start, withYear && startYear !== endYear));
   return `${start} - ${joinParts(dayMonthParts(range.end, withYear))}`;
+}
+
+/**
+ * A travel span in as few characters as it can be said: "10-24 Aug" while both
+ * ends share a month, "28 Aug - 3 Sep" across two, and the year only when it is
+ * not the current one. Day/month order follows the device, so an en-US reader
+ * gets "Aug 10-24" - the same locale deference every date helper here applies.
+ */
+export function formatDateRangeCompact(range: DateRange, now = new Date()): string {
+  const startYear = Number(range.start.slice(0, 4));
+  const endYear = Number(range.end.slice(0, 4));
+  return dateRangeCompact(range, startYear !== now.getFullYear() || endYear !== now.getFullYear());
+}
+
+/**
+ * The same span with the year never spelled out, for a fixed-width date chip
+ * that has no room for it. Only safe where the span is self-evidently near -
+ * the calendar chips only ever show dates that have not passed yet.
+ */
+export function formatDayMonthRange(range: DateRange): string {
+  return dateRangeCompact(range, false);
 }
 
 /**

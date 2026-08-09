@@ -1,7 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import {
   Check,
-  ChevronLeft,
   Clock,
   CloudSun,
   Compass,
@@ -10,7 +9,6 @@ import {
   MapPin,
   Navigation,
   Route,
-  Star,
   Thermometer,
 } from 'lucide-react';
 import type { ScoredDay, ScoredPlace } from '../../core/types';
@@ -26,7 +24,6 @@ import { usePlaceInsight } from '../../hooks/usePlaceInsight';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import {
   countryDisplayName,
-  countryFlag,
   dayLabel,
   describeWeather,
   directionsUrl,
@@ -36,20 +33,20 @@ import {
   formatSunHours,
   formatTemp,
   formatTempBare,
+  formatWeekendDate,
   formatWind,
   shortDayLabel,
   type TempUnit,
   uvBand,
 } from '../../lib/format';
 import { scoreWord } from '../../lib/scoreLabel';
-import { weatherVisual } from '../../lib/weatherIcon';
+import { sunTimesLine, verdictLine } from '../../lib/verdict';
 import { useAppStore } from '../../state/store';
 import { FlightLinks } from '../flights/FlightLinks';
 import { ButtonGhost } from '../ui/ButtonGhost';
 import { ButtonPrimary } from '../ui/ButtonPrimary';
 import { DayCell } from '../ui/DayCell';
 import { InsetNote } from '../ui/InsetNote';
-import { ScoreSeal } from '../ui/ScoreSeal';
 import { StatPair } from '../ui/StatPair';
 import { AboutPlace } from './AboutPlace';
 import { AirQualityNote } from './AirQualityNote';
@@ -58,6 +55,7 @@ import { BestWindowChip } from './BestWindowChip';
 import { CalendarNote } from './CalendarNote';
 import { ClimateProfile } from './ClimateProfile';
 import { ConsensusBlock, levelLabel } from './ConsensusBlock';
+import { DetailHero } from './DetailHero';
 import { DetailSection } from './DetailSection';
 import { NearbyPoi } from './NearbyPoi';
 import { NightSkyNote } from './NightSkyNote';
@@ -102,6 +100,27 @@ const WARM_NIGHT_MIN_C = 22;
  * days-8-16 tail so a screen-reader user gets the same honesty a sighted user
  * reads off the dashed border.
  */
+interface GlanceStat {
+  label: string;
+  value: string;
+}
+
+/**
+ * Two per row - the shape design node Nkzc0 draws as three "Glance Row" frames
+ * of two Stat Pairs each.
+ *
+ * The rows are real elements rather than a six-cell grid because the divider
+ * belongs to the row: painted on the cells instead, the column gap punches a
+ * hole through the middle of every rule and the list reads as broken. It also
+ * means an odd trailing stat (sea and wind are both conditional) sits in the
+ * left column under a full-width rule, rather than stretched across.
+ */
+function inPairs(stats: readonly GlanceStat[]): GlanceStat[][] {
+  const rows: GlanceStat[][] = [];
+  for (let i = 0; i < stats.length; i += 2) rows.push(stats.slice(i, i + 2));
+  return rows;
+}
+
 function dayCellAriaLabel(day: ScoredDay, unit: TempUnit, lowerConfidence = false): string {
   const base = `${shortDayLabel(day.date)}, ${describeWeather(day.weatherCode)}, ${formatTemp(day.tempMax, unit)}, sun score ${day.score}`;
   return lowerConfidence ? `${base}, lower confidence` : base;
@@ -127,8 +146,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const [activeDate, setActiveDate] = useState(scored.best.date);
   const dayStripRef = useRef<HTMLDivElement>(null);
   const day = scored.days.find((d) => d.date === activeDate) ?? scored.best;
-  const weatherLabel = describeWeather(day.weatherCode);
-  const { Icon: WeatherGlyph, color: weatherColor } = weatherVisual(day.weatherCode);
   // One travel span drives every dated section below: which chips read as
   // "in your window", which holidays land on the trip, and the dates baked into
   // the flight and lodging links.
@@ -149,6 +166,12 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     ? outlookDays(extended.forecast.days, scored.days[scored.days.length - 1]?.date, comfort)
     : [];
 
+  // Sun times ride on PLACE_DAILY_VARS only - the bulk request that ranked
+  // this place leaves them off - so the hero's sub-line reads from the extra
+  // fetch above, not from `day`. Bonus-tier like the outlook tail: it simply
+  // appears once that resolves (DESIGN-LANGUAGE §8), never a placeholder.
+  const extendedDay = extended.forecast?.days.find((d) => d.date === day.date) ?? null;
+
   const { place } = scored;
   const terrain = terrainOf(place.elevation);
   const elevationText =
@@ -158,6 +181,7 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const isHome = place.kind === 'home';
   const pinKey = place.kind === 'pin' ? place.key : `p:${place.key}`;
   const isPinned = pinned.some((p) => p.key === pinKey);
+  const countryName = countryDisplayName(place);
 
   // Same coastal query SeaConditions runs below (shared react-query cache, so
   // this never costs a second request) - the glance row wants just today's
@@ -189,6 +213,20 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       ? `${formatDriveTime(driveRoute.totalMinutes)} drive`
       : `about ${formatDriveTime(driveRoute.totalMinutes)} by car`
     : null;
+
+  // B8's always-visible set for the hero's meta line: distance, drive time,
+  // best day, elevation and terrain. The country closes it (design node
+  // y4FO7g ends "…, Spain"); the two-letter code beside the name is the
+  // glanceable form, this is the readable one.
+  const metaLine = [
+    isHome ? 'Your starting point' : `${formatDistance(scored.distanceKm, system)} away`,
+    driveText,
+    `best on ${dayLabel(scored.best.date)}`,
+    elevationText,
+    countryName,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(' · ');
 
   const togglePin = () => {
     if (isPinned) {
@@ -229,6 +267,25 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   // holds, built only from data already fetched here. A group with nothing
   // real to show (no sea/consensus reading, no guide or nearby POI) simply
   // gets no preview rather than an invented one.
+  // Node Nkzc0's six stats in the design's own order. Built as one list so the
+  // conditional ones simply drop out and the pairing below re-flows, instead of
+  // leaving a hole where a missing reading used to sit.
+  const glanceStats: GlanceStat[] = [
+    { label: 'Sunshine', value: formatSunHours(day.sunshineDuration) },
+    { label: 'Rain chance', value: `${Math.round(day.precipProbMax)}%` },
+    day.apparentTempMax === undefined
+      ? null
+      : { label: 'Feels like', value: formatTemp(day.apparentTempMax, unit) },
+    day.uvIndexMax === undefined
+      ? null
+      : {
+          label: 'UV index',
+          value: `${Math.round(day.uvIndexMax)} · ${uvBand(day.uvIndexMax)}`,
+        },
+    day.windMax === undefined ? null : { label: 'Wind', value: formatWind(day.windMax, system) },
+    activeSeaTemp === null ? null : { label: 'Sea', value: formatTemp(activeSeaTemp, unit) },
+  ].filter((stat): stat is GlanceStat => stat !== null);
+
   const scoreBreakdown = explainScore(day, comfort);
   const scorePreview = scoreBreakdown.parts
     .slice()
@@ -256,80 +313,29 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     // (header + verdict + accordion groups) rises in with the capped stagger
     // when a place opens. Section components add no entrance of their own.
     <div className="place-detail reveal-group">
-      <header className="panel-sticky-header">
-        <div className="panel-title-row">
-          <button
-            type="button"
-            className="back-button"
-            onClick={closeDetail}
-            aria-label="Back"
-          >
-            <ChevronLeft size={18} aria-hidden />
-          </button>
-          <div className="place-detail-title-text">
-            <h2 className="place-detail-name">
-              {place.name} <span className="place-flag">{countryFlag(place.country)}</span>
-            </h2>
-            <p className="place-detail-sub">
-              {isHome ? 'Your starting point' : `${formatDistance(scored.distanceKm, system)} away`}
-              {driveText && ` · ${driveText}`} · best on {dayLabel(scored.best.date)}
-              {elevationText && ` · ${elevationText}`}
-            </p>
-          </div>
+      <DetailHero
+        name={place.name}
+        countryCode={place.country || undefined}
+        meta={metaLine}
+        day={day}
+        verdict={verdictLine(day)}
+        sunTimes={extendedDay ? sunTimesLine(extendedDay) : null}
+        compactSub={`${formatWeekendDate(day.date)} · ${scoreWord(day.score).toLowerCase()}`}
+        onBack={closeDetail}
+        showActions={!isHome}
+        isWatched={isPinned}
+        onToggleWatch={togglePin}
+        share={<SharePlaceButton place={place} />}
+      />
 
-          {/* The compact-header echo of the score (DESIGN-LANGUAGE-adjacent v2
-              node zzgRa "CH Score"): the full-size ScoreSeal below lives in
-              .place-verdict and scrolls away, so this is what keeps the score
-              on screen once the user scrolls into the collapsible sections.
-              A flat accent rather than a per-band fill - it never sits on a
-              score-coloured tile, so there is no ink-on-fill contrast to
-              solve (unlike ScoreSeal, see scoreColor.ts / ScoreSeal.tsx). */}
-          <span
-            className="place-detail-score"
-            role="img"
-            aria-label={`Sun score ${Math.round(day.score)}, ${scoreWord(day.score)}`}
-          >
-            {Math.round(day.score)}
-          </span>
-
-          {!isHome && (
-            <div className="place-detail-actions">
-              <button
-                type="button"
-                className={`pin-toggle${isPinned ? ' is-pinned' : ''}`}
-                aria-pressed={isPinned}
-                aria-label={isPinned ? 'Stop watching this place' : 'Watch this place'}
-                onClick={togglePin}
-              >
-                <Star size={18} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
-              </button>
-              <SharePlaceButton place={place} />
-            </div>
-          )}
+      {/* Renders only while part of the picked span is still past the forecast
+          horizon - see WatchDatesButton. Collapses via :empty when the button
+          itself renders nothing. */}
+      {!isHome && (
+        <div className="watch-dates-row">
+          <WatchDatesButton place={place} range={travel.range} />
         </div>
-
-        {/* Renders only while part of the picked span is still past the
-            forecast horizon - see WatchDatesButton. Wrapper collapses via
-            :empty when the button itself renders nothing. */}
-        {!isHome && (
-          <div className="watch-dates-row">
-            <WatchDatesButton place={place} range={travel.range} />
-          </div>
-        )}
-      </header>
-
-      {/* Verdict: the score seal plus a plain one-line reason for the SELECTED
-          day, so the seal's tint and the sentence always describe the same day
-          as the strip below. */}
-      <div className="place-verdict">
-        <ScoreSeal score={day.score} />
-        <p className="place-verdict-line">
-          <span className="day-stats-icon" aria-hidden>
-            <WeatherGlyph size={20} strokeWidth={2} color={weatherColor} />
-          </span>
-          {weatherLabel} · {dayLabel(day.date)}
-        </p>
-      </div>
+      )}
 
       {/* Below the verdict, not between it and the header: design node QSDA5
           draws nav + title + verdict as ONE "Detail Hero" frame carrying one
@@ -473,60 +479,22 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
             </InsetNote>
           )}
         </div>
-        <dl className="day-stats-grid">
-          <div>
-            <dt>Cloud cover</dt>
-            <dd>{Math.round(day.cloudCoverMean)}%</dd>
-          </div>
-          {day.daylightDuration > 0 && (
-            <div>
-              <dt>Daylight</dt>
-              <dd>{formatSunHours(day.daylightDuration)}</dd>
-            </div>
-          )}
-          {day.apparentTempMax !== undefined && (
-            <div>
-              <dt>Feels like</dt>
-              <dd>{formatTemp(day.apparentTempMax, unit)}</dd>
-            </div>
-          )}
-          {day.uvIndexMax !== undefined && (
-            <div>
-              <dt>UV index</dt>
-              <dd>
-                {Math.round(day.uvIndexMax)} · {uvBand(day.uvIndexMax)}
-              </dd>
-            </div>
-          )}
-          {day.windMax !== undefined && (
-            <div>
-              <dt>Wind</dt>
-              <dd>{formatWind(day.windMax, system)}</dd>
-            </div>
-          )}
-        </dl>
       </DetailSection>
 
+      {/* Design node Nkzc0 "At A Glance" - the screen's ONE stat grid. An
+          identical dl used to sit inside Hour by hour above, repeating feels
+          like, UV and wind two rows apart; the design draws no grid there at
+          all. Cloud cover and daylight, the only two facts that block held
+          alone, are stated by "Why this score" ("8% cloud cover", "13 h of
+          15 h daylight" - the design's own Part Detail lines). */}
       <div className="glance-grid-wrap">
-        <div className="glance-grid">
-          <StatPair label="Sunshine" value={formatSunHours(day.sunshineDuration)} />
-          <StatPair label="Rain chance" value={`${Math.round(day.precipProbMax)}%`} />
-          {day.apparentTempMax !== undefined && (
-            <StatPair label="Feels like" value={formatTemp(day.apparentTempMax, unit)} />
-          )}
-          {day.uvIndexMax !== undefined && (
-            <StatPair
-              label="UV index"
-              value={`${Math.round(day.uvIndexMax)} · ${uvBand(day.uvIndexMax)}`}
-            />
-          )}
-          {day.windMax !== undefined && (
-            <StatPair label="Wind" value={formatWind(day.windMax, system)} />
-          )}
-          {activeSeaTemp !== null && (
-            <StatPair label="Sea" value={formatTemp(activeSeaTemp, unit)} />
-          )}
-        </div>
+        {inPairs(glanceStats).map((row) => (
+          <div className="glance-row" key={row[0].label}>
+            {row.map((stat) => (
+              <StatPair key={stat.label} label={stat.label} value={stat.value} />
+            ))}
+          </div>
+        ))}
       </div>
 
       {/* The "More" list: several DetailSections read as one bordered card with
@@ -541,7 +509,7 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
           <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
           <AirQualityNote coords={place} activeDate={day.date} windowDates={travel.dates} />
           <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
-          {!isHome && <CalendarNote place={place} activeDate={day.date} range={travel.range} />}
+          {!isHome && <CalendarNote place={place} range={travel.range} />}
           <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
         </DetailSection>
 
@@ -557,26 +525,35 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
             <FlightLinks place={place} range={travel.range} />
             <StayLinks
               placeName={place.name}
-              countryName={countryDisplayName(place)}
+              countryName={countryName}
               range={travel.range}
               currency={currency}
             />
-            <a
-              className="detail-directions button-ghost touch-target"
-              href={directionsUrl(place.lat, place.lon)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Navigation className="button-ghost-icon" size={18} strokeWidth={2} aria-hidden />
-              <span className="button-ghost-label">Directions</span>
-            </a>
+            {/* Design node XoBQi "Logistics Actions": a 2-up row closing the
+                section, not one content-width link. Directions sits on the
+                raised surface and Start from here on the plain one, which is
+                what separates the outbound link from the local state change. */}
+            <div className="logistics-actions">
+              <a
+                className="detail-directions button-ghost button-ghost--raised touch-target"
+                href={directionsUrl(place.lat, place.lon)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Navigation className="button-ghost-icon" size={16} strokeWidth={2} aria-hidden />
+                <span className="button-ghost-label">Directions</span>
+              </a>
+              <ButtonGhost icon={MapPin} label="Start from here" onClick={startFromHere} />
+            </div>
           </DetailSection>
         )}
       </div>
 
-      {/* Anchored near the thumb: the one action worth a full-width CTA, plus
-          the quieter "start from here" beneath it. Hidden entirely for home -
-          you cannot add home to a trip or start a trip from home. */}
+      {/* Anchored near the thumb: the one action worth a full-width CTA, and
+          beside it the icon-only "start from here" pill the design draws
+          (node zzCm3 - 52x48, no label; the labelled twin lives in the
+          logistics section above). Hidden entirely for home - you cannot add
+          home to a trip or start a trip from home. */}
       {!isHome && (
         <div className="detail-action-bar">
           <ButtonPrimary
@@ -585,7 +562,14 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
             onClick={toggleTrip}
             fullWidth
           />
-          <ButtonGhost icon={MapPin} label="Start from here" onClick={startFromHere} />
+          <button
+            type="button"
+            className="detail-start-here"
+            onClick={startFromHere}
+            aria-label="Start from here"
+          >
+            <MapPin size={20} strokeWidth={2} aria-hidden />
+          </button>
         </div>
       )}
     </div>

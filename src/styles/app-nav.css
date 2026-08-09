@@ -23,6 +23,15 @@
   max-width: 420px;
 }
 
+/* A fullscreen view paints an opaque surface at --z-overlay, above the dock's
+   usual perch. Its docked variant is the one that keeps the dock on screen (the
+   design draws it on every search screen), so the dock has to come back over the
+   top - otherwise it is behind a solid background and neither visible nor
+   tappable. Scoped to the docked variant so an undocked takeover still covers it. */
+.app:has(.fullscreen-view--docked) .app-nav {
+  z-index: calc(var(--z-overlay) + 1);
+}
+
 /* Desktop keeps the finder in a left column, so the dock sits under that column
    rather than floating over the middle of the map. */
 @media (min-width: 768px) {

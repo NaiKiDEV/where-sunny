@@ -15,8 +15,9 @@ import { scoreColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
 import { SectionLabel } from '../ui/SectionLabel';
 
-/** Tallest sunshine bar in px; hours scale against a 12 h/day ceiling. */
-const BAR_MAX_PX = 44;
+/** Tallest sunshine bar in px - the track's own height (design's 26px $surface-3
+    track); hours scale against a 12 h/day ceiling. */
+const BAR_MAX_PX = 26;
 const SUN_SCALE_HOURS = 12;
 /** One rain dot per ~4 wet days, capped so the row stays tiny. */
 const RAIN_DAYS_PER_DOT = 4;

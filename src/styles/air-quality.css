@@ -1,44 +1,9 @@
 /* ============ air quality & pollen note ============ */
-/* Colors come from theme tokens (plus token-derived color-mix tints), so the
-   card design matches ClimateProfile for visual consistency. */
-.air-note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.air-note-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.air-note-summary:hover {
-  border-color: var(--color-ink-2);
-}
-
-.air-note-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 650;
-  flex: none;
-  color: var(--color-ink);
-}
-
-.air-note-title svg {
-  color: var(--color-ink-2);
-}
+/* Imported by AirQualityNote.tsx - kept out of panel.css deliberately.
+   The summary/toggle row itself is DetailFactRow (src/styles/ui/detail-fact-row.css);
+   this file only styles the per-day detail revealed underneath it when expanded.
+   Colors come from theme tokens (plus token-derived color-mix tints), so the
+   badges match ClimateProfile for visual consistency. */
 
 .air-note-badges {
   display: flex;
@@ -46,17 +11,6 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-}
-
-.air-note-chevron {
-  flex: none;
-  margin-left: auto;
-  color: var(--color-ink-2);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.air-note-chevron-open {
-  transform: rotate(180deg);
 }
 
 /* Severity badges: quiet for good, amber while it's only unpleasant, danger
@@ -118,6 +72,7 @@
 /* Which index the numbers below are on. Only rendered outside Europe, where
    the CAMS European series is all-null and the US AQI is the published one. */
 .air-note-scale {
+  margin: var(--space-1) 0 0 0;
   padding: 0 var(--space-3);
   font-size: var(--text-xs);
   color: var(--color-ink-2);
@@ -128,7 +83,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0;
+  margin: var(--space-1) 0 0 0;
   padding: 0;
   list-style: none;
   animation: reveal-rise var(--dur-base) var(--ease-out);
@@ -157,9 +112,5 @@
 @media (prefers-reduced-motion: reduce) {
   .air-note-days {
     animation: none;
-  }
-
-  .air-note-chevron {
-    transition: none;
   }
 }

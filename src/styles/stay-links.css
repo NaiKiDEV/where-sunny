@@ -18,8 +18,12 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
-  font-weight: 650;
-  color: var(--color-ink);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+
+.stay-links-head svg {
+  color: var(--color-ink-3);
 }
 
 .stay-provider-links {

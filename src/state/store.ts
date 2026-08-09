@@ -249,6 +249,8 @@ interface AppState {
   /** Record a searched/previewed place at the head of the recents list. Banned
    * places are ignored; call it from search picks, not from every map tap. */
   pushRecentPlace: (place: Place) => void;
+  /** Empty the recents list - the "Clear" action on the search screen's RECENT label. */
+  clearRecentPlaces: () => void;
   selectPlace: (key: string | null) => void;
   setPreviewPlace: (place: Place) => void;
   /** Dismiss whichever detail is open (selected or preview) and return to the list. */
@@ -457,6 +459,7 @@ export const useAppStore = create<AppState>()(
           const withoutDupe = state.recentPlaces.filter((p) => p.key !== place.key);
           return { recentPlaces: [place, ...withoutDupe].slice(0, MAX_RECENT_PLACES) };
         }),
+      clearRecentPlaces: () => set({ recentPlaces: [] }),
       selectPlace: (selectedPlaceKey) =>
         set((state) => {
           // Only pinned places are "watched" for this purpose - selectPlace
@@ -587,6 +590,10 @@ export const useAppStore = create<AppState>()(
           suggestSeedTripId: null,
           itineraryOpen: false,
           youDetail: null,
+          // The search screen keeps the tab dock reachable (it is drawn that way),
+          // so a tab tap has to dismiss it - otherwise search stays parked over
+          // whichever tab the user just switched to.
+          searchMode: null,
         }),
       setItineraryOpen: (itineraryOpen) => set({ itineraryOpen }),
       closeTrips: () =>

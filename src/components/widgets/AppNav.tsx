@@ -14,9 +14,15 @@ const TABS: TabBarItem[] = [
  * The app's bottom navigation dock.
  *
  * It hides on pushed surfaces rather than staying put, which is what the design
- * shows: a place detail, the suggestions surface and search are all things you
- * back out of, not tabs you switch between. Leaving it up would offer a sideways
- * move out of a screen the user is meant to finish or dismiss.
+ * shows: a place detail and the suggestions surface are things you back out of,
+ * not tabs you switch between. Leaving it up would offer a sideways move out of
+ * a screen the user is meant to finish or dismiss.
+ *
+ * Search is the exception, and it is the design's own call: all three search
+ * screens (nodes tBiTU/a7xUsh/w4cMq) are drawn with the dock on its perch and
+ * Explore still lit. Searching is a thing you do *inside* Explore, so leaving is
+ * a legitimate sideways move - and `searchMode` is cleared by `setTab`, so a tab
+ * tap actually lands somewhere instead of reopening under the screen.
  *
  * Invariant: the dock is hidden only when a surface that can dismiss itself is
  * actually on screen. Every flag below is a name, not a rendered fact - `pushed`
@@ -37,7 +43,6 @@ export function AppNav() {
   const previewPlace = useAppStore((s) => s.previewPlace);
   const suggestOpen = useAppStore((s) => s.suggestOpen);
   const itineraryOpen = useAppStore((s) => s.itineraryOpen);
-  const searchMode = useAppStore((s) => s.searchMode);
   const bannedManagerOpen = useAppStore((s) => s.bannedManagerOpen);
   const youDetail = useAppStore((s) => s.youDetail);
   const tripCount = useAppStore((s) => s.trips.length);
@@ -47,7 +52,6 @@ export function AppNav() {
     selectedPlaceKey !== null ||
     suggestOpen ||
     itineraryOpen ||
-    searchMode !== null ||
     bannedManagerOpen ||
     youDetail !== null;
   if (pushed) return null;

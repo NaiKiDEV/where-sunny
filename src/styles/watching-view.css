@@ -31,6 +31,37 @@
   color: var(--color-ink-2);
 }
 
+/* The lead place is a Hero Card (ui/hero-card.css), which has no onClick of its
+   own - mirrors .results-hero-button and .ranked-hero-button. */
+.watching-hero-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  transition: transform var(--dur-instant) var(--ease-standard);
+}
+
+.watching-hero-button:hover .hero-card {
+  border-color: var(--color-line-strong);
+}
+
+.watching-hero-button:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watching-hero-button:active {
+    transform: none;
+  }
+}
+
 .watching-list {
   display: flex;
   flex-direction: column;

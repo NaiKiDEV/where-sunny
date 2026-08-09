@@ -1,4 +1,5 @@
 import {
+  Check,
   CloudFog,
   CloudRain,
   CloudSnow,
@@ -35,18 +36,25 @@ interface RoadAheadStripProps {
   glare: boolean;
   /** Getting colder/warmer ahead. */
   tempTrend: TempTrend | null;
+  /** Look-ahead data still loading - "clear" would be a guess, not a reading. */
+  pending: boolean;
 }
 
 /**
  * The road-ahead heads-up: driving conditions coming up along the heading, plus a
- * temperature trend and a sun-glare warning. Renders nothing when there's nothing
- * worth flagging (silence by default) - this channel only speaks when it has to.
+ * temperature trend and a sun-glare warning.
+ *
+ * The section is always present (design node CsRck, "Road Ahead"), including
+ * when there is nothing to flag: a block that disappears on a clear road is
+ * indistinguishable from one that broke, and a driver who cannot tell the
+ * difference has to look longer to find out. The quiet state says which it is -
+ * "checking" while the fetch is in flight, "clear" only once data has landed.
  */
-export function RoadAheadStrip({ flags, glare, tempTrend }: RoadAheadStripProps) {
+export function RoadAheadStrip({ flags, glare, tempTrend, pending }: RoadAheadStripProps) {
   const system = useAppStore((s) => s.unitSystem);
   const unit = useAppStore((s) => s.unit);
-  if (flags.length === 0 && !glare && !tempTrend) return null;
 
+  const nothingToFlag = flags.length === 0 && !glare && !tempTrend;
   const TrendIcon = tempTrend?.direction === 'cooling' ? ThermometerSnowflake : ThermometerSun;
 
   // No role="status" on the flags row: every chip carries a distance that
@@ -81,6 +89,14 @@ export function RoadAheadStrip({ flags, glare, tempTrend }: RoadAheadStripProps)
           <span className="intrip-road-flag is-sun">
             <Sun size={15} strokeWidth={2} aria-hidden />
             <span className="intrip-road-flag-label">Sun glare</span>
+          </span>
+        )}
+        {nothingToFlag && (
+          <span className="intrip-road-flag is-quiet">
+            {!pending && <Check size={15} strokeWidth={2} aria-hidden />}
+            <span className="intrip-road-flag-label">
+              {pending ? 'Checking the road ahead…' : 'Nothing to flag'}
+            </span>
           </span>
         )}
       </div>

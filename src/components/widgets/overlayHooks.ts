@@ -42,6 +42,26 @@ export function useEscapeKey(isOpen: boolean, onEscape: () => void): void {
 }
 
 /**
+ * Restores focus to whatever was focused before the surface opened - the half of
+ * the §7.1 contract that still applies to a surface which deliberately does not
+ * trap Tab. FullscreenView needs exactly this: it leaves the tab dock reachable,
+ * so `useFocusTrap` would fight the affordance the screen shows, but dismissing
+ * it must still put the caret back on the control that opened it instead of at
+ * the top of the document.
+ */
+export function useReturnFocus(isOpen: boolean): void {
+  useEffect(() => {
+    if (!isOpen) return;
+    const restoreTo = document.activeElement as HTMLElement | null;
+    return () => {
+      // A trigger that unmounted with the surface is already detached; focus()
+      // on it is a harmless no-op.
+      restoreTo?.focus?.();
+    };
+  }, [isOpen]);
+}
+
+/**
  * Moves focus into the overlay on open, keeps Tab inside it while open, and
  * restores focus to whatever was focused before on close - the rest of the
  * `role="dialog"` contract in §7.1.

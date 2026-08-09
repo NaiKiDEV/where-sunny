@@ -21,8 +21,6 @@ interface ArrivalCardProps {
   /** Rough local clock time of arrival ("19:40"); null when ETA is unknown. */
   arrivalClock: string | null;
   afterSunset: boolean;
-  /** Fraction of the current leg already covered (0-1); null when unknown. */
-  legFraction: number | null;
 }
 
 /**
@@ -42,7 +40,6 @@ export function ArrivalCard({
   etaMinutes,
   arrivalClock,
   afterSunset,
-  legFraction,
 }: ArrivalCardProps) {
   const unit = useAppStore((s) => s.unit);
   const system = useAppStore((s) => s.unitSystem);
@@ -55,12 +52,6 @@ export function ArrivalCard({
 
   return (
     <section className="intrip-next-stop" aria-label={`Arriving into ${stop.place.name}`}>
-      {legFraction !== null && (
-        <div className="intrip-leg-progress" aria-hidden>
-          <span className="intrip-leg-fill" style={{ width: `${Math.round(legFraction * 100)}%` }} />
-        </div>
-      )}
-
       <div className="intrip-next-row">
         <div className="intrip-next-body">
           <p className="intrip-next-label">

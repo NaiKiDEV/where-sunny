@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Place, ScoredPlace } from '../../core/types';
 import { useAppStore } from '../../state/store';
@@ -101,5 +101,24 @@ describe('WatchingView header', () => {
     expect(document.querySelector('.screen-header-kicker')?.textContent).toBe(
       '1 saved place · Last opened just now'
     );
+  });
+});
+
+describe('WatchingView hero', () => {
+  // The hero used to render a bare HeroCard, which has no onClick of its own -
+  // so the one place this screen leads with was the only unreachable entry on
+  // it, while every "Also watching" row below opened fine.
+  it('opens the lead place, the same way the rows below it do', () => {
+    useAppStore.setState({ pinned: [PLACE] });
+    pinnedPlacesResult = { pinnedScored: [scoredPlace()], isLoading: false };
+
+    render(<WatchingView />);
+
+    const hero = screen.getByRole('button', {
+      name: 'Best of what you watch, Vilnius, sun score 82',
+    });
+    fireEvent.click(hero);
+
+    expect(useAppStore.getState().selectedPlaceKey).toBe(PLACE.key);
   });
 });

@@ -10,7 +10,6 @@
   padding: 15px 0;
   text-align: left;
   background: transparent;
-  transition: background var(--dur-fast) var(--ease-standard);
 }
 
 /* 18 of 24 instances carry a 1px top rule, the other 6 (the first row in each
@@ -21,16 +20,19 @@
   border-top: 1px solid var(--color-line);
 }
 
-/* Surface control (DESIGN-LANGUAGE/ANIMATION-LANGUAGE §4a): this row lives in
-   a panel, not over the map, so hover is a background wash only - no lift. */
-.disclosure-row:hover {
-  background: var(--color-surface-2);
-}
+/* No hover wash, deliberately. This row is full-bleed and square-cornered -
+   it carries no radius and no horizontal padding, because the design pins its
+   label to the same column as the hairline dividers. A fill on those bounds
+   paints a bare rectangle butting into the panel padding, which reads as the
+   element's box escaping rather than as a highlight, and on desktop it lingers
+   under the pointer after the click. The chevron flip already says "this
+   toggles" and the press sink below answers the tap, so the wash was the only
+   part carrying its own weight badly. Same call on .fact-row.is-expandable. */
 
-/* Press feedback: a 1px sink at --dur-instant, same idiom as .place-card. */
+/* Press feedback: a 1px sink, same idiom as .place-card. Untransitioned on
+   purpose - the sink should land with the press, not ease into it. */
 .disclosure-row:active {
   transform: translateY(1px);
-  transition-duration: var(--dur-instant);
 }
 
 .disclosure-row-icon {
@@ -70,10 +72,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .disclosure-row {
-    transition: none;
-  }
-
   .disclosure-row:active {
     transform: none;
   }

@@ -220,7 +220,22 @@ function horizonNote(range: DateRange, todayIso: string, coveredDays: number): s
  * deliberately: the span you are planning for is a single app-wide fact, and a
  * second private copy inside the solver would let the two disagree.
  */
-export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' }) {
+export function DateRangeControl({
+  variant,
+  exactDates = true,
+}: {
+  variant: 'floating' | 'inset';
+  /**
+   * Whether to offer the exact-date tray alongside the rolling presets. The
+   * explore drawer opts out: the tray was never drawn for v2, and its trigger
+   * lands as a lone icon on a row of its own under the wrapped preset and
+   * reach rows. Turning it off hides only the way *in* to a custom span - the
+   * clear control still appears whenever one is somehow already set (set on
+   * desktop, then persisted into a phone session), so no surface can strand a
+   * frozen range it cannot undo.
+   */
+  exactDates?: boolean;
+}) {
   const timeWindow = useAppStore((s) => s.timeWindow);
   const dateRange = useAppStore((s) => s.dateRange);
   const setDateRange = useAppStore((s) => s.setDateRange);
@@ -295,8 +310,9 @@ export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' })
         </button>
       )}
       {/* One slot, two jobs: it opens the tray while a preset is rolling and
-          clears the span once one is set, so the row keeps its shape. */}
-      {isRolling ? (
+          clears the span once one is set, so the row keeps its shape. Only the
+          first job is optional - see `exactDates`. */}
+      {isRolling && exactDates && (
         <button
           type="button"
           ref={triggerRef}
@@ -308,7 +324,8 @@ export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' })
         >
           <CalendarDays size={18} strokeWidth={2} aria-hidden />
         </button>
-      ) : (
+      )}
+      {!isRolling && (
         <button
           type="button"
           className={trailingChip}
@@ -384,14 +401,21 @@ export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' })
  * only trims the Range Ladder's width in the floating row so it shares space
  * with the date control instead of claiming the whole row.
  */
-export function FilterControls({ variant = 'floating' }: { variant?: 'floating' | 'inset' }) {
+export function FilterControls({
+  variant = 'floating',
+  exactDates,
+}: {
+  variant?: 'floating' | 'inset';
+  /** Forwarded to DateRangeControl - see its own docs for why a surface opts out. */
+  exactDates?: boolean;
+}) {
   const tier = useAppStore((s) => s.tier);
   const setTier = useAppStore((s) => s.setTier);
   const system = useAppStore((s) => s.unitSystem);
 
   return (
     <>
-      <DateRangeControl variant={variant} />
+      <DateRangeControl variant={variant} exactDates={exactDates} />
       <RangeLadder
         steps={tierSteps(system)}
         value={tier}

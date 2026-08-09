@@ -6,7 +6,7 @@ import { ResultsPanel } from '../components/panel/ResultsPanel';
 import { AppNav } from '../components/widgets/AppNav';
 import { BannedCountriesSheet } from '../components/widgets/BannedCountriesSheet';
 import { ScoreInfoSheet } from '../components/widgets/ScoreInfoSheet';
-import { SearchDialog } from '../components/widgets/SearchDialog';
+import { SearchScreen } from '../components/widgets/SearchScreen';
 import { LocationBar, TopControls } from '../components/widgets/TopControls';
 import { WeatherLayerControl } from '../components/widgets/WeatherLayerControl';
 import { WelcomeOverlay } from '../components/widgets/WelcomeOverlay';
@@ -66,7 +66,7 @@ export default function App() {
       ) : (
         <WelcomeOverlay />
       )}
-      <SearchDialog />
+      <SearchScreen />
       <ScoreInfoSheet />
       <BannedCountriesSheet />
     </div>

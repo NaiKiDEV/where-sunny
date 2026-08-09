@@ -14,6 +14,7 @@ import { formatDistance } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { ButtonGhost } from '../ui/ButtonGhost';
 import { ArrivalCard } from './ArrivalCard';
+import { DriveSheetPlaceholder } from './DriveSheetPlaceholder';
 import { RecenterChip } from './RecenterChip';
 import { RoadAheadStrip } from './RoadAheadStrip';
 import { TripProgressHeader } from './TripProgressHeader';
@@ -156,7 +157,6 @@ export function InTripView() {
     tripComplete,
     distanceToNextKm,
     remainingKm,
-    legFraction,
     offRoute,
     progress,
   } = deriveTripHud({ run, stops: orderedStopList, chain, live: live.coord });
@@ -173,7 +173,7 @@ export function InTripView() {
   const nextStopCoord: LatLon | null = nextStop
     ? { lat: nextStop.place.lat, lon: nextStop.place.lon }
     : null;
-  const { flags: roadFlags, arrivalHour, tempTrend } = useRouteAhead({
+  const { flags: roadFlags, arrivalHour, tempTrend, pending: roadPending } = useRouteAhead({
     live: live.coord,
     headingDeg: headingForAhead,
     nextStop: nextStopCoord,
@@ -203,7 +203,19 @@ export function InTripView() {
   const arrivalClock = etaMinutes !== null ? addMinutesToClock(etaMinutes) : null;
 
   const locating = live.coord === null && (live.status === 'locating' || live.status === 'idle');
-  const statusMessage = live.coord === null ? (locating ? 'Locating you…' : live.error) : null;
+  // Why the sheet cannot show a drive yet, or null when it can. Every branch
+  // ends in a message: an unexplained placeholder is worse than a slow one, and
+  // `live.error` is null on some failure paths, so it cannot be the last word.
+  const blockedMessage =
+    live.coord === null
+      ? locating
+        ? 'Locating you…'
+        : (live.error ?? 'Location unavailable')
+      : stopCount === 0
+        ? // Every stop is hidden by the banned-country filter, so there is
+          // nothing to drive to. Saying so beats an empty card (§8).
+          'No stops to drive to on this trip.'
+        : null;
 
   // Design node nMBod ("Trip Progress"): one segment per leg of the chain
   // (anchor -> stop 1 -> ... -> last stop, so stopCount legs total), the first
@@ -230,93 +242,97 @@ export function InTripView() {
           visible={!following && live.status === 'tracking'}
           onRecenter={() => setFollowing(true)}
         />
-        {statusMessage ? (
-          <p className="intrip-status" role="status">
-            {statusMessage}
-          </p>
-        ) : stopCount === 0 ? (
-          // Every stop is hidden by the banned-country filter, so there is
-          // nothing to drive to. Saying so beats an empty overlay (§8).
-          <p className="intrip-status" role="status">
-            No stops to drive to on this trip.
-          </p>
-        ) : (
-          <div className="intrip-sheet">
-            {noStopsLeft && (
-              <div className="intrip-arrived" role="status">
-                <p className="intrip-arrived-text">
-                  {tripComplete && finalStopName
-                    ? `You've arrived at ${finalStopName}`
-                    : 'No stops left - the last one was skipped'}
-                </p>
-                <div className="intrip-nav intrip-nav-centered">
+        {/* The sheet is always mounted, holding its full height from the first
+            frame. It used to be replaced by a small floating line of text while
+            the first fix landed, which moved the map under the driver's thumb
+            the moment the real card took over. */}
+        <div className="intrip-sheet">
+          {blockedMessage !== null ? (
+            <DriveSheetPlaceholder message={blockedMessage} busy={locating} />
+          ) : (
+            <>
+              {noStopsLeft && (
+                <div className="intrip-arrived" role="status">
+                  <p className="intrip-arrived-text">
+                    {tripComplete && finalStopName
+                      ? `You've arrived at ${finalStopName}`
+                      : 'No stops left - the last one was skipped'}
+                  </p>
+                  <div className="intrip-nav intrip-nav-centered">
+                    <ButtonGhost
+                      icon={ChevronLeft}
+                      label="Back a stop"
+                      size="compact"
+                      onClick={() => stepCursor(goBack)}
+                      className="intrip-nav-btn"
+                    />
+                    <ButtonGhost
+                      label="End trip view"
+                      size="compact"
+                      onClick={exitTripView}
+                      className="intrip-nav-btn"
+                    />
+                  </div>
+                </div>
+              )}
+              {/* Arrival sits alongside the road-ahead flags, never in place of
+                  them - swapping the whole HUD out meant one bad fix wiped the
+                  view - so RoadAheadStrip renders on its own, not nested inside
+                  the nextStop check below. */}
+              {nextStop && (
+                <ArrivalCard
+                  stop={nextStop}
+                  insight={insight}
+                  arrivalHour={arrivalHour}
+                  distanceKm={distanceToNextKm}
+                  etaMinutes={etaMinutes}
+                  arrivalClock={arrivalClock}
+                  afterSunset={afterSunset}
+                />
+              )}
+              <RoadAheadStrip
+                flags={roadFlags}
+                glare={sunGlare}
+                tempTrend={tempTrend}
+                pending={roadPending}
+              />
+              {nextStop && (
+                // A closed road or a changed plan traps a purely monotonic
+                // cursor, so the override is part of the surface.
+                <div className="intrip-nav">
                   <ButtonGhost
                     icon={ChevronLeft}
-                    label="Back a stop"
+                    label="Previous stop"
                     size="compact"
+                    disabled={cursor <= 0}
                     onClick={() => stepCursor(goBack)}
                     className="intrip-nav-btn"
                   />
                   <ButtonGhost
-                    label="End trip view"
+                    icon={ChevronRight}
+                    label="Skip to next stop"
                     size="compact"
-                    onClick={exitTripView}
+                    onClick={() => stepCursor(skipToNext)}
                     className="intrip-nav-btn"
                   />
                 </div>
+              )}
+              <div className="intrip-progress">
+                <div className="intrip-progress-track" aria-hidden="true">
+                  {Array.from({ length: stopCount }, (_, i) => (
+                    <span
+                      key={i}
+                      className={
+                        i < completedLegs ? 'intrip-progress-seg is-done' : 'intrip-progress-seg'
+                      }
+                    />
+                  ))}
+                </div>
+                {progressText && <p className="intrip-progress-text">{progressText}</p>}
               </div>
-            )}
-            {/* Arrival sits alongside the road-ahead flags, never in place of
-                them - swapping the whole HUD out meant one bad fix wiped the
-                view - so RoadAheadStrip renders on its own, not nested inside
-                the nextStop check below. */}
-            {nextStop && (
-              <ArrivalCard
-                stop={nextStop}
-                insight={insight}
-                arrivalHour={arrivalHour}
-                distanceKm={distanceToNextKm}
-                etaMinutes={etaMinutes}
-                arrivalClock={arrivalClock}
-                afterSunset={afterSunset}
-                legFraction={legFraction}
-              />
-            )}
-            <RoadAheadStrip flags={roadFlags} glare={sunGlare} tempTrend={tempTrend} />
-            {nextStop && (
-              // A closed road or a changed plan traps a purely monotonic
-              // cursor, so the override is part of the surface.
-              <div className="intrip-nav">
-                <ButtonGhost
-                  icon={ChevronLeft}
-                  label="Previous stop"
-                  size="compact"
-                  disabled={cursor <= 0}
-                  onClick={() => stepCursor(goBack)}
-                  className="intrip-nav-btn"
-                />
-                <ButtonGhost
-                  icon={ChevronRight}
-                  label="Skip to next stop"
-                  size="compact"
-                  onClick={() => stepCursor(skipToNext)}
-                  className="intrip-nav-btn"
-                />
-              </div>
-            )}
-            <div className="intrip-progress">
-              <div className="intrip-progress-track" aria-hidden="true">
-                {Array.from({ length: stopCount }, (_, i) => (
-                  <span
-                    key={i}
-                    className={i < completedLegs ? 'intrip-progress-seg is-done' : 'intrip-progress-seg'}
-                  />
-                ))}
-              </div>
-              {progressText && <p className="intrip-progress-text">{progressText}</p>}
-            </div>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

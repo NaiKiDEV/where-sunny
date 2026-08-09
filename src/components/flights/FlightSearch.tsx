@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CalendarDays } from 'lucide-react';
 import { nearestFlightAirport } from "../../core/airports/nearest";
 import type { Airport } from "../../core/airports/types";
 import {
@@ -11,6 +12,7 @@ import { useAirports } from "../../hooks/useAirports";
 import { useTravelDates } from '../../hooks/useTravelDates';
 import { formatDistance } from "../../lib/format";
 import { useAppStore } from "../../state/store";
+import { SectionLabel } from '../ui/SectionLabel';
 import {
   AirportPicker,
   FlightProviderLinks,
@@ -123,6 +125,10 @@ export function FlightSearch() {
 
   return (
     <div className="flight-search">
+      {/* Design nodes p1CorO / dVp1N: the tab's two blocks each carry a Section
+          Label, the same micro-heading every other list on the search screen
+          uses, with the qualifier the design writes in its meta slot. */}
+      <SectionLabel text="Route" meta="one way or return" />
       <div className="flight-route">
         <RouteEnd
           side="From"
@@ -150,26 +156,36 @@ export function FlightSearch() {
           onClose={() => setPicking(null)}
         />
       )}
+      {/* Design nodes aOHVg / Ein6m: caps label over a filled box carrying a
+          calendar glyph and the date. The glyph lives beside a real
+          `type="date"` input rather than replacing it - the platform picker is
+          the whole point of the control. */}
       <div className="flight-search-dates">
         <label className="flight-search-date">
           Depart
-          <input
-            type="date"
-            value={departDate}
-            min={todayIso()}
-            onChange={(e) => setDepartDate(e.target.value)}
-          />
+          <span className="flight-date-box">
+            <CalendarDays className="flight-date-box-icon" size={15} strokeWidth={2} aria-hidden />
+            <input
+              type="date"
+              value={departDate}
+              min={todayIso()}
+              onChange={(e) => setDepartDate(e.target.value)}
+            />
+          </span>
         </label>
         <label className="flight-search-date">
           <span>
             Return <span className="flight-search-optional">(optional)</span>
           </span>
-          <input
-            type="date"
-            value={returnDate}
-            min={departDate}
-            onChange={(e) => setReturnDate(e.target.value)}
-          />
+          <span className="flight-date-box">
+            <CalendarDays className="flight-date-box-icon" size={15} strokeWidth={2} aria-hidden />
+            <input
+              type="date"
+              value={returnDate}
+              min={departDate}
+              onChange={(e) => setReturnDate(e.target.value)}
+            />
+          </span>
         </label>
       </div>
       {isLoading && <p className="flight-links-note">Loading airport list…</p>}
@@ -184,10 +200,18 @@ export function FlightSearch() {
         </p>
       )}
       {links.length > 0 || groundUrl !== null ? (
-        <div className="flight-provider-links">
+        <>
+          <SectionLabel text="Compare prices" meta="opens in a new tab" />
+          {/* Renders its own .flight-provider-links row - no wrapper needed. */}
           <FlightProviderLinks links={links} />
-          {groundUrl !== null && <GroundTransportLink url={groundUrl} />}
-        </div>
+          {/* Its own row below the provider pills (design node SaqV6), not a
+              fourth chip in them - it is the alternative to flying. */}
+          {groundUrl !== null && (
+            <div className="flight-ground-link">
+              <GroundTransportLink url={groundUrl} />
+            </div>
+          )}
+        </>
       ) : (
         !isLoading &&
         !sameAirport &&

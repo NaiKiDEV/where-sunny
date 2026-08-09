@@ -18,6 +18,7 @@ import './styles/air-quality.css';
 import './styles/best-window.css';
 import './styles/climate-profile.css';
 import './styles/date-range.css';
+import './styles/detail-hero.css';
 import './styles/detail-section.css';
 import './styles/intrip.css';
 import './styles/night-sky.css';
@@ -34,11 +35,14 @@ import './styles/you-view.css';
 // v2 design-system primitives (src/components/ui). Imported after the legacy
 // sheets so a v2 rule wins wherever the two deliberately share a class.
 import './styles/ui/button-ghost.css';
+import './styles/ui/calendar-date-row.css';
 import './styles/ui/chip.css';
 import './styles/ui/compare-bar-row.css';
 import './styles/ui/date-preset-row.css';
 import './styles/ui/day-cell.css';
+import './styles/ui/detail-fact-row.css';
 import './styles/ui/disclosure-row.css';
+import './styles/ui/fullscreen-view.css';
 import './styles/ui/hero-card.css';
 import './styles/ui/icon-button.css';
 import './styles/ui/icon-well.css';

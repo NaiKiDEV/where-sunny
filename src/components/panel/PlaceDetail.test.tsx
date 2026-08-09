@@ -130,15 +130,51 @@ describe('PlaceDetail - merged day strip', () => {
   });
 });
 
-describe('PlaceDetail - pinned score', () => {
-  it('shows the score inside the sticky header, not only in the scrolling verdict', () => {
+describe('PlaceDetail - detail hero', () => {
+  // jsdom ships no IntersectionObserver, so DetailHero never leaves its resting
+  // state here - which is exactly the state these assertions are about.
+  it('renders the verdict as a bare numeral and band word, not a score tile', () => {
     const scored = scoredPlaceFixture();
     render(<PlaceDetail scored={scored} />);
-    const header = document.querySelector('.panel-sticky-header');
-    expect(header).not.toBeNull();
-    const pinnedScore = header!.querySelector('.place-detail-score');
-    expect(pinnedScore).not.toBeNull();
-    expect(pinnedScore!.textContent).toBe(String(Math.round(scored.best.score)));
+    const numeral = document.querySelector('.detail-hero-numeral');
+    expect(numeral).not.toBeNull();
+    expect(numeral!.textContent).toBe(String(Math.round(scored.best.score)));
+    expect(document.querySelector('.detail-hero-word')).not.toBeNull();
+    // ScoreSeal belongs to Hero Card (node k2IF3z); the detail's verdict is a
+    // plain numeral column on the hero wash (node VuawZ).
+    expect(document.querySelector('.score-seal')).toBeNull();
+  });
+
+  it('states the reason for the selected day, not just its weather word', () => {
+    render(<PlaceDetail scored={scoredPlaceFixture()} />);
+    const line = document.querySelector('.detail-hero-line');
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toContain('of sun');
+    expect(line!.textContent).toContain('rain');
+  });
+
+  it('names the country beside the place name', () => {
+    render(<PlaceDetail scored={scoredPlaceFixture()} />);
+    expect(document.querySelector('.detail-hero-country')!.textContent).toBe('ES');
+  });
+});
+
+describe('PlaceDetail - at a glance', () => {
+  it('states each stat exactly once - the duplicate grid inside Hour by hour is gone', () => {
+    render(<PlaceDetail scored={scoredPlaceFixture()} />);
+    expect(document.querySelector('.day-stats-grid')).toBeNull();
+    expect(document.querySelectorAll('.glance-grid-wrap')).toHaveLength(1);
+    expect(screen.getAllByText('Sunshine')).toHaveLength(1);
+  });
+
+  it('pairs the stats into rows, so the divider can span the full width', () => {
+    // The fixture carries no apparentTempMax/uvIndexMax/windMax and no sea
+    // reading, so only the unconditional pair survives - one row, not one row
+    // per stat, and no empty trailing row.
+    render(<PlaceDetail scored={scoredPlaceFixture()} />);
+    const rows = document.querySelectorAll('.glance-row');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].querySelectorAll('.stat-pair')).toHaveLength(2);
   });
 });
 

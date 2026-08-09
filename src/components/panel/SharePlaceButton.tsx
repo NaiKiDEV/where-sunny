@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import { Share2 } from 'lucide-react';
+import { Check, Share2 } from 'lucide-react';
 import type { Place } from '../../core/types';
 import { encodePlace } from '../../core/share/placeShare';
+import { IconButton } from '../ui/IconButton';
 
 /**
  * Share a single place as a `?place=` deep link. Uses the native share sheet
  * when available and falls back to copying the URL to the clipboard - mirrors
- * the trip Share button UX (ShareTripButton in TripsView). Reuses the existing
- * `.place-detail-actions` button classes so it needs no new CSS.
+ * the trip Share button UX (ShareTripButton in TripsView).
+ *
+ * Icon-only, as the design's Detail Nav draws it (node piDWg, a `share-2`
+ * Icon Button beside the star). With no label to change, the copied-to-
+ * clipboard confirmation is a glyph swap plus the accessible name, since that
+ * fallback path gives no system UI of its own to confirm it worked.
  */
 export function SharePlaceButton({ place }: { place: Place }) {
   const [copied, setCopied] = useState(false);
@@ -32,9 +37,11 @@ export function SharePlaceButton({ place }: { place: Place }) {
   };
 
   return (
-    <button type="button" className="trip-toggle" onClick={share}>
-      <Share2 size={15} strokeWidth={2} aria-hidden />
-      {copied ? 'Link copied' : 'Share'}
-    </button>
+    <IconButton
+      icon={copied ? Check : Share2}
+      label={copied ? 'Link copied' : 'Share this place'}
+      onClick={share}
+      size={20}
+    />
   );
 }

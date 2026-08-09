@@ -135,14 +135,24 @@ export function WatchingView() {
       )}
 
       {!isLoading && hero && (
-        <HeroCard
-          kickerLeft="Best of what you watch"
-          kickerRight={formatDistance(hero.distanceKm, unitSystem)}
-          score={hero.score}
-          name={hero.place.name}
-          sub={heroSub(hero, unit)}
-          note={countryDisplayName(hero.place)}
-        />
+        // HeroCard has no onClick of its own, so this wraps it the way
+        // PlaceRow wraps its content internally - one composed control, one
+        // accessible name (mirrors ResultsList/RankedWindowsView's hero button).
+        <button
+          type="button"
+          className="watching-hero-button"
+          aria-label={`Best of what you watch, ${hero.place.name}, sun score ${Math.round(hero.score)}`}
+          onClick={() => selectPlace(hero.place.key)}
+        >
+          <HeroCard
+            kickerLeft="Best of what you watch"
+            kickerRight={formatDistance(hero.distanceKm, unitSystem)}
+            score={hero.score}
+            name={hero.place.name}
+            sub={heroSub(hero, unit)}
+            note={countryDisplayName(hero.place)}
+          />
+        </button>
       )}
 
       {!isLoading && rest.length > 0 && (

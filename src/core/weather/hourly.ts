@@ -13,6 +13,22 @@ export interface HourPoint {
   isDay: boolean;
 }
 
+/**
+ * How bright one hour is, on the 0-100 scale the score ramp reads (see
+ * lib/scoreColor.ts) - the height and colour of one bar in the hour strip
+ * (design node ibxA4 "Hour Bars", whose fills are $score-0 through $score-4).
+ *
+ * This is a clearness reading, NOT the day score in miniature: it knows only
+ * whether the sun is up and how much cloud is in the way. The daily model
+ * weighs warmth, rain and wind too, none of which the hourly fetch carries.
+ * Night is 0 rather than "no data" because a dark hour genuinely offers no
+ * sun, which is exactly what an empty bar says.
+ */
+export function hourBrightness(point: HourPoint): number {
+  if (!point.isDay) return 0;
+  return Math.round(100 - Math.min(100, Math.max(0, point.cloud)));
+}
+
 interface OpenMeteoHourly {
   time?: string[];
   temperature_2m?: (number | null)[];

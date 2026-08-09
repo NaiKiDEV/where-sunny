@@ -2,13 +2,27 @@
    Width is `fill_container` on both instances, so it stretches to its parent
    rather than carrying the canvas's 286px. Border is 2px in both states so
    the focus ring never shifts layout - only its colour changes. */
+/* Published, not private: .search-row reserves this height even on the flights
+   tab, where a title stands in for the field (see widgets.css). A field sized by
+   its own content would make that row 8px shorter there and shift every block on
+   the screen when the tab changes. */
+:root {
+  --search-field-height: 45px;
+}
+
 .search-field {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  /* [13,14] literal from the design - the --space-* scale has no 13 or 14 step. */
-  padding: 13px 14px;
+  /* Fixed height rather than one derived from padding + the input's line box:
+     45 is design node OhFHU's own height, and a control the rest of the screen
+     measures itself against must not drift with font metrics. `border-box` is
+     what folds the 2px stroke into it, as the design draws it (its stroke sits
+     inside the 45). Horizontal 12 + that border = the design's 14. */
+  box-sizing: border-box;
+  height: var(--search-field-height);
+  padding: 0 12px;
   border-radius: var(--radius-md);
   border: 2px solid var(--color-line);
   background: var(--color-surface-2);
@@ -74,8 +88,29 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  /* Anchors the hit-area overlay below. */
+  position: relative;
   color: var(--color-ink-3);
   transition: color var(--dur-fast) var(--ease-standard);
+}
+
+/* The 44px mobile floor (DESIGN-LANGUAGE §1) as an overlay rather than
+   `.touch-target`'s min-height on the button itself. This button is the one
+   control here that mounts conditionally - it appears the moment there is a
+   query - so sizing its own box resized the whole field mid-typing (measured
+   52px empty, 74px after the first keystroke). The overlay is 44px centred
+   inside a 52px field, so it stays within the field's own box and cannot
+   steal taps from the results beneath it. */
+@media (max-width: 767px) {
+  .search-field-clear::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
 
 .search-field-clear:hover,

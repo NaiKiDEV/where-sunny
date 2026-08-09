@@ -49,7 +49,11 @@ export function SearchMatchRow({ icon, name, code, region, score, onClick, class
 
   const content = (
     <span className="search-match-row-content" aria-hidden="true">
-      <IconWell icon={icon} size={36} />
+      {/* Muted, not the well's default accent: both design rows that use it here
+          (LewyG's Match Well, Tq4ZF's Airport Well) override the glyph to $ink-2,
+          because a list of twenty identical amber pins would out-shout the names
+          beside them. */}
+      <IconWell icon={icon} tone="muted" size={36} />
       <span className="search-match-row-body">
         <span className="search-match-row-name">
           {code && <span className="search-match-row-code">{code}</span>}

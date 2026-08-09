@@ -51,7 +51,7 @@ export function SearchField({
       {value.length > 0 && onClear && (
         <button
           type="button"
-          className="search-field-clear touch-target"
+          className="search-field-clear"
           aria-label="Clear search"
           onClick={onClear}
         >

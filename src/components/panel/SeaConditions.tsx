@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Waves } from 'lucide-react';
+import { Waves } from 'lucide-react';
 import {
   swimBand,
   waveComfort,
@@ -19,6 +19,7 @@ import {
   type TempUnit,
   type UnitSystem,
 } from '../../lib/format';
+import { DetailFactRow } from '../ui/DetailFactRow';
 
 const BAND_LABEL: Record<SwimBand, string> = {
   cold: 'Cold',
@@ -60,14 +61,7 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
   const [expanded, setExpanded] = useState(false);
 
   if (isLoading) {
-    return (
-      <section className="sea-conditions" aria-label="Sea conditions">
-        <button type="button" className="sea-summary" disabled>
-          <Waves size={16} strokeWidth={2} aria-hidden />
-          <span className="sea-row-text sea-row-loading">Checking sea conditions…</span>
-        </button>
-      </section>
-    );
+    return <DetailFactRow icon={Waves} label="Sea" value="Checking sea conditions…" />;
   }
 
   // Inland (null), failed probe, or empty series: silence is the default.
@@ -80,41 +74,27 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
 
   const band = swimBand(active.seaTempMax);
   const note = waveNote(active, system);
-  const canExpand = days.length > 1;
   // Tides only for the selected day itself - a fallback day's times would mislead.
   const tides = seaLevels ? tidesForDay(seaLevels, activeDate) : null;
+  const canExpand = days.length > 1 || tides !== null;
+
+  const dayHint = active.date !== activeDate ? ` · ${dayLabel(active.date)}` : '';
+  const value = `${formatTemp(active.seaTempMax, unit)}${dayHint} · ${BAND_LABEL[band]}${note ? ` · ${note}` : ''}`;
 
   return (
-    <section className="sea-conditions" aria-label="Sea conditions">
-      <button
-        type="button"
-        className="sea-summary"
-        onClick={() => canExpand && setExpanded((v) => !v)}
-        aria-expanded={canExpand ? expanded : undefined}
-        disabled={!canExpand}
-      >
-        <Waves size={16} strokeWidth={2} aria-hidden />
-        <span className="sea-row-text">
-          <span className="sea-row-label">
-            Sea {formatTemp(active.seaTempMax, unit)}
-            {active.date !== activeDate && (
-              <span className="sea-row-hint"> · {dayLabel(active.date)}</span>
-            )}
-          </span>
-          <span className={`sea-band sea-band-${band}`}>{BAND_LABEL[band]}</span>
-          {note && <span className="sea-wave">{note}</span>}
-        </span>
-        {canExpand && (
-          <ChevronDown
-            size={16}
-            strokeWidth={2}
-            aria-hidden
-            className={expanded ? 'sea-chevron sea-chevron-open' : 'sea-chevron'}
-          />
-        )}
-      </button>
+    <>
+      <DetailFactRow
+        icon={Waves}
+        label="Sea"
+        value={value}
+        onClick={canExpand ? () => setExpanded((v) => !v) : undefined}
+        expanded={canExpand ? expanded : undefined}
+      />
 
-      {tides && (
+      {/* Inside the expansion, not under the collapsed row: the four rows in
+          this section are one divided list, and a stray line between two of
+          them broke the rhythm the hairlines exist to give. */}
+      {expanded && tides && (
         <p className="sea-tides">
           High tide {tides.highs.map((h) => formatClock(h.time)).join(', ')} · low{' '}
           {tides.lows.map((l) => formatClock(l.time)).join(', ')}
@@ -124,7 +104,7 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
         </p>
       )}
 
-      {expanded && (
+      {expanded && days.length > 1 && (
         <ul className="sea-days">
           {days.map((d) => (
             <li key={d.date} className={`sea-day${d.date === activeDate ? ' is-active' : ''}`}>
@@ -146,6 +126,6 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }

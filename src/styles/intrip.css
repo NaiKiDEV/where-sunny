@@ -18,8 +18,11 @@
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: calc(var(--safe-top) + var(--space-3)) var(--space-3)
-    calc(var(--safe-bottom) + var(--space-3));
+  /* No horizontal or bottom padding: the drive sheet is edge-to-edge and glued
+     to the bottom of the screen (design node Yhp4w). Everything that floats
+     over the map insets itself instead, and the sheet carries the bottom
+     safe-area inside its own padding so its fill reaches the screen edge. */
+  padding: calc(var(--safe-top) + var(--space-3)) 0 0;
   pointer-events: none;
 }
 .intrip > *,
@@ -37,6 +40,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* Its own inset - the container no longer pads horizontally. */
+  margin: 0 var(--space-3);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   background: var(--color-night-glass);
   backdrop-filter: blur(12px);
@@ -96,36 +101,27 @@
   gap: var(--space-2);
 }
 
-/* Transient messages (locating, no stops, geolocation error) - a small
-   floating glass card, not the full drive sheet, since there is no drive
-   content yet to anchor one around. */
-.intrip-status {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-night-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--color-night-line);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 12px 32px
-    color-mix(in srgb, var(--color-night) 60%, transparent);
-  font-size: var(--text-sm);
-  color: var(--color-night-ink-2);
-  text-align: center;
-}
+/* Transient states (locating, geolocation refused, no stops) are no longer a
+   floating message card - they render as DriveSheetPlaceholder inside the sheet
+   itself, so the surface keeps its height from the first frame. See that
+   component and the .intrip-skeleton / .intrip-locating rules below. */
 
 /* The drive sheet (design node Tt1xe, "Drive Sheet") - one solid surface
    holding everything the driver needs: next stop, arrival conditions, road
    ahead, and trip progress. Nested cards drop their own box inside it
    (DESIGN-LANGUAGE §6's "cards inside a tray" rule): ArrivalCard and
-   RoadAheadStrip's roots carry no background/border/shadow of their own. */
+   RoadAheadStrip's roots carry no background/border/shadow of their own.
+
+   Edge-to-edge and flush to the bottom of the screen, top corners only. The
+   bottom safe-area lives in this padding rather than on the container so the
+   fill runs under the home indicator instead of stopping short of it. */
 .intrip-sheet {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: 20px 20px 26px;
+  padding: 20px 20px calc(26px + var(--safe-bottom));
   background: var(--color-night-2);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: 0 12px 32px
     color-mix(in srgb, var(--color-night) 60%, transparent);
   animation: reveal-rise var(--dur-slow) var(--ease-out) both;
@@ -157,7 +153,13 @@
 .intrip-nav-centered {
   justify-content: center;
 }
+/* The pair splits the row evenly instead of each pill hugging its label - two
+   different-width buttons under a full-bleed sheet read as a mistake, and an
+   even split gives the thumb a bigger, more predictable target while driving.
+   `min-width: 0` lets them shrink below their label rather than overflowing. */
 .button-ghost.intrip-nav-btn {
+  flex: 1 1 0;
+  min-width: 0;
   background: transparent;
   border-color: var(--color-night-line);
 }
@@ -172,28 +174,13 @@
 }
 
 /* Next stop (design node iGYkS, "Next Stop") - name, rough ETA, and the day's
-   Sunny Score seal. The leg-progress sliver keeps its own placement at the
-   very top of this block, ahead of the row it sits above. */
+   Sunny Score seal. No leg-progress sliver above it: the trip-progress track at
+   the foot of the sheet already answers "how far along am I", and a second bar
+   measuring a different span read as a duplicate of it. */
 .intrip-next-stop {
-  position: relative;
-  padding-top: 12px;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-.intrip-leg-progress {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--color-night-line);
-  overflow: hidden;
-}
-.intrip-leg-fill {
-  display: block;
-  height: 100%;
-  background: var(--color-amber);
-  transition: width var(--dur-base) var(--ease-standard);
 }
 .intrip-next-row {
   display: flex;
@@ -299,6 +286,12 @@
 .intrip-road-flag-dist {
   color: var(--color-night-ink-3);
 }
+/* The "nothing to flag" / "checking" chip: present so the section never reads
+   as broken, quiet enough that it does not compete with a real flag beside it. */
+.intrip-road-flag.is-quiet {
+  background: transparent;
+  color: var(--color-night-ink-3);
+}
 /* Real hazards (ice, snow) take the always-dark danger tone, not the themed
    --color-danger: this surface stays dark in both modes, so a themed red would
    shift hue with a setting that has nothing to do with it. */
@@ -347,13 +340,92 @@
   color: var(--color-night-ink-3);
 }
 
+/* ---- Placeholder state (DriveSheetPlaceholder) ---------------------------
+   The sheet's own blocks, emptied out. Each bar is sized to the line it stands
+   in for, so the card's height is the same before and after the first fix. */
+.intrip-skeleton {
+  display: block;
+  border-radius: var(--radius-pill);
+  background: var(--color-night-line);
+}
+/* Shimmer only while something is actually still coming; a settled card (no
+   fix will arrive, or no stops to drive to) holds still. Reuses the app-wide
+   `skeleton-shimmer` keyframes from panel.css with night-surface stops - the
+   themed ones there go dark in dark mode, which is the wrong direction here. */
+.intrip-skeleton.is-busy {
+  background: linear-gradient(
+    100deg,
+    var(--color-night-line) 40%,
+    color-mix(in srgb, var(--color-night-ink) 22%, transparent) 50%,
+    var(--color-night-line) 60%
+  );
+  background-size: 250% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+/* Stands in for the 32px display name. */
+.intrip-skeleton-name {
+  width: 62%;
+  height: 30px;
+  margin: 3px 0;
+}
+.intrip-skeleton-stat {
+  width: 80%;
+  height: 15px;
+  margin: 2px 0;
+}
+.intrip-skeleton-chip {
+  width: 148px;
+  height: 35px;
+}
+.intrip-skeleton-text {
+  width: 58%;
+  height: 12px;
+  margin: 2px 0;
+}
+
+/* Fills the Score Seal's 84px slot while there is no score to seal. The ring
+   sweeps only while locating; settled, it is a plain muted disc. */
+.intrip-locating {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--color-night);
+  color: var(--color-night-ink-3);
+}
+.intrip-locating.is-busy {
+  color: var(--color-amber);
+}
+.intrip-locating.is-busy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--color-amber);
+  animation: intrip-sweep 1.1s linear infinite;
+}
+@keyframes intrip-sweep {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 /* Resume-follow control (design node NhXsv, "Recenter") - the Icon Button
    primitive, enlarged to the design's 52px and recoloured off the themed
    --color-veil / --color-ink glyph it defaults to. It keeps IconButton's own
    hover lift: this is the one sanctioned floating control over the map
    (ANIMATION-LANGUAGE §4a), so the lift is the correct depth cue here. */
 .intrip-recenter {
-  align-self: center;
+  /* Right-aligned over the map, as the design places it (node U0bQr), sharing
+     its right edge with the header pill above rather than floating up the
+     middle - the sheet below is now edge-to-edge, so a centred chip had nothing
+     to line up against. */
+  align-self: flex-end;
+  margin-right: var(--space-3);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -402,14 +474,26 @@
     width: 100%;
     max-width: 460px;
   }
+  /* The container pads again here, so the floating pieces drop their own
+     insets, and the sheet stops being a bottom sheet: a 460px-wide slab welded
+     into the corner of a wide window reads as a rendering fault, not a HUD. */
+  .intrip-header,
+  .intrip-recenter {
+    margin: 0;
+  }
+  .intrip-sheet {
+    padding: 20px 20px 26px;
+    border-radius: var(--radius-xl);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .intrip-header,
-  .intrip-sheet {
+  .intrip-sheet,
+  .intrip-skeleton.is-busy,
+  .intrip-locating.is-busy::before {
     animation: none;
   }
-  .intrip-leg-fill,
   .intrip-progress-seg {
     transition: none;
   }

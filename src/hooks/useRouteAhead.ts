@@ -29,6 +29,12 @@ export interface RouteAhead {
   arrivalHour: AheadHour | null;
   /** Whether it's getting colder/warmer ahead, and to what. */
   tempTrend: TempTrend | null;
+  /**
+   * The look-ahead fetch is in flight and nothing has landed yet. Distinct from
+   * "nothing to flag": the road-ahead strip must not report a clear road on the
+   * strength of data it does not have.
+   */
+  pending: boolean;
 }
 
 interface UseRouteAheadParams {
@@ -45,7 +51,7 @@ interface FetchResult {
   samples: { distanceKm: number; hours: AheadHour[] }[];
 }
 
-const EMPTY: RouteAhead = { flags: [], arrivalHour: null, tempTrend: null };
+const EMPTY: RouteAhead = { flags: [], arrivalHour: null, tempTrend: null, pending: false };
 
 /**
  * One batched, throttled hourly call covering the next stop plus a few points
@@ -95,7 +101,9 @@ export function useRouteAhead({
   });
 
   const data = query.data;
-  if (!data) return EMPTY;
+  // No anchor key = the query never ran (no fix, no heading, nothing to sample),
+  // which is idle rather than pending.
+  if (!data) return anchorKey === null ? EMPTY : { ...EMPTY, pending: true };
 
   const nowIdx = new Date().getHours();
   // Arrival hour clamped to end-of-day rather than wrapping past midnight, so a
@@ -114,7 +122,7 @@ export function useRouteAhead({
     data.samples.map((s) => ({ distanceKm: s.distanceKm, tempC: pickHour(s.hours, nowIdx)?.temp ?? null })),
   );
 
-  return { flags: roadAheadFlags(roadSamples), arrivalHour, tempTrend };
+  return { flags: roadAheadFlags(roadSamples), arrivalHour, tempTrend, pending: false };
 }
 
 function pickHour(hours: AheadHour[], idx: number): AheadHour | null {

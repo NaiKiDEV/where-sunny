@@ -1,31 +1,35 @@
 import { useRef, useState } from 'react';
-import type { HourPoint } from '../../core/weather/hourly';
+import { hourBrightness, type HourPoint } from '../../core/weather/hourly';
 import { formatTemp } from '../../lib/format';
 import { useAppStore } from '../../state/store';
+import { SunBar } from '../ui/SunBar';
 
+/** Above this the hour is wet enough that the bar alone would understate it. */
 const RAIN_THRESHOLD = 40;
 
-function hourColor(point: HourPoint): string {
-  if (!point.isDay) return 'rgba(43, 33, 21, 0.14)';
-  // daylight: blend gray (overcast) → gold (clear) by cloud cover
-  const clearness = 1 - point.cloud / 100;
-  const gray = { r: 190, g: 185, b: 178 };
-  const gold = { r: 242, g: 179, b: 61 };
-  const r = Math.round(gray.r + (gold.r - gray.r) * clearness);
-  const g = Math.round(gray.g + (gold.g - gray.g) * clearness);
-  const b = Math.round(gray.b + (gold.b - gray.b) * clearness);
-  return `rgb(${r}, ${g}, ${b})`;
-}
+/** Track height in px - the design's own value for the hour strip (node ibxA4). */
+const HOUR_BAR_HEIGHT = 60;
 
 function formatHour(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`;
 }
 
 /**
- * 24 hour cells: night is dark, day blends gray→gold by clearness, rain gets a
- * blue underline. Tap or drag across the bar (or hover on desktop) to read any
- * hour's cloud, rain, and temperature - the hover-only tooltip left touch users
- * with no way to see the hourly breakdown.
+ * The day as 24 bars (design node ibxA4 "Hour Bars"): each hour is a `Sun Bar`
+ * whose height and colour both track how bright that hour is, over an axis
+ * marking 00/06/12/18/24.
+ *
+ * This replaced a flat heat-strip that painted the same 24 cells full-height
+ * in a hardcoded grey-to-gold blend. Two things were wrong with it: the shape
+ * carried no information, so a brilliant noon and a black midnight were the
+ * same size; and its colours were literal hex, so the one place in the app
+ * showing sunshine hour by hour was the one place not speaking the score ramp.
+ * `SunBar`'s `xs` radius variant already existed for exactly this node.
+ *
+ * The scrub readout is kept, though the design draws none. The bars answer
+ * "when is the sun out"; cloud, rain and temperature for a given hour have
+ * nowhere else on this screen to live, and on touch a hover tooltip would have
+ * left them unreachable entirely.
  */
 export function SunTimeline({ hours }: { hours: HourPoint[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -50,7 +54,6 @@ export function SunTimeline({ hours }: { hours: HourPoint[] }) {
       <div className="sun-timeline-readout" aria-live="polite">
         {active ? (
           <>
-            <span className="sun-timeline-readout-dot" style={{ background: hourColor(active) }} aria-hidden />
             <span className="sun-timeline-readout-time">{formatHour(active.hour)}</span>
             <span className="sun-timeline-readout-stats">
               {active.isDay ? `${active.cloud}% cloud` : 'Night'} · {active.precipProb}% rain ·{' '}
@@ -58,7 +61,7 @@ export function SunTimeline({ hours }: { hours: HourPoint[] }) {
             </span>
           </>
         ) : (
-          <span className="sun-timeline-readout-hint">Tap the bar for any hour</span>
+          <span className="sun-timeline-readout-hint">Tap the bars for any hour</span>
         )}
       </div>
       <div
@@ -78,7 +81,6 @@ export function SunTimeline({ hours }: { hours: HourPoint[] }) {
             type="button"
             key={point.hour}
             className={`sun-timeline-cell${point.hour === activeHour ? ' is-active' : ''}`}
-            style={{ background: hourColor(point) }}
             aria-label={`${formatHour(point.hour)}: ${
               point.isDay
                 ? `${point.cloud}% cloud, ${point.precipProb}% rain, ${formatTemp(point.temp, unit)}`
@@ -87,13 +89,14 @@ export function SunTimeline({ hours }: { hours: HourPoint[] }) {
             onFocus={() => setActiveHour(point.hour)}
             onClick={() => setActiveHour(point.hour)}
           >
+            <SunBar score={hourBrightness(point)} trackHeight={HOUR_BAR_HEIGHT} radius="xs" />
             {point.precipProb >= RAIN_THRESHOLD && point.isDay && <span className="sun-timeline-rain" />}
           </button>
         ))}
       </div>
       <div className="sun-timeline-scale" aria-hidden>
-        <span>0</span>
-        <span>6</span>
+        <span>00</span>
+        <span>06</span>
         <span>12</span>
         <span>18</span>
         <span>24</span>

@@ -1,8 +1,9 @@
-import { ThermometerSnowflake, ThermometerSun } from 'lucide-react';
+import { Thermometer } from 'lucide-react';
 import { anomaly, dateNormal, describeDatePart } from '../../core/climate/normals';
 import type { LatLon } from '../../core/types';
 import { useClimateNormals } from '../../hooks/useClimateNormals';
 import { useAppStore } from '../../state/store';
+import { DetailFactRow } from '../ui/DetailFactRow';
 
 const FAHRENHEIT_PER_CELSIUS = 1.8;
 
@@ -18,7 +19,9 @@ interface AnomalyNoteProps {
  * "~6° warmer than typical for mid-July" - the selected day's forecast tmax
  * against the ten-year normal for that calendar date. Renders nothing while
  * normals load, on error, or when the difference is within ±3 °C, so it only
- * appears when there is genuinely something to say.
+ * appears when there is genuinely something to say. The design names one
+ * plain thermometer glyph regardless of direction, so warmer and cooler share
+ * the same icon rather than swapping ThermometerSun/ThermometerSnowflake.
  *
  * Passive on the normals query (`enabled: false`): a one-line aside is not
  * worth a ~115 kB archive fetch on every detail open, so it renders off
@@ -37,12 +40,12 @@ export function AnomalyNote({ coords, date, forecastTmax }: AnomalyNoteProps) {
   const shownDelta = Math.round(
     Math.abs(unit === 'f' ? result.deltaC * FAHRENHEIT_PER_CELSIUS : result.deltaC),
   );
-  const Icon = result.direction === 'warmer' ? ThermometerSun : ThermometerSnowflake;
 
   return (
-    <p className={`anomaly-note anomaly-note-${result.direction}`}>
-      <Icon size={16} strokeWidth={2} aria-hidden />
-      ~{shownDelta}° {result.direction} than typical for {describeDatePart(date)}
-    </p>
+    <DetailFactRow
+      icon={Thermometer}
+      label="Against the average"
+      value={`~${shownDelta}° ${result.direction} than typical for ${describeDatePart(date)}`}
+    />
   );
 }

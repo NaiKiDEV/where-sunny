@@ -280,7 +280,7 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
             Trips, Watching or You answers to them. */}
         {!isDetail && tab === 'explore' && (
           <div className="drawer-controls">
-            <FilterControls variant="inset" />
+            <FilterControls variant="inset" exactDates={false} />
           </div>
         )}
         <div className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}>{view}</div>

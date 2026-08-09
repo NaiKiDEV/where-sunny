@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CalendarCheck } from 'lucide-react';
+import { Sunrise } from 'lucide-react';
 import { bestForecastWindow } from '../../core/outlook/bestWindow';
 import type { PlaceForecast } from '../../core/types';
 import { dayOfMonth, shortDayLabel } from '../../lib/format';
@@ -7,7 +7,7 @@ import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
 
 /**
- * The line itself: calendar glyph, a caller-written span, and the average in
+ * The line itself: sunrise glyph, a caller-written span, and the average in
  * the app's score colours. Shared with the cross-place ranking, which writes a
  * different span (no "best" prefix, and full dates because a ranked window can
  * cross a month) but must not drift on the badge - that is the part carrying
@@ -28,7 +28,7 @@ export function BestWindowLine({
 }) {
   const content = (
     <>
-      <CalendarCheck size={16} strokeWidth={2} aria-hidden />
+      <Sunrise size={17} strokeWidth={2} aria-hidden />
       <span className="best-window-text">
         {children} · avg{' '}
         <span

@@ -16,7 +16,10 @@ export interface ScorePartMeta {
 export const SCORE_PART_META: Record<ScorePartId, ScorePartMeta> = {
   sun: { label: 'Sunshine', Icon: Sun, barClass: 'breakdown-bar-sun' },
   warmth: { label: 'Warmth', Icon: Thermometer, barClass: 'breakdown-bar-warmth' },
-  cloud: { label: 'Clouds', Icon: Cloud, barClass: 'breakdown-bar-cloud' },
+  // "Clear sky", not "Clouds" (design node cLjM5): the part scores the absence
+  // of cloud, so naming it after what it rewards keeps the label and the sign
+  // of its points pointing the same way.
+  cloud: { label: 'Clear sky', Icon: Cloud, barClass: 'breakdown-bar-cloud' },
   rain: { label: 'Rain risk', Icon: CloudRain, barClass: 'breakdown-bar-rain' },
   // Shares the rain bar colour on purpose: chance and amount are one family,
   // and reusing it keeps the palette to the colours panel.css already defines.

@@ -1,38 +1,48 @@
 /* ============ best travel window (when should I go?) ============ */
 /* Imported by BestWindowChip.tsx - kept out of panel.css deliberately.
-   One quiet inline note between the day strip and the outlook strip; a warm
-   amber tint (the note sits on the panel surface, where a surface tint would
-   vanish). Everything derives from tokens.css variables. */
+   One quiet inline note between the day strip and the outlook strip (v2
+   design node QSDA5 > K7yoZU): a warm $wash-hi fill with a $hero-line border,
+   the same hero-adjacent family as .hero-card and .suggestion-offer-card.
+   Everything derives from tokens.css variables. */
 
 .best-window {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-hero-soft) 55%, transparent);
+  padding: 11px 14px;
+  border: 1px solid var(--color-hero-line);
+  border-radius: var(--radius-md);
+  background: var(--color-wash-hi);
   font-family: inherit;
   font-size: var(--text-sm);
+  line-height: 1.35;
   text-align: left;
-  color: var(--color-ink-2);
+  color: var(--color-ink);
 }
 
 .best-window svg {
-  color: var(--color-amber-deep);
+  color: var(--color-amber-text);
+}
+
+.best-window-text {
+  color: var(--color-ink);
 }
 
 button.best-window {
   cursor: pointer;
   transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
 }
 
+/* Resting border is the hero line already (the design has no separate hover
+   state), so hover deepens the fill instead of swapping the border colour -
+   the ink-2 border swap that used to live here fought the design's constant
+   $hero-line border. */
 button.best-window:hover {
-  border-color: var(--color-ink-2);
-  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-amber) 32%, transparent);
+  border-color: var(--color-amber-deep);
 }
 
 .best-window-avg {

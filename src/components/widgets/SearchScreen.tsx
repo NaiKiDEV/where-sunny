@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapPin, Plane, Star, type LucideIcon } from 'lucide-react';
 import { searchAirports } from '../../core/airports/search';
 import { airportToPlace, type Airport } from '../../core/airports/types';
@@ -9,15 +9,16 @@ import { useAirports } from '../../hooks/useAirports';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { FlightSearch } from '../flights/FlightSearch';
 import { useGeolocation } from '../../hooks/useGeolocation';
-import { countryFlag } from '../../lib/format';
 import { MAX_PINS, useAppStore } from '../../state/store';
 import { ButtonGhost } from '../ui/ButtonGhost';
+import { FullscreenView } from '../ui/FullscreenView';
 import { SearchField } from '../ui/SearchField';
 import { SearchMatchRow } from '../ui/SearchMatchRow';
 import { SectionLabel } from '../ui/SectionLabel';
-import { useEscapeKey, useFocusTrap } from './overlayHooks';
+import { useEscapeKey, useReturnFocus } from './overlayHooks';
 import { Segmented } from './Segmented';
-import { SearchEmptyState } from './SearchEmptyState';
+import { SearchBrightest } from './SearchBrightest';
+import { SearchRecents } from './SearchRecents';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MIN_QUERY = 2;
@@ -28,6 +29,14 @@ const DEST_TABS: { id: DestMode; label: string }[] = [
   { id: 'airport', label: 'Airports' },
   { id: 'flights', label: 'Flights' },
 ];
+
+/** Hint under the tabs (design nodes i2j49U / eJ13q / k4Gy8R), one per mode. */
+const HINTS: Record<DestMode, string> = {
+  explore: 'Any town, beach or trailhead · we score it the same way we score home.',
+  airport:
+    'Any airport with scheduled flights, by IATA/ICAO code or name. Tap one for its forecast, official site and Wikipedia.',
+  flights: 'Price a route between any two airports. Dates start from your travel window and stay editable.',
+};
 
 function matchToPlace(match: GeoMatch): Place {
   return {
@@ -65,7 +74,10 @@ interface ResultRowProps {
 /**
  * One place/airport result: SearchMatchRow rendered scoreless (GeoMatch and
  * Airport carry no score before a forecast loads - docs/V2-MIGRATION-STATE.md
- * §4a) plus a watch toggle alongside it.
+ * §4a) plus a watch toggle alongside it. The design draws the toggle on its
+ * airport row (node nY4wL) and a score pill in its place row's slot; with no
+ * score to put there, the toggle stands in for both so watching a place never
+ * requires opening it first.
  */
 function ResultRow({
   icon,
@@ -94,7 +106,21 @@ function ResultRow({
   );
 }
 
-export function SearchDialog() {
+/**
+ * Search: places, airports, or a flight route (v2 design nodes tBiTU, a7xUsh,
+ * w4cMq - "05 Search", "05b · airports", "05c · flights").
+ *
+ * A FullscreenView, not a dialog. The design draws all three as whole screens
+ * with the tab dock still on its perch, and the reason shows up the moment a
+ * query returns more than a handful of rows: a card capped at 70dvh left the
+ * results a scroll region a few rows tall inside a page that could not scroll.
+ *
+ * The screens have no heading of their own - the tabs and the hint say what you
+ * are doing. Only the two modes without tabs need a title: flights puts one
+ * where the query field would be (node wEXLl), and origin - which the design
+ * never drew - keeps one because nothing else on it explains the ask.
+ */
+export function SearchScreen() {
   const searchMode = useAppStore((s) => s.searchMode);
   const openSearch = useAppStore((s) => s.openSearch);
   const closeSearch = useAppStore((s) => s.closeSearch);
@@ -113,13 +139,13 @@ export function SearchDialog() {
   const [matches, setMatches] = useState<GeoMatch[]>([]);
   const [isSearching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
 
   const isOpen = searchMode !== null;
   const isAirport = searchMode === 'airport';
   const isFlights = searchMode === 'flights';
-  const isDestination = searchMode === 'explore' || searchMode === 'airport' || isFlights;
   const isExplore = searchMode === 'explore';
+  const isOrigin = searchMode === 'origin';
+  const isDestination = isExplore || isAirport || isFlights;
   const pinnedKeys = new Set(pinned.map((p) => p.key));
   const isPinLimitReached = pinned.length >= MAX_PINS;
 
@@ -133,13 +159,11 @@ export function SearchDialog() {
     (m) => !isBanned({ country: m.country, countryCode: m.countryCode }),
   );
 
-  // Full-overlay contract (§7.1): focus lands on the query input, Tab stays
-  // inside, Escape closes, and focus returns to the trigger chip afterwards.
-  // No ref is passed for initial focus - SearchField sits first among the
-  // dialog's focusable controls, so the trap's own "first focusable" fallback
-  // already lands on it, and SearchField's own `autoFocus` gets there first.
-  useFocusTrap(isOpen, dialogRef);
+  // Escape backs out, and focus returns to the chip that opened the screen.
+  // No focus trap: the dock stays visible and tappable here (FullscreenView
+  // explains why), so Tab has to be able to reach it.
   useEscapeKey(isOpen, closeSearch);
+  useReturnFocus(isOpen);
 
   // Geocoding only backs the place modes; airports search a bundled list
   // locally and the flights tab has its own pickers.
@@ -169,30 +193,22 @@ export function SearchDialog() {
       cancelled = true;
       clearTimeout(handle);
     };
-  }, [trimmed, isOpen, isAirport]);
+  }, [trimmed, isOpen, isAirport, isFlights]);
 
   if (!isOpen) return null;
 
-  const title =
-    searchMode === 'origin'
-      ? 'Where are you starting from?'
-      : isAirport
-        ? 'Find an airport'
-        : isFlights
-          ? 'Find flights'
-          : 'Explore a destination';
   const placeholder = isAirport ? 'Airport code or name - e.g. FRA' : 'Search a city or town…';
-  const ariaLabel =
-    searchMode === 'origin'
-      ? 'Set your starting point'
-      : isAirport
-        ? 'Find an airport'
-        : isFlights
-          ? 'Search flight prices'
-          : 'Add a place of interest';
+  const ariaLabel = isOrigin
+    ? 'Set your starting point'
+    : isAirport
+      ? 'Find an airport'
+      : isFlights
+        ? 'Search flight prices'
+        : 'Add a place of interest';
+  const hint = isDestination ? HINTS[searchMode as DestMode] : null;
 
   const pickPlace = (match: GeoMatch) => {
-    if (searchMode === 'origin') {
+    if (isOrigin) {
       setOrigin({ lat: match.lat, lon: match.lon, label: match.name });
     } else {
       const place = matchToPlace(match);
@@ -240,19 +256,16 @@ export function SearchDialog() {
   const isAllBanned = showPlaceEmpty && matches.length > 0;
 
   return (
-    <div className="search-backdrop" onClick={closeSearch}>
-      <div
-        ref={dialogRef}
-        className="search-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={ariaLabel}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="search-title">{title}</h2>
-        <div className="search-row">
-          {!isFlights && (
+    <FullscreenView ariaLabel={ariaLabel} docked className="search-screen">
+      {/* Origin has no tabs and no drawn design to lean on, so its title stays a
+          block of its own above the field rather than sharing the row the way
+          the flights title (which replaces the field) does. */}
+      {isOrigin && <h2 className="search-title">Where are you starting from?</h2>}
+      <div className="search-row">
+        {isFlights ? (
+          <h2 className="search-title">Find flights</h2>
+        ) : (
+          <>
             <SearchField
               value={query}
               onChange={setQuery}
@@ -261,55 +274,46 @@ export function SearchDialog() {
               ariaLabel={ariaLabel}
               autoFocus
             />
-          )}
-          <button type="button" className="search-cancel touch-target" onClick={closeSearch}>
-            Cancel
-          </button>
-        </div>
-        {isDestination && (
-          <Segmented
-            options={DEST_TABS}
-            value={searchMode as DestMode}
-            onChange={(mode) => openSearch(mode)}
-            ariaLabel="Search places, airports, or flights"
-            variant="inset"
-          />
+          </>
         )}
-        {searchMode === 'origin' && (
-          <ButtonGhost
-            icon={MapPin}
-            label={geoStatus === 'locating' ? 'Locating…' : 'Use my location'}
-            onClick={locate}
-            disabled={geoStatus === 'locating'}
-          />
-        )}
-        {searchMode === 'explore' && (
-          <p className="search-hint">
-            Tap any place to see its full forecast, then watch it or start there. Works for tiny
-            villages far outside your travel range too.
-            {isPinLimitReached && ` You're watching ${MAX_PINS} places - the max.`}
-          </p>
-        )}
-        {isAirport && (
-          <p className="search-hint">
-            Look up any airport with scheduled flights by IATA/ICAO code or name. Tap for its
-            forecast, official site, and Wikipedia.
-          </p>
-        )}
-        {geoError && <p className="search-error">{geoError}</p>}
-        {searchError && <p className="search-error">{searchError}</p>}
-        {isSearching && <p className="search-hint">Searching…</p>}
-        {isAirport && airportsLoading && trimmed.length >= MIN_QUERY && (
-          <p className="search-hint">Loading airport list…</p>
-        )}
+        <button type="button" className="search-cancel touch-target" onClick={closeSearch}>
+          Cancel
+        </button>
+      </div>
+      {isDestination && (
+        <Segmented
+          options={DEST_TABS}
+          value={searchMode as DestMode}
+          onChange={(mode) => openSearch(mode)}
+          ariaLabel="Search places, airports, or flights"
+          variant="inset"
+        />
+      )}
+      {isOrigin && (
+        <ButtonGhost
+          icon={MapPin}
+          label={geoStatus === 'locating' ? 'Locating…' : 'Use my location'}
+          onClick={locate}
+          disabled={geoStatus === 'locating'}
+        />
+      )}
+      {hint && (
+        <p className="search-hint">
+          {hint}
+          {isExplore && isPinLimitReached && ` You're watching ${MAX_PINS} places - the max.`}
+        </p>
+      )}
+      {geoError && <p className="search-error">{geoError}</p>}
+      {searchError && <p className="search-error">{searchError}</p>}
+      {isSearching && <p className="search-hint">Searching…</p>}
+      {isAirport && airportsLoading && hasQuery && <p className="search-hint">Loading airport list…</p>}
 
-        {isFlights ? (
-          <FlightSearch />
-        ) : isExplore && trimmed.length === 0 ? (
-          <SearchEmptyState />
-        ) : isAirport ? (
-          <>
-            {hasQuery && <SectionLabel text="Airports" meta={airportMatches.length} />}
+      {isFlights ? (
+        <FlightSearch />
+      ) : isAirport ? (
+        <section className="search-section" aria-label="Airport matches">
+          {hasQuery && <SectionLabel text="Airports" meta={`${airportMatches.length} found`} />}
+          {airportMatches.length > 0 && (
             <ul className="search-results">
               {airportMatches.map((airport) => {
                 const isWatched = pinnedKeys.has(airportPinKey(airport));
@@ -318,7 +322,7 @@ export function SearchDialog() {
                     key={airport.key}
                     icon={Plane}
                     code={airport.iata || undefined}
-                    name={`${countryFlag(airport.country)} ${airport.name}`}
+                    name={airport.name}
                     meta={`${[airport.municipality, airport.country].filter(Boolean).join(', ')} · tap for details`}
                     isWatched={isWatched}
                     isPinLimitReached={isPinLimitReached}
@@ -329,52 +333,69 @@ export function SearchDialog() {
                 );
               })}
             </ul>
-            {showAirportEmpty && (
-              <p className="search-empty">
-                No airports match &ldquo;{trimmed}&rdquo; - try the IATA or ICAO code, or the city
-                name.
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            {hasQuery && <SectionLabel text="Matches" meta={visibleMatches.length} />}
-            <ul className="search-results">
-              {visibleMatches.map((match) => {
-                const isPinned = pinnedKeys.has(`p${match.id}`);
-                return (
-                  <ResultRow
-                    key={match.id}
-                    icon={MapPin}
-                    name={`${countryFlag(match.country.length === 2 ? match.country : '')} ${match.name}`}
-                    meta={`${[match.admin1, match.country].filter(Boolean).join(', ')}${searchMode === 'origin' ? ' · tap to start here' : ' · tap for details'}`}
-                    isWatched={isPinned}
-                    isPinLimitReached={isPinLimitReached}
-                    onSelect={() => pickPlace(match)}
-                    onTogglePin={() => togglePlacePin(match)}
-                    pinLabel={isPinned ? `Stop watching ${match.name}` : `Watch ${match.name}`}
-                  />
-                );
-              })}
-            </ul>
-            {showPlaceEmpty && (
-              <p className="search-empty">
-                {isAllBanned ? (
-                  <>
-                    Every match for &ldquo;{trimmed}&rdquo; sits in a banned country - check your ban
-                    list in settings.
-                  </>
-                ) : (
-                  <>
-                    No places match &ldquo;{trimmed}&rdquo; - try a broader search, or a larger town
-                    nearby.
-                  </>
-                )}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+          )}
+          {showAirportEmpty && (
+            <p className="search-empty">
+              No airports match &ldquo;{trimmed}&rdquo; - try the IATA or ICAO code, or the city
+              name.
+            </p>
+          )}
+        </section>
+      ) : (
+        <>
+          {hasQuery && (
+            <section className="search-section" aria-label="Place matches">
+              <SectionLabel text="Matches" meta={`${visibleMatches.length} found`} />
+              {visibleMatches.length > 0 && (
+                <ul className="search-results">
+                  {visibleMatches.map((match) => {
+                    const isPinned = pinnedKeys.has(`p${match.id}`);
+                    return (
+                      <ResultRow
+                        key={match.id}
+                        icon={MapPin}
+                        name={match.name}
+                        meta={`${[match.admin1, match.country].filter(Boolean).join(', ')}${isOrigin ? ' · tap to start here' : ' · tap for details'}`}
+                        isWatched={isPinned}
+                        isPinLimitReached={isPinLimitReached}
+                        onSelect={() => pickPlace(match)}
+                        onTogglePin={() => togglePlacePin(match)}
+                        pinLabel={isPinned ? `Stop watching ${match.name}` : `Watch ${match.name}`}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+              {showPlaceEmpty && (
+                <p className="search-empty">
+                  {isAllBanned ? (
+                    <>
+                      Every match for &ldquo;{trimmed}&rdquo; sits in a banned country - check your
+                      ban list in settings.
+                    </>
+                  ) : (
+                    <>
+                      No places match &ldquo;{trimmed}&rdquo; - try a broader search, or a larger
+                      town nearby.
+                    </>
+                  )}
+                </p>
+              )}
+            </section>
+          )}
+          {/* Recents and the ranked shortlist stay put while a query runs - the
+              design shows all three at once (node tBiTU), because a recent is a
+              way back to somewhere you already looked at, not a stand-in for a
+              search you have not typed yet. Origin mode skips both: they lead to
+              a place detail, which is not what "where do you start" is asking. */}
+          {!isOrigin && (
+            <>
+              <SearchRecents />
+              <SearchBrightest />
+            </>
+          )}
+        </>
+      )}
+    </FullscreenView>
   );
 }
