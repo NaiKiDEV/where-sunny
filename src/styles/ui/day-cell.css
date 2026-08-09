@@ -1,0 +1,103 @@
+/* ============ day cell (pqWWb) ============
+   One column of the day strip: weekday label, nested SunBar, temperature.
+   Now the shape behind PlaceDetail's merged 16-day strip too (v2 B8 "one
+   continuous scale") as well as the Best-days WeekDayColumn's sibling - the
+   two states below (.is-window, :disabled) exist for that strip: days
+   outside the traveller's chosen span rest dimmer, and days 8-16 (which
+   carry a score but cannot drive the rest of the surface - no hourly, sea,
+   air or consensus data reaches that far) render as non-interactive, dashed
+   cells rather than pretend to be selectable. */
+
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-width: 52px;
+  padding: 8px 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+
+/* SunBar's width prop is a shape override the .pen instances never use here -
+   the day-strip bar is a fixed 10px track, so it is sized through this class
+   hook instead of passing a shape prop for a value that never varies. */
+.day-cell-bar {
+  width: 10px;
+}
+
+.day-cell-label,
+.day-cell-temp {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): this sits in a panel strip, not
+   over the map, so hover/selected shift fill and border only - no lift. */
+.day-cell:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  border-color: var(--color-line);
+}
+
+.day-cell:active:not(:disabled) {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+/* Inside the caller's chosen date range - full opacity against the dimmer
+   0.55 resting state above, independent of selection. */
+.day-cell.is-window {
+  opacity: 1;
+}
+
+/* The only real selected-state on the root (see DayCell.tsx) - a steady
+   fill/border that reads as "chosen" independent of hover, per §4a's
+   selected-state rule. */
+.day-cell.is-selected {
+  opacity: 1;
+  background: var(--color-surface-2);
+  border-color: var(--color-line-strong);
+}
+
+.day-cell.is-selected:hover:not(:disabled) {
+  background: var(--color-surface-3);
+}
+
+.day-cell.is-selected .day-cell-label {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* Non-interactive tail (see DayCell.tsx `disabled`): a dashed hairline
+   instead of a transparent one, and a touch more visible than the plain 0.55
+   resting dim so the cell reads as "present, just lower confidence" rather
+   than "broken". The :not(:disabled) guards above already keep hover/active
+   feedback off; this only needs the opacity and the dash. */
+.day-cell:disabled {
+  border-style: dashed;
+  border-color: var(--color-line);
+  opacity: 0.7;
+}
+
+.day-cell:disabled.is-window {
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-cell:active:not(:disabled) {
+    transform: none;
+  }
+}

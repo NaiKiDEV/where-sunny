@@ -1,0 +1,100 @@
+/* Search Field (v2 design node OhFHU) - the query control on search surfaces.
+   Width is `fill_container` on both instances, so it stretches to its parent
+   rather than carrying the canvas's 286px. Border is 2px in both states so
+   the focus ring never shifts layout - only its colour changes. */
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  /* [13,14] literal from the design - the --space-* scale has no 13 or 14 step. */
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-line);
+  background: var(--color-surface-2);
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+/* The canvas shows the field mid-typing, i.e. focused - amber is that state,
+   not the resting one. A surface control (search dialog, not floating map
+   chrome), so the shift is colour-only, never a lift (ANIMATION-LANGUAGE §4a). */
+.search-field:focus-within {
+  border-color: var(--color-amber);
+}
+
+.search-field-icon {
+  color: var(--color-ink-2);
+  flex-shrink: 0;
+}
+
+.search-field-input {
+  flex: 1;
+  /* Replaces "Search Spacer": that node is a flex spring in the canvas, which
+     here is just the input growing to push the clear button to the edge. */
+  min-width: 0;
+  font: inherit;
+  /* 16px literal, not --text-base (0.95rem/~15px) - iOS Safari zooms the page
+     on focusing an input under 16px, so this size is a floor, not a style choice. */
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-ink);
+  background: none;
+  border: none;
+  outline: none;
+  /* The design's "Search Caret" node is a hand-drawn cursor standing in for a
+     focus state Pencil cannot render - colour the input's real caret instead
+     of rendering a caret element. */
+  caret-color: var(--color-amber-deep);
+}
+
+.search-field-input::placeholder {
+  color: var(--color-ink-2);
+}
+
+/* Chrome/Safari decorate type="search" with their own clear/results affordances
+   that duplicate `.search-field-clear` and ignore the field's styling. */
+.search-field-input::-webkit-search-decoration,
+.search-field-input::-webkit-search-cancel-button,
+.search-field-input::-webkit-search-results-button,
+.search-field-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+}
+
+/* The wrapper's amber border on :focus-within is already a full, layout-stable
+   focus indicator that fires for the same event as the input's own
+   :focus-visible. Keeping both would draw a second ring tight around just the
+   input's box, sitting inside the pill and fighting the wrapper's - see
+   global.css for the shared button/input :focus-visible rule this overrides. */
+.search-field-input:focus-visible {
+  outline: none;
+}
+
+.search-field-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-ink-3);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.search-field-clear:hover,
+.search-field-clear:focus-visible {
+  color: var(--color-amber-deep);
+}
+
+.search-field-clear:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-field,
+  .search-field-clear {
+    transition: none;
+  }
+
+  .search-field-clear:active {
+    transform: none;
+  }
+}

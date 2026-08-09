@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin, Star } from 'lucide-react';
+import { MapPin, Plane, Star, type LucideIcon } from 'lucide-react';
 import { searchAirports } from '../../core/airports/search';
 import { airportToPlace, type Airport } from '../../core/airports/types';
 import type { Place } from '../../core/types';
@@ -11,6 +11,10 @@ import { FlightSearch } from '../flights/FlightSearch';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { countryFlag } from '../../lib/format';
 import { MAX_PINS, useAppStore } from '../../state/store';
+import { ButtonGhost } from '../ui/ButtonGhost';
+import { SearchField } from '../ui/SearchField';
+import { SearchMatchRow } from '../ui/SearchMatchRow';
+import { SectionLabel } from '../ui/SectionLabel';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
 import { Segmented } from './Segmented';
 import { SearchEmptyState } from './SearchEmptyState';
@@ -45,6 +49,51 @@ function airportPinKey(airport: Airport): string {
   return `p:${airport.key}`;
 }
 
+interface ResultRowProps {
+  icon: LucideIcon;
+  name: string;
+  /** Airport IATA code, badged before the name. Places have none. */
+  code?: string;
+  meta: string;
+  isWatched: boolean;
+  isPinLimitReached: boolean;
+  onSelect: () => void;
+  onTogglePin: () => void;
+  pinLabel: string;
+}
+
+/**
+ * One place/airport result: SearchMatchRow rendered scoreless (GeoMatch and
+ * Airport carry no score before a forecast loads - docs/V2-MIGRATION-STATE.md
+ * §4a) plus a watch toggle alongside it.
+ */
+function ResultRow({
+  icon,
+  name,
+  code,
+  meta,
+  isWatched,
+  isPinLimitReached,
+  onSelect,
+  onTogglePin,
+  pinLabel,
+}: ResultRowProps) {
+  return (
+    <li className="search-result-row">
+      <SearchMatchRow icon={icon} name={name} code={code} region={meta} onClick={onSelect} />
+      <button
+        type="button"
+        className={`pin-toggle${isWatched ? ' is-pinned' : ''}`}
+        aria-label={pinLabel}
+        disabled={!isWatched && isPinLimitReached}
+        onClick={onTogglePin}
+      >
+        <Star size={18} strokeWidth={2} fill={isWatched ? 'currentColor' : 'none'} aria-hidden />
+      </button>
+    </li>
+  );
+}
+
 export function SearchDialog() {
   const searchMode = useAppStore((s) => s.searchMode);
   const openSearch = useAppStore((s) => s.openSearch);
@@ -64,7 +113,6 @@ export function SearchDialog() {
   const [matches, setMatches] = useState<GeoMatch[]>([]);
   const [isSearching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const isOpen = searchMode !== null;
@@ -87,7 +135,10 @@ export function SearchDialog() {
 
   // Full-overlay contract (§7.1): focus lands on the query input, Tab stays
   // inside, Escape closes, and focus returns to the trigger chip afterwards.
-  useFocusTrap(isOpen, dialogRef, inputRef);
+  // No ref is passed for initial focus - SearchField sits first among the
+  // dialog's focusable controls, so the trap's own "first focusable" fallback
+  // already lands on it, and SearchField's own `autoFocus` gets there first.
+  useFocusTrap(isOpen, dialogRef);
   useEscapeKey(isOpen, closeSearch);
 
   // Geocoding only backs the place modes; airports search a bundled list
@@ -200,6 +251,21 @@ export function SearchDialog() {
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="search-title">{title}</h2>
+        <div className="search-row">
+          {!isFlights && (
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              onClear={() => setQuery('')}
+              placeholder={placeholder}
+              ariaLabel={ariaLabel}
+              autoFocus
+            />
+          )}
+          <button type="button" className="search-cancel touch-target" onClick={closeSearch}>
+            Cancel
+          </button>
+        </div>
         {isDestination && (
           <Segmented
             options={DEST_TABS}
@@ -209,25 +275,13 @@ export function SearchDialog() {
             variant="inset"
           />
         )}
-        {!isFlights && (
-          <input
-            ref={inputRef}
-            className="search-input"
-            type="search"
-            placeholder={placeholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        )}
         {searchMode === 'origin' && (
-          <button
-            type="button"
-            className="search-locate touch-target"
+          <ButtonGhost
+            icon={MapPin}
+            label={geoStatus === 'locating' ? 'Locating…' : 'Use my location'}
             onClick={locate}
             disabled={geoStatus === 'locating'}
-          >
-            <MapPin size={15} aria-hidden /> {geoStatus === 'locating' ? 'Locating…' : 'Use my location'}
-          </button>
+          />
         )}
         {searchMode === 'explore' && (
           <p className="search-hint">
@@ -255,30 +309,23 @@ export function SearchDialog() {
           <SearchEmptyState />
         ) : isAirport ? (
           <>
+            {hasQuery && <SectionLabel text="Airports" meta={airportMatches.length} />}
             <ul className="search-results">
               {airportMatches.map((airport) => {
                 const isWatched = pinnedKeys.has(airportPinKey(airport));
                 return (
-                  <li key={airport.key} className="search-result-row">
-                    <button type="button" className="search-result" onClick={() => pickAirport(airport)}>
-                      <span className="search-result-name">
-                        {airport.iata && <span className="search-result-code">{airport.iata}</span>}
-                        {countryFlag(airport.country)} {airport.name}
-                      </span>
-                      <span className="search-result-meta">
-                        {[airport.municipality, airport.country].filter(Boolean).join(', ')} · tap for details
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`pin-toggle${isWatched ? ' is-pinned' : ''}`}
-                      aria-label={isWatched ? `Stop watching ${airport.name}` : `Watch ${airport.name}`}
-                      disabled={!isWatched && isPinLimitReached}
-                      onClick={() => toggleAirportPin(airport)}
-                    >
-                      <Star size={18} strokeWidth={2} fill={isWatched ? 'currentColor' : 'none'} aria-hidden />
-                    </button>
-                  </li>
+                  <ResultRow
+                    key={airport.key}
+                    icon={Plane}
+                    code={airport.iata || undefined}
+                    name={`${countryFlag(airport.country)} ${airport.name}`}
+                    meta={`${[airport.municipality, airport.country].filter(Boolean).join(', ')} · tap for details`}
+                    isWatched={isWatched}
+                    isPinLimitReached={isPinLimitReached}
+                    onSelect={() => pickAirport(airport)}
+                    onTogglePin={() => toggleAirportPin(airport)}
+                    pinLabel={isWatched ? `Stop watching ${airport.name}` : `Watch ${airport.name}`}
+                  />
                 );
               })}
             </ul>
@@ -291,30 +338,22 @@ export function SearchDialog() {
           </>
         ) : (
           <>
+            {hasQuery && <SectionLabel text="Matches" meta={visibleMatches.length} />}
             <ul className="search-results">
               {visibleMatches.map((match) => {
                 const isPinned = pinnedKeys.has(`p${match.id}`);
                 return (
-                  <li key={match.id} className="search-result-row">
-                    <button type="button" className="search-result" onClick={() => pickPlace(match)}>
-                      <span className="search-result-name">
-                        {countryFlag(match.country.length === 2 ? match.country : '')} {match.name}
-                      </span>
-                      <span className="search-result-meta">
-                        {[match.admin1, match.country].filter(Boolean).join(', ')}
-                        {searchMode === 'origin' ? ' · tap to start here' : ' · tap for details'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`pin-toggle${isPinned ? ' is-pinned' : ''}`}
-                      aria-label={isPinned ? `Stop watching ${match.name}` : `Watch ${match.name}`}
-                      disabled={!isPinned && isPinLimitReached}
-                      onClick={() => togglePlacePin(match)}
-                    >
-                      <Star size={18} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
-                    </button>
-                  </li>
+                  <ResultRow
+                    key={match.id}
+                    icon={MapPin}
+                    name={`${countryFlag(match.country.length === 2 ? match.country : '')} ${match.name}`}
+                    meta={`${[match.admin1, match.country].filter(Boolean).join(', ')}${searchMode === 'origin' ? ' · tap to start here' : ' · tap for details'}`}
+                    isWatched={isPinned}
+                    isPinLimitReached={isPinLimitReached}
+                    onSelect={() => pickPlace(match)}
+                    onTogglePin={() => togglePlacePin(match)}
+                    pinLabel={isPinned ? `Stop watching ${match.name}` : `Watch ${match.name}`}
+                  />
                 );
               })}
             </ul>

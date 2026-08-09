@@ -23,6 +23,7 @@ export function TripSuggestionsView() {
   const seedTripId = useAppStore((s) => s.suggestSeedTripId);
   const trips = useAppStore((s) => s.trips);
   const unitSystem = useAppStore((s) => s.unitSystem);
+  const origin = useAppStore((s) => s.origin);
 
   const seedTrip = useMemo(
     () => (seedTripId === null ? null : (trips.find((t) => t.id === seedTripId) ?? null)),
@@ -34,7 +35,15 @@ export function TripSuggestionsView() {
   const { range } = useTravelDates('week');
   const dateLabel = formatDateRangeCompact(range);
 
-  const { result, isLoading } = useTripSuggestions(params, seedTrip);
+  const { result, isLoading, candidateCount } = useTripSuggestions(params, seedTrip);
+
+  // The dates already have their own chip in the controls below, so the
+  // header names what the search actually covers instead of repeating them -
+  // falling back to the span only pre-origin, when there is nothing else to
+  // report yet.
+  const headerSub = origin
+    ? `From ${origin.label} · ${candidateCount} ${candidateCount === 1 ? 'place' : 'places'} in range`
+    : dateLabel;
 
   const onUse = (suggestion: Suggestion) => {
     // Named for the span it answers, so several saved suggestions stay tellable
@@ -53,7 +62,7 @@ export function TripSuggestionsView() {
       dateControl={<DateRangeControl variant='inset' />}
       result={result}
       isLoading={isLoading}
-      dateLabel={dateLabel}
+      headerSub={headerSub}
       seedTripName={seedTrip?.name ?? null}
       unitSystem={unitSystem}
       onUse={onUse}

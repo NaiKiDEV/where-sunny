@@ -49,36 +49,41 @@ export function RoadAheadStrip({ flags, glare, tempTrend }: RoadAheadStripProps)
 
   const TrendIcon = tempTrend?.direction === 'cooling' ? ThermometerSnowflake : ThermometerSun;
 
-  // No role="status": every chip carries a distance that changes with each GPS
-  // fix, so a live region re-announced the whole strip every few hundred metres
-  // of driving. It is a glanceable channel, not a notification one.
+  // No role="status" on the flags row: every chip carries a distance that
+  // changes with each GPS fix, so a live region re-announced the whole strip
+  // every few hundred metres of driving. It is a glanceable channel, not a
+  // notification one. The section itself still carries the label, both
+  // visibly (design node p504IL, "Road Label") and via aria-label.
   return (
-    <div className="intrip-road-ahead" aria-label="Conditions on the road ahead">
-      {flags.map((flag) => {
-        const { Icon, label, hazard } = FLAG_VISUALS[flag.kind];
-        return (
-          <span key={flag.kind} className={`intrip-road-flag${hazard ? ' is-hazard' : ''}`}>
-            <Icon size={16} strokeWidth={2} aria-hidden />
-            <span className="intrip-road-flag-label">{label}</span>
-            <span className="intrip-road-flag-dist">{formatDistance(flag.distanceKm, system)} ahead</span>
+    <section className="intrip-road-ahead" aria-label="Conditions on the road ahead">
+      <p className="intrip-section-label">Road ahead</p>
+      <div className="intrip-road-flags">
+        {flags.map((flag) => {
+          const { Icon, label, hazard } = FLAG_VISUALS[flag.kind];
+          return (
+            <span key={flag.kind} className={`intrip-road-flag${hazard ? ' is-hazard' : ''}`}>
+              <Icon size={15} strokeWidth={2} aria-hidden />
+              <span className="intrip-road-flag-label">{label}</span>
+              <span className="intrip-road-flag-dist">{formatDistance(flag.distanceKm, system)} ahead</span>
+            </span>
+          );
+        })}
+        {tempTrend && (
+          <span className="intrip-road-flag">
+            <TrendIcon size={15} strokeWidth={2} aria-hidden />
+            <span className="intrip-road-flag-label">
+              {tempTrend.direction === 'cooling' ? 'Cooling to' : 'Warming to'} {formatTemp(tempTrend.toTempC, unit)}
+            </span>
+            <span className="intrip-road-flag-dist">{formatDistance(tempTrend.distanceKm, system)} ahead</span>
           </span>
-        );
-      })}
-      {tempTrend && (
-        <span className="intrip-road-flag">
-          <TrendIcon size={16} strokeWidth={2} aria-hidden />
-          <span className="intrip-road-flag-label">
-            {tempTrend.direction === 'cooling' ? 'Cooling to' : 'Warming to'} {formatTemp(tempTrend.toTempC, unit)}
+        )}
+        {glare && (
+          <span className="intrip-road-flag is-sun">
+            <Sun size={15} strokeWidth={2} aria-hidden />
+            <span className="intrip-road-flag-label">Sun glare</span>
           </span>
-          <span className="intrip-road-flag-dist">{formatDistance(tempTrend.distanceKm, system)} ahead</span>
-        </span>
-      )}
-      {glare && (
-        <span className="intrip-road-flag is-sun">
-          <Sun size={16} strokeWidth={2} aria-hidden />
-          <span className="intrip-road-flag-label">Sun glare</span>
-        </span>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 }

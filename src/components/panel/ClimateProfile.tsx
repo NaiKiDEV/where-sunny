@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { CalendarRange, ChevronDown } from 'lucide-react';
 import {
   bestMonths,
   formatMonthRanges,
@@ -15,6 +13,7 @@ import { useClimateNormals } from '../../hooks/useClimateNormals';
 import { formatTempBare, type TempUnit } from '../../lib/format';
 import { scoreColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
+import { SectionLabel } from '../ui/SectionLabel';
 
 /** Tallest sunshine bar in px; hours scale against a 12 h/day ceiling. */
 const BAR_MAX_PX = 44;
@@ -29,6 +28,14 @@ interface ClimateProfileProps {
 
 function rainDotCount(rainDays: number): number {
   return Math.min(MAX_RAIN_DOTS, Math.round(rainDays / RAIN_DAYS_PER_DOT));
+}
+
+/** The single sunniest month by average daily sunshine, for the header meta. */
+function brightestMonth(monthly: MonthlyNormal[]): number | null {
+  if (monthly.length === 0) return null;
+  return monthly.reduce((best, m) =>
+    m.sunshineHoursPerDay > best.sunshineHoursPerDay ? m : best,
+  ).month;
 }
 
 function MonthColumn({
@@ -68,40 +75,34 @@ function MonthColumn({
 }
 
 /**
- * "Best time to visit": a collapsed row that expands into a 12-month climate
- * profile (sunshine bar, rain dots, typical tmax) reduced from ten years of
- * archive data. Collapsed by default so the archive fetch only fires when the
- * user asks - and is then cached forever per ~11 km cell.
+ * 12-month climate profile (sunshine bar, rain dots, typical tmax) reduced
+ * from ten years of archive data. Renders inside the "About this place"
+ * DetailSection, which mounts its body only once opened - that mount is the
+ * gate that keeps the ~115 kB archive fetch from firing until the user asks,
+ * so this component no longer needs a disclosure of its own. Once fetched,
+ * normals are cached forever per ~11 km cell.
  */
 export function ClimateProfile({ coords }: ClimateProfileProps) {
-  const [expanded, setExpanded] = useState(false);
-  const { normals, isLoading, isError } = useClimateNormals(coords, expanded);
+  const { normals, isLoading, isError } = useClimateNormals(coords);
   const unit = useAppStore((s) => s.unit);
   const currentMonth = new Date().getMonth() + 1;
   const season = normals ? seasonNote(normals.monthly, coords.lat) : null;
+  const brightest = normals ? brightestMonth(normals.monthly) : null;
 
   return (
-    <section className="climate" aria-label="Best time to visit">
-      <button
-        type="button"
-        className="climate-toggle"
-        aria-expanded={expanded}
-        onClick={() => setExpanded((open) => !open)}
-      >
-        <CalendarRange size={16} strokeWidth={2} aria-hidden />
-        Best time to visit
-        <ChevronDown
-          size={16}
-          strokeWidth={2}
-          className={expanded ? 'climate-chevron climate-chevron-open' : 'climate-chevron'}
-          aria-hidden
-        />
-      </button>
+    <section className="climate" aria-label="Sun through the year">
+      <SectionLabel
+        text={
+          brightest !== null
+            ? `Sun through the year · ${monthName(brightest)} is the brightest`
+            : 'Sun through the year'
+        }
+      />
 
-      {expanded && isLoading && <p className="climate-note">Reading ten years of weather…</p>}
-      {expanded && isError && <p className="climate-note">Couldn&rsquo;t load climate history.</p>}
+      {isLoading && <p className="climate-note">Reading ten years of weather…</p>}
+      {isError && <p className="climate-note">Couldn&rsquo;t load climate history.</p>}
 
-      {expanded && normals && (
+      {normals && (
         <div className="climate-body">
           <div className="climate-chart" role="img" aria-label={chartLabel(normals, unit)}>
             {normals.monthly.map((m) => (

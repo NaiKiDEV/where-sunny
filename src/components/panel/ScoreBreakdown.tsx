@@ -72,19 +72,12 @@ export function ScoreBreakdown({ day }: { day: ScoredDay }) {
 
   return (
     <div className="breakdown">
-      <div className="breakdown-head">
-        <span className="breakdown-title">Why {breakdown.score}?</span>
-        <span className="breakdown-word">{scoreWord(breakdown.score)}</span>
-      </div>
       <div className="breakdown-rows">
         {breakdown.parts.map((part) => {
           const meta = SCORE_PART_META[part.id];
           const fill = part.maxPoints === 0 ? 0 : Math.abs(part.points / part.maxPoints);
           return (
             <div key={part.id} className="breakdown-row">
-              <span className="breakdown-icon" aria-hidden>
-                <meta.Icon size={17} strokeWidth={2} />
-              </span>
               <span className="breakdown-body">
                 <span className="breakdown-row-head">
                   <span className="breakdown-label">{meta.label}</span>
@@ -104,6 +97,9 @@ export function ScoreBreakdown({ day }: { day: ScoredDay }) {
           );
         })}
       </div>
+      <p className="breakdown-total">
+        {breakdown.score} out of 100 · {scoreWord(breakdown.score)}
+      </p>
       {breakdown.isCapped && (
         <p className="breakdown-capped">
           Penalties outweigh everything the day offers - the score bottoms out at 0.

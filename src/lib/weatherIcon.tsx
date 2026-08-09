@@ -16,9 +16,9 @@ export interface WeatherVisual {
   color: string;
 }
 
-const SUN = 'var(--color-sun-600)';
+const SUN = 'var(--color-amber-deep)';
 const SKY = 'var(--color-sky)';
-const CLOUD = 'var(--color-ink-faint)';
+const CLOUD = 'var(--color-ink-2)';
 
 // WMO weather codes → line icon + tone. Grouped the same way as describeWeather.
 const WEATHER_VISUALS: [Set<number>, WeatherVisual][] = [

@@ -1,9 +1,10 @@
 /* ============ travel dates (preset row + range picker) ============ */
 /* Imported by TopControls.tsx - kept out of widgets.css deliberately.
-   The row is assembled from primitives rather than new shapes: .segmented for
-   the presets, .icon-chip for the trailing action, .select-chip for the frozen
-   span, and the shared .menu-* popover for the tray. Only the row's layout and
-   the tray's own contents are new here, and everything derives from tokens. */
+   The row is assembled from primitives rather than new shapes:
+   ui/DatePresetRow for the presets, .icon-chip for the trailing action,
+   .select-chip for the frozen span, and the shared .menu-* popover for the
+   tray. Only the row's layout and the tray's own contents are new here, and
+   everything derives from tokens. */
 
 .date-range {
   position: relative;
@@ -14,11 +15,9 @@
 }
 
 /* ---- drawer layout: two rows on purpose ----
-   Four legible presets, the tier chip and the calendar chip do not fit 288px of
-   drawer content (the four labels alone measure 194px at --text-sm/600, and the
-   two chips need ~290px between them), so the previous single row hid two of
-   the four presets behind a sideways scroll. Rather than shrink the labels, the
-   header gives the presets a row of their own:
+   The presets, the tier chip and the calendar chip do not fit one row of
+   288px of drawer content, so the header gives the presets a row of their
+   own:
 
      row 1  [Today][Tomorrow][Weekend][7 days]
      row 2  [Day trip           v] [cal]
@@ -38,27 +37,49 @@
 
 /* Row 1, whole. The frozen span takes the same slot: it reads as a sentence
    (dates, a night count, the control that drops it) and earns the width. */
-.drawer-controls .date-range .segmented,
+.drawer-controls .date-range .date-preset-row,
 .drawer-controls .date-range-span {
   flex: 1 1 100%;
 }
 
-/* Options grow into whatever the row leaves, so the padding below is a floor,
-   not the resting look: at 320px it is what makes all four fit (194 of labels
-   + 72 of padding + 6 of inter-option gaps = 272 of 288), and on any wider
-   phone the grow spreads the slack evenly and they read as roomy as the 13px
-   default elsewhere. The 6px the track used to spend on its own horizontal
-   padding is now slack too - the vertical half of that padding had to go so the
-   options' 44px hit box is the whole control's height (widgets.css), and the
-   horizontal half went with it to keep the fill flush on every edge.
-   The 7px vertical stays in step with the base option; only the 9px is ours. */
-.drawer-controls .date-range .segmented-option {
-  flex: 1 0 auto;
-  padding: 7px 9px;
-}
+/* No force-fit here, on purpose. Segmented's old override crammed its shared
+   track's options down to 7px/9px so all four fit inside 288px - but
+   DatePresetRow's four Chips are independent pills at Chip's own 11px/14px
+   padding (chip.css), which IS Chip's real geometry, not a per-context
+   override (DESIGN-LANGUAGE §6: variants change fill, never geometry). The
+   row grows and wraps its chips instead (ui/date-preset-row.css), so at 288px
+   they settle onto two lines rather than squeezing or hiding an option
+   off-screen. */
 
 .drawer-controls .date-range-chip--inset {
   order: 1;
+}
+
+/* ---- floating layout: the presets sit over the map ----
+   The design only ever draws this row inside a sheet, so it carries Chip's
+   flat surface fill. In the desktop floating cluster it sits over map tiles
+   beside .location-chip and .icon-chip, which both take the glass treatment -
+   an unfrosted chip there reads as a different family of control.
+   Fill and shadow only: Chip's geometry is its own (DESIGN-LANGUAGE §6 bans
+   re-declaring pill geometry per context), and this is the same floating/inset
+   split .select-chip--inset and .date-range-chip--inset already model, just
+   from the other side. The selected chip keeps its solid amber - it is meant
+   to read as chosen, not as glass. */
+.top-controls .date-preset-row .chip:not(.is-selected) {
+  background: var(--color-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-chip);
+}
+
+.top-controls .date-preset-row .chip:not(.is-selected):hover:not(:disabled) {
+  background: var(--color-glass);
+  border-color: var(--color-line);
+  box-shadow: var(--shadow-soft);
+}
+
+.top-controls .date-preset-row .chip.is-selected {
+  box-shadow: var(--shadow-chip);
 }
 
 /* With the wrapper gone, the tray anchors to .drawer-controls (already
@@ -87,7 +108,7 @@
    drawer's solid surface the floating cues come off again, exactly as
    .select-chip--inset does for the value chips. */
 .date-range-chip--inset {
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -138,7 +159,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .date-range-label {
@@ -164,7 +185,7 @@
 }
 
 .date-range-field input:hover {
-  border-color: var(--color-ink-faint);
+  border-color: var(--color-ink-2);
 }
 
 /* Honest hedging when the span runs past the forecast horizon (or has started).
@@ -173,5 +194,5 @@
   margin: 0;
   font-size: var(--text-xs);
   line-height: 1.45;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }

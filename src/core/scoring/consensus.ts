@@ -20,6 +20,13 @@ export interface DayConsensus {
   max: number;
   spread: number;
   level: AgreementLevel;
+  /**
+   * Total independent models with any forecast data this call - the
+   * denominator for "X of Y models agree". `scores.length` is the numerator
+   * (how many specifically voted for THIS date): a model can have data
+   * overall and still miss one date, per the docstring below.
+   */
+  modelCount: number;
 }
 
 function levelForSpread(spread: number): AgreementLevel {
@@ -37,8 +44,10 @@ export function modelConsensus(
   models: ModelForecast[],
   prefs: ComfortPrefs = DEFAULT_COMFORT,
 ): DayConsensus[] {
-  const [reference, ...rest] = models.filter((m) => m.days.length > 0);
+  const active = models.filter((m) => m.days.length > 0);
+  const [reference, ...rest] = active;
   if (!reference) return [];
+  const modelCount = active.length;
 
   return reference.days.map((refDay) => {
     const scores: ModelScore[] = [
@@ -51,6 +60,14 @@ export function modelConsensus(
     const values = scores.map((s) => s.score);
     const min = Math.min(...values);
     const max = Math.max(...values);
-    return { date: refDay.date, scores, min, max, spread: max - min, level: levelForSpread(max - min) };
+    return {
+      date: refDay.date,
+      scores,
+      min,
+      max,
+      spread: max - min,
+      level: levelForSpread(max - min),
+      modelCount,
+    };
   });
 }

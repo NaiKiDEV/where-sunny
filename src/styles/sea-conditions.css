@@ -1,6 +1,6 @@
 /* ============ sea conditions (coastal places only) ============ */
 /* Imported by SeaConditions.tsx - kept out of panel.css deliberately.
-   Everything derives from tokens.css variables so both themes stay intentional. */
+   Everything derives from tokens.css variables. */
 
 .sea-conditions {
   display: flex;
@@ -31,7 +31,7 @@
 }
 
 .sea-summary:hover:not(:disabled) {
-  border-color: var(--color-ink-faint);
+  border-color: var(--color-ink-2);
 }
 
 .sea-summary > svg {
@@ -50,7 +50,7 @@
 }
 
 .sea-row-loading {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .sea-row-label {
@@ -60,15 +60,15 @@
 
 .sea-row-hint {
   font-weight: 500;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .sea-wave {
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
-/* Swim band pill: sea-blue for the bracing end, sun accent for the warm end,
-   built with color-mix on tokens so it adapts to the active theme. */
+/* Swim band pill: sea-blue for the bracing end, amber for the warm end, built
+   with color-mix on tokens so it adapts to the active theme. */
 .sea-band {
   display: inline-flex;
   align-items: center;
@@ -85,17 +85,17 @@
 }
 
 .sea-band-pleasant {
-  background: color-mix(in srgb, var(--color-sun-500) 22%, transparent);
+  background: color-mix(in srgb, var(--color-amber) 22%, transparent);
 }
 
 .sea-band-warm {
-  background: color-mix(in srgb, var(--color-sun-600) 30%, transparent);
+  background: color-mix(in srgb, var(--color-amber-deep) 30%, transparent);
 }
 
 .sea-chevron {
   flex: none;
   margin-left: auto;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   transition: transform var(--dur-fast) var(--ease-standard);
 }
 
@@ -110,11 +110,11 @@
   padding: 2px var(--space-3);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .sea-tides-range {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* The revealed forecast window rises in when the card expands; collapse is an
@@ -145,7 +145,7 @@
 .sea-day-label {
   flex: none;
   width: 5.5em;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .sea-day-temp {
@@ -157,11 +157,11 @@
 .sea-day-wave {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .sea-day-empty {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 @media (prefers-reduced-motion: reduce) {

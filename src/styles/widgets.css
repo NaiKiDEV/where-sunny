@@ -36,6 +36,9 @@
   }
 }
 
+/* The Range Ladder's own sizing inside this floating row lives entirely in
+   ui/range-ladder.css, beside the fixed step width it exists to protect. */
+
 /* Icon actions travel as one flex group so they align as a unit instead of
    each fighting the location chip for row space. margin-left:auto pins the
    cluster to the far right on every screen, so the gap falls between it and the
@@ -81,7 +84,6 @@
 }
 
 .top-controls button,
-.top-controls .segmented,
 .top-controls .menu-backdrop,
 .top-controls .menu-popover {
   pointer-events: auto;
@@ -103,7 +105,7 @@
   gap: var(--space-2);
   padding: 9px 16px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-veil);
+  background: var(--color-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
@@ -121,7 +123,7 @@
 
 .location-chip-icon {
   flex-shrink: 0;
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 .location-chip-label {
@@ -138,13 +140,13 @@
 
 .location-chip-caret {
   flex-shrink: 0;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .fetch-hint {
   font-size: var(--text-xs);
-  color: var(--color-ink-soft);
-  background: var(--color-surface-veil);
+  color: var(--color-ink-2);
+  background: var(--color-glass);
   padding: 5px 10px;
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-chip);
@@ -165,7 +167,7 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-veil);
+  background: var(--color-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
@@ -215,15 +217,6 @@
   .location-chip {
     padding: 11px 16px;
   }
-}
-
-/* Extends .count-badge (global.css) - position and fill only. The label is the
-   primitive's --color-ink; the old #fff on sun-600 measured 2.41:1 (§2.1). */
-.icon-chip-badge {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  background: var(--color-sun-600);
 }
 
 .menu-backdrop {
@@ -278,7 +271,7 @@
    relies on source order to beat this rule at equal specificity, and a bare
    :not(:disabled) would outrank it and repaint the selected item on hover. */
 .menu-item:where(:not(:disabled)):hover {
-  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
+  background: color-mix(in srgb, var(--color-hero-soft) 55%, transparent);
 }
 
 .menu-item-icon {
@@ -286,7 +279,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
 }
 
 .menu-item-text {
@@ -302,16 +295,16 @@
 
 .menu-item-hint {
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .menu-item.is-active {
-  background: var(--color-sun-100);
-  box-shadow: inset 2px 0 0 var(--color-sun-600);
+  background: var(--color-hero-soft);
+  box-shadow: inset 2px 0 0 var(--color-amber-deep);
 }
 
 .menu-item.is-active .menu-item-label {
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
 }
 
 .menu-popover-title {
@@ -320,7 +313,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* ============ weather layer control ============ */
@@ -337,121 +330,47 @@
 }
 
 .layer-control-trigger.is-active {
-  color: var(--color-sun-700);
-  background: var(--color-sun-100);
+  color: var(--color-amber-text);
+  background: var(--color-hero-soft);
   box-shadow:
     var(--shadow-chip),
-    inset 0 0 0 1.5px var(--color-sun-500);
-}
-
-.layer-popover {
-  left: auto;
-  right: 0;
-}
-
-.layer-style {
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-line);
-}
-
-/* Layout only - the flat surface treatment comes from the control's own inset
-   variant (§7), which the call site now passes instead of being undone here. */
-.layer-style .segmented {
-  display: flex;
-  width: 100%;
-  margin-top: var(--space-1);
-}
-
-.layer-style .segmented-option {
-  flex: 1;
-  text-align: center;
-}
-
-/* Rain-movement (steering wind) arrows: an independent toggle beneath the wash
-   options, so it reads as a separate layer rather than another wash mode. */
-.layer-arrows {
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-line);
-}
-
-.layer-arrows-toggle {
-  width: 100%;
-}
-
-.layer-arrows-toggle .menu-item-text {
-  flex: 1;
-}
-
-.layer-switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 34px;
-  height: 20px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-ink-faint) 45%, transparent);
-  transition: background var(--dur-fast) var(--ease-standard);
-}
-
-.layer-switch::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-surface);
-  box-shadow: 0 1px 3px rgba(43, 33, 21, 0.35);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.layer-switch.is-on {
-  background: linear-gradient(160deg, var(--color-sun-500), var(--color-sun-600));
-}
-
-.layer-switch.is-on::after {
-  transform: translateX(14px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .layer-switch,
-  .layer-switch::after {
-    transition: none;
-  }
+    inset 0 0 0 1.5px var(--color-amber);
 }
 
 /* ============ segmented control ============ */
-/* The track carries no padding of its own, and that is what keeps the control
-   the same height as everything around it. Each option is a control in its own
-   right (role="radio"), so the 44px mobile floor has to sit on the OPTION - a
-   3px band around it then stacked on top, and the whole thing measured 50px
-   against 44px for every other control in the app. With the band gone the
-   option's height IS the track's height, on both breakpoints.
+/* v2 (design node M3oNkk): a 3px inset around a 2px gap between options, so
+   the selected option reads as a raised control-raised pill floating inside
+   a recessed track instead of an accent fill flush to the track edge. That
+   3px is a real visual requirement - at 0 the raised pill sits flush with
+   the track again and the whole point of --control-raised's shadow is lost.
 
-   The active fill is therefore flush to the track edge rather than floating
-   3px inside it - deliberate, not a side effect. Track and pill share
-   --radius-pill at the same height, so their ends trace the same curve and the
-   control reads as one capsule divided rather than a pill parked in a tray.
-   The 2px gap keeps the divider between options. */
+   Mobile is the one exception: each option already carries .touch-target's
+   44px floor, and adding 3px above and below it would measure the control at
+   50px against 44px everywhere else (DESIGN-LANGUAGE §1) - the exact
+   regression this file's previous padding:0 was written to avoid. So the
+   inset is a desktop-only affordance; mobile drops it below. */
 .segmented {
   display: inline-flex;
   gap: 2px;
-  padding: 0;
+  padding: 3px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-veil);
+  background: var(--color-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
   flex-shrink: 0;
 }
 
+@media (max-width: 767px) {
+  .segmented {
+    padding: 0;
+  }
+}
+
 /* inline-flex + centring so the .touch-target floor grows the hit box around the
-   label instead of dropping it to the top of a taller button. This padding is
-   the control's whole vertical size (the track adds none), so it sets the
-   desktop height: 7 + one --text-sm line + 7, which lands between .select-chip
-   and .location-chip. Change it and the segmented leaves that family. */
+   label instead of dropping it to the top of a taller button. Design node
+   M3oNkk's unselected "Segment Label" text paints $ink-3 - matched here.
+   Knowingly 4.10:1 at this size; a deliberate design-fidelity call. */
 .segmented-option {
   display: inline-flex;
   align-items: center;
@@ -460,33 +379,59 @@
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-3);
   white-space: nowrap;
   transition:
     background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
 }
 
 .segmented-option:hover {
   color: var(--color-ink);
 }
 
+/* Selected option is skipped: it already carries its own raised fill, and a
+   hover tint on top of control-raised would fight that fill rather than read
+   as "hovering this option". */
+.segmented-option:not(.is-active):hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+/* Press feedback (§4a elsewhere in this file uses translateY; a segmented
+   option isn't resting at an offset to sink back from, so a scale nudge
+   reads as the press instead). */
+.segmented-option:active {
+  transform: scale(0.96);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented-option:active {
+    transform: none;
+  }
+}
+
+/* Selected segment: a raised control-raised pill, not the v1 accent
+   gradient - control-raised (never --color-surface) is what keeps this pill
+   lighter than its track in dark mode and whiter than it in light. Shadow is
+   built from --color-shadow at the node's own y1/blur3 rather than reusing
+   --shadow-chip, per this file's composite-shadow convention: colour is
+   themed centrally, each surface states its own offset/blur. */
 .segmented-option.is-active {
-  background: linear-gradient(
-    160deg,
-    var(--color-sun-500),
-    var(--color-sun-600)
-  );
-  /* Ink, not white: #fff on this gradient is 1.86:1, ink is 8.48:1 (§2.1). */
+  background: var(--color-control-raised);
+  box-shadow: 0 1px 3px var(--color-shadow);
   color: var(--color-ink);
 }
 
 /* Inset variant: for solid surfaces (menus, panels) where the floating chip's
-   translucency, blur, and drop shadow read as an out-of-place hovering element.
-   Its flat sun-100 track is the same one .select-chip--inset takes, so every
-   on-surface control in the drawer header reads as one family. */
+   translucency, blur, and drop shadow read as an out-of-place hovering
+   element. Flat --color-surface-2 is the node's literal track fill - the
+   accent now lives entirely in the raised active pill above, not the track,
+   so the track itself is neutral rather than the old warm sun-100. */
 .segmented--inset {
-  background: var(--color-sun-100);
+  background: var(--color-surface-2);
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -509,11 +454,11 @@
   gap: var(--space-2);
   padding: 8px 12px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-veil);
+  background: var(--color-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   transition:
     transform var(--dur-fast) var(--ease-standard),
     box-shadow var(--dur-fast) var(--ease-standard),
@@ -528,7 +473,7 @@
 
 .select-chip-icon {
   flex-shrink: 0;
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 .select-chip-value {
@@ -539,13 +484,13 @@
 
 .select-chip-caret {
   flex-shrink: 0;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* Inset: flat chip for solid surfaces (the drawer), matching the segmented
    inset track - no veil, blur, or shadow so it sits flush on the sheet. */
 .select-chip--inset {
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -565,7 +510,7 @@
    between the selected and unselected rows. */
 .select-menu .menu-item-icon {
   width: 18px;
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 /* Lift the filter row above the scrolling results below while a popover is
@@ -580,6 +525,8 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
+  /* v1 literal, no v2 token match - --color-scrim is a much lighter tint and
+     --color-shadow a different hue; either would visibly thin this backdrop. */
   background: rgba(43, 33, 21, 0.35);
   backdrop-filter: blur(3px);
   display: flex;
@@ -630,6 +577,45 @@
   text-align: center;
 }
 
+/* Search Row: v2 SearchField (ui/search-field.css) + a plain-text Cancel,
+   replacing the raw <input class="search-input"> this dialog used to own. */
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.search-row .search-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-cancel {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--color-amber-text);
+  padding: var(--space-2) var(--space-1);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.search-cancel:hover {
+  color: var(--color-amber-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-cancel {
+    transition: none;
+  }
+}
+
+/* ButtonGhost (ui/button-ghost.css) defaults to a stretched flex item inside
+   this column layout - opt back out, same as the row it replaces used to. */
+.search-dialog .button-ghost {
+  align-self: flex-start;
+}
+
 .search-input {
   font: inherit;
   padding: 12px 16px;
@@ -640,13 +626,13 @@
 }
 
 .search-input::placeholder {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* Border shift only - the global :focus-visible ring stays. `outline: none` here
    was stripping the keyboard ring, not just the mouse one (§7). */
 .search-input:focus {
-  border-color: var(--color-sun-600);
+  border-color: var(--color-amber-deep);
 }
 
 /* Flight search tab: route pickers reuse the .flight-* styles from panel.css;
@@ -672,7 +658,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .flight-search-optional {
@@ -695,34 +681,13 @@
   border-color: var(--color-sky);
 }
 
-.search-locate {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  gap: 6px;
-  font-weight: 600;
-  font-size: var(--text-sm);
-  color: var(--color-sun-700);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-pill);
-  transition: background var(--dur-fast) var(--ease-standard);
-}
-
-/* :not(:disabled) so the wash doesn't keep offering a control that is already
-   busy geolocating; the global button:disabled rule owns the rest. */
-.search-locate:hover:not(:disabled) {
-  background: var(--color-sun-100);
-}
-
 .search-error {
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
 
 .search-hint {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
 }
 
@@ -731,7 +696,7 @@
    same left edge as the result rows it stands in for. */
 .search-empty {
   padding: var(--space-2) var(--space-3);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
   line-height: 1.45;
 }
@@ -741,359 +706,187 @@
   flex-direction: column;
 }
 
+/* Row shell for the remaining v1 callers - BannedCountriesSheet and
+   PlaceDetail. The search screen itself now uses ui/SearchMatchRow. */
 .search-result {
   width: 100%;
   text-align: left;
   padding: var(--space-3);
   border-radius: var(--radius-md);
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: var(--space-3);
   transition: background var(--dur-fast) var(--ease-standard);
 }
 
 .search-result:hover {
-  background: var(--color-sun-100);
+  background: var(--color-surface-2);
 }
 
 .search-result-name {
   font-weight: 650;
 }
 
-.search-result-meta {
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-}
-
-/* ============ welcome overlay ============ */
+/* ============ welcome overlay (v2 design node Kf2Pm, "01 First run") ============ */
+/* The very first screen, before any origin exists - a full-bleed take on the
+   app rather than a floating dialog over the map, so it owns the safe-area
+   insets itself and scrolls if the "what you get" rows push past the fold. */
 .welcome-overlay {
   position: absolute;
   inset: 0;
   z-index: var(--z-overlay);
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: var(--space-4);
-  background: linear-gradient(
-    170deg,
-    rgba(255, 243, 214, 0.75),
-    rgba(255, 253, 247, 0.55)
-  );
-  backdrop-filter: blur(4px);
+  background: var(--color-surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   animation: fade-in var(--dur-base) var(--ease-out);
 }
 
-.welcome-card {
+.welcome-content {
   width: min(440px, 100%);
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
-  padding: var(--space-6) var(--space-5);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-3);
-  animation: dialog-in var(--dur-slow) var(--ease-out);
+  /* One uniform rhythm between every major block, matching the design's own
+     Wrapper gap - simpler than a margin-top per section, and it automatically
+     covers the suggestions/attribution blocks appended after the design. */
+  gap: var(--space-5);
+  padding: calc(var(--safe-top) + var(--space-4)) var(--space-4)
+    calc(var(--safe-bottom) + var(--space-5));
+  animation: reveal-rise var(--dur-slow) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-overlay,
-  .welcome-card {
+  .welcome-content {
     animation: none;
   }
 }
 
-.welcome-mark {
-  color: var(--color-sun-500);
-  filter: drop-shadow(0 6px 16px rgba(231, 149, 20, 0.45));
+.welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.welcome-title {
+.welcome-brand-icon {
+  color: var(--color-amber-text);
+}
+
+.welcome-brand-name {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em; /* wider than --tracking-caps (0.06em) - a one-off for this wordmark */
+  text-transform: uppercase;
+  color: var(--color-ink-3); /* design node i2AhB "Brand Name" paints $ink-3 - matched */
+}
+
+.welcome-headline {
   font-family: var(--font-display);
-  font-size: var(--text-hero);
-  font-weight: 800;
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.06;
   letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
-.welcome-tagline {
-  color: var(--color-ink-soft);
-  font-size: var(--text-base);
-  max-width: 34ch;
+.welcome-lede {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+
+.welcome-ramp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.welcome-ramp-bar {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+}
+
+/* Five flat bands, not a blended gradient, so the bar reads as the same
+   discrete score ramp used everywhere else (MapLegend, SunBar) rather than
+   implying in-between colours. */
+.welcome-ramp-band {
+  flex: 1;
+  height: 100%;
+  background: var(--color-score-0);
+}
+
+.welcome-ramp-band:nth-child(2) {
+  background: var(--color-score-1);
+}
+
+.welcome-ramp-band:nth-child(3) {
+  background: var(--color-score-2);
+}
+
+.welcome-ramp-band:nth-child(4) {
+  background: var(--color-score-3);
+}
+
+.welcome-ramp-band:nth-child(5) {
+  background: var(--color-score-4);
+}
+
+.welcome-ramp-band:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.welcome-ramp-band:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.welcome-ramp-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-ink-3); /* design nodes "Gloomy"/"Glorious" ramp labels paint $ink-3 - matched */
 }
 
 .welcome-actions {
   display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  margin-top: var(--space-2);
-  flex-wrap: wrap;
-  justify-content: center;
 }
 
 .welcome-error {
   color: var(--color-danger);
   font-size: var(--text-sm);
-  max-width: 36ch;
+}
+
+.welcome-privacy {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-ink-2);
+  text-align: center;
+}
+
+.welcome-divider {
+  border: none;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.welcome-promises {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .welcome-attribution {
-  margin-top: var(--space-3);
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-}
-
-/* ============ settings menu ============ */
-.settings-menu {
-  position: relative;
-  flex-shrink: 0;
-}
-
-/* Reuses .menu-popover (pointer-events + z-index lift come with the class);
-   anchor to the right so it doesn't overflow off a right-side trigger. */
-.settings-popover {
-  right: 0;
-  left: auto;
-  width: min(300px, 84vw);
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
-
-.settings-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-/* The rows (comfort presets, score help) and the titles carry a horizontal
-   inset, so their text sits one step in from the popover edge. Match that inset
-   on the segmented control and the hint so every element shares one left edge -
-   while the rounded rows keep their breathing room from the popover sides. */
-.settings-section .segmented {
-  align-self: flex-start;
-  margin-inline-start: var(--space-3);
-}
-
-/* Compact preference rows: the title and its segmented toggle share one line
-   so the growing list of settings stays short. Only for fixed-width controls -
-   the currency/passport pickers stay stacked so their variable-length values
-   don't make the layout jump. */
-.settings-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.settings-row .menu-popover-title {
-  padding-block: 0;
-  flex-shrink: 0;
-}
-
-.settings-row .segmented {
-  align-self: center;
-  margin-inline-start: 0;
-}
-
-/* ---- currency picker (settings) ---- */
-/* Collapsed chip: same footprint the old native select had, so the section
-   doesn't shift when it expands into the search view. */
-.currency-trigger {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-line);
-  background: var(--color-sun-100);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-ink);
-  transition: border-color var(--dur-fast) var(--ease-standard);
-  flex-grow: 1;
-  width: 100%;
-  min-width: 0;
-}
-
-.currency-trigger:hover,
-.currency-trigger:focus-visible {
-  border-color: var(--color-sun-600);
-}
-
-.currency-trigger-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: start;
-  flex-grow: 1;
-}
-
-.currency-trigger-caret {
-  flex-shrink: 0;
-  color: var(--color-ink-faint);
-}
-
-.currency-code {
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-sun-700);
-  background: var(--color-sun-100);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-/* Inside the tinted trigger chip the tinted badge would vanish - flip it. */
-.currency-trigger .currency-code {
-  background: var(--color-surface);
-}
-
-/* Expands in place of the trigger chip (currency + passport pickers), opening
-   downward inside the settings popover - default -6px rise. */
-.currency-picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-  animation: popover-in var(--dur-base) var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .currency-picker {
-    animation: none;
-  }
-}
-
-.currency-picker-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-sun-600);
-  background: var(--color-surface);
-}
-
-.currency-picker-glyph {
-  flex-shrink: 0;
-  color: var(--color-ink-faint);
-}
-
-.currency-picker-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-}
-
-/* Capped so long result sets scroll inside the popover instead of pushing
-   the comfort section off-screen. */
-.currency-picker-list {
-  max-height: 200px;
-  overflow-y: auto;
-  /* Same iOS fix as the modal sheets: keep the scroll inside this list. */
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.currency-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: left;
-  padding: var(--space-2) var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-ink);
-  transition: background var(--dur-fast) var(--ease-standard);
-}
-
-/* Diluted wash, so hovering an unselected row cannot read as the selected one. */
-.currency-option:hover {
-  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
-}
-
-.currency-option.is-active {
-  background: var(--color-sun-100);
-  box-shadow: inset 2px 0 0 var(--color-sun-600);
-  color: var(--color-sun-700);
-}
-
-.currency-option-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.currency-picker-empty {
-  padding: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-}
-
-/* ---- comfort presets (settings) ---- */
-/* All that survives of the old standalone comfort popover, which was deleted
-   from the markup but shipped its ~80 lines of CSS for months (§3). These rows
-   live only inside .settings-popover now. */
-.comfort-option-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.comfort-option {
-  text-align: left;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  display: flex;
-  flex-direction: column;
-  transition: background var(--dur-fast) var(--ease-standard);
-}
-
-/* Diluted wash, so hovering an unselected preset cannot read as the selected
-   one - same rule as .menu-item above. */
-.comfort-option:hover {
-  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
-}
-
-.comfort-option.is-active {
-  background: var(--color-sun-100);
-  box-shadow: inset 2px 0 0 var(--color-sun-600);
-  color: var(--color-sun-700);
-}
-
-.comfort-option-name {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.comfort-option-range {
-  font-weight: 500;
-  color: var(--color-ink-faint);
-}
-
-.comfort-option-hint {
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
+  text-align: center;
 }
 
 /* ============ search dialog additions ============ */
@@ -1114,29 +907,12 @@
   min-width: 0;
 }
 
-/* ============ settings menu additions ============ */
-/* The score-help action is a different kind of item than the settings above it,
-   so a full-width hairline (centered in the popover's row gap) sets it apart -
-   cleaner than a top border, which read as a stray outline on the button. */
-.settings-help {
-  position: relative;
-}
-
-.settings-help::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--space-2) * -1);
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--color-line);
-}
-
 /* ============ score info sheet ============ */
 .score-info-backdrop {
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
+  /* v1 literal, same as .search-backdrop above - no v2 token match. */
   background: rgba(43, 33, 21, 0.35);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
@@ -1196,19 +972,19 @@
   width: 34px;
   height: 34px;
   border-radius: var(--radius-pill);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   transition:
     background var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
 }
 
 .score-info-close:hover {
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   color: var(--color-ink);
 }
 
 .score-info-lede {
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-size: var(--text-base);
   line-height: 1.5;
 }
@@ -1233,8 +1009,8 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  background: var(--color-sun-100);
-  color: var(--color-sun-700);
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
 }
 
 .score-info-factor-body {
@@ -1260,7 +1036,7 @@
 .score-info-factor-tag {
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
   white-space: nowrap;
 }
 
@@ -1274,14 +1050,14 @@
 
 .score-info-factor-blurb {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   line-height: 1.45;
 }
 
 .score-info-note {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -1295,13 +1071,13 @@
 
 .score-info-note p {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   line-height: 1.5;
 }
 
 .score-info-source {
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   line-height: 1.5;
 }
 
@@ -1319,7 +1095,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .banned-list {
@@ -1335,13 +1111,13 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
 }
 
 /* Built-in bans read as fixed, not actionable: no surface, muted ink. */
 .banned-row.is-locked {
   background: transparent;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .banned-row-name {
@@ -1355,14 +1131,14 @@
   font-weight: 700;
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   margin-left: 4px;
 }
 
 .banned-row-lock {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .banned-row-remove {
@@ -1373,7 +1149,7 @@
   height: 30px;
   flex-shrink: 0;
   border-radius: var(--radius-pill);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   transition:
     background var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
@@ -1386,7 +1162,7 @@
 
 .banned-empty {
   font-size: var(--text-sm);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .banned-add-input {
@@ -1420,7 +1196,6 @@
   gap: var(--space-1);
 }
 
-.recent-head,
 .suggest-head {
   display: flex;
   align-items: center;
@@ -1429,12 +1204,11 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
-.recent-head svg,
 .suggest-head svg {
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 .suggest {
@@ -1453,7 +1227,7 @@
 .suggest-region {
   font-size: var(--text-xs);
   font-weight: 650;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .suggest-chips {
@@ -1478,43 +1252,10 @@
 }
 
 .suggest-chip-country {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   font-size: var(--text-xs);
   /* .pill sets 650 for the chip; the country is the quiet half of the label. */
   font-weight: 500;
-}
-
-/* On the centered welcome card the suggestions read as a centered block, not a
-   left-aligned list; the search dialog keeps the default left alignment. */
-.welcome-card .suggest {
-  margin-top: var(--space-2);
-}
-
-.welcome-card .suggest-head,
-.welcome-card .suggest-region,
-.welcome-card .suggest-chips {
-  justify-content: center;
-}
-
-.welcome-card .suggest-region {
-  text-align: center;
-}
-
-/* IATA code badge in airport search results. The fill is the darker end of the
-   sky pair: white on --color-sky is 3.81:1 and fails §2.1, on --color-sky-text
-   it is 4.95:1. Same hue, only which end of it carries the label. */
-.search-result-code {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-caps);
-  color: #fff;
-  background: var(--color-sky-text);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  margin-right: 6px;
-  vertical-align: middle;
 }
 
 /* ============ mobile hit-area floor ============ */
@@ -1523,19 +1264,11 @@
    locate button) carry the global `.touch-target` class at their call site.
    The rows below are full-width or value-shaped text controls that must not
    widen, so they take the documented min-height half of the rule instead.
-   Measured before this block: location-chip 38, select-chip 32, comfort-option
-   35, currency rows 35. Keep this list in step with the classes above. */
+   Measured before this block: location-chip 38, select-chip 32. Keep this
+   list in step with the classes above. */
 @media (max-width: 767px) {
   .location-chip,
-  .select-chip,
-  .comfort-option,
-  .currency-option,
-  .currency-trigger {
+  .select-chip {
     min-height: 44px;
-  }
-
-  /* Column layout: keep the label optically centred once the row grows. */
-  .comfort-option {
-    justify-content: center;
   }
 }

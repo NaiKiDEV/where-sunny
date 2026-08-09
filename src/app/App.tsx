@@ -3,6 +3,7 @@ import { MapLegend } from '../components/map/MapLegend';
 import { MapView } from '../components/map/MapView';
 import { RadarTimeline } from '../components/map/RadarTimeline';
 import { ResultsPanel } from '../components/panel/ResultsPanel';
+import { AppNav } from '../components/widgets/AppNav';
 import { BannedCountriesSheet } from '../components/widgets/BannedCountriesSheet';
 import { ScoreInfoSheet } from '../components/widgets/ScoreInfoSheet';
 import { SearchDialog } from '../components/widgets/SearchDialog';
@@ -60,6 +61,7 @@ export default function App() {
           />
           <MapLegend />
           <RadarTimeline />
+          <AppNav />
         </>
       ) : (
         <WelcomeOverlay />

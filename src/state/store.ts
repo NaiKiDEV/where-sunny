@@ -16,6 +16,7 @@ import {
   removeFromWatchlist,
   sanitizeWatchlist,
 } from '../core/watchlist/watchlist';
+import type { Appearance } from '../lib/appearance';
 import type { TempUnit, UnitSystem } from '../lib/format';
 import type { Suggestion, SolverParams } from '../core/trip/solver';
 import type { Trip, TripStop } from '../core/trip/trip';
@@ -57,6 +58,14 @@ function generateId(): string {
   }
 }
 
+/** New object without `key` - `removePin` uses it so an unpinned place's open
+ * history doesn't linger forever in `watchOpenedAt`. */
+function omitKey(record: Record<string, string>, key: string): Record<string, string> {
+  const next = { ...record };
+  delete next[key];
+  return next;
+}
+
 function newTrip(name: string | undefined, origin: Origin | null, count: number): Trip {
   return {
     id: generateId(),
@@ -72,10 +81,23 @@ function newTrip(name: string | undefined, origin: Origin | null, count: number)
  * 'airport' = look up an airport by code or name; 'flights' = flight price
  * search between two airports.
  */
+/** The four surfaces the bottom tab bar routes between. */
+export type AppTab = 'explore' | 'trips' | 'watching' | 'you';
+
 export type SearchMode = 'origin' | 'explore' | 'airport' | 'flights';
 
 /** Map weather wash: off, a sunshine field, a cloud-&-rain field, or live rain radar. */
 export type OverlayMode = 'off' | 'sun' | 'rain' | 'radar';
+
+/**
+ * The You screen's own pushed sub-surfaces - passport, currency, home warmth,
+ * and the data-sources list each want a full screen rather than reopening the
+ * old settings popover, which unmounted the mobile drawer to dodge a vaul
+ * focus-trap bug. One nullable field, not four booleans: only one of the four
+ * can be open at a time, and `tab` already replaced a parallel `tripsOpen`
+ * boolean for exactly this reason - see the `tab` field below.
+ */
+export type YouDetail = 'passport' | 'currency' | 'warmth' | 'sources';
 
 /** How the wash renders: a per-point soft glow, or an interpolated filled field. */
 export type OverlayStyle = 'glow' | 'field';
@@ -115,7 +137,16 @@ interface AppState {
   dateRange: DateRange | null;
   /** Places + spans the user asked to be reminded about once forecastable. */
   watchlist: WatchEntry[];
+  /**
+   * ISO timestamp of when a pinned ("watched") place's detail was last opened,
+   * keyed by place key - the Watching screen's "Last opened" line. Only
+   * tracks currently-pinned places: `removePin` drops the entry with the pin,
+   * and a place pinned but never opened simply has none (see `selectPlace`).
+   */
+  watchOpenedAt: Record<string, string>;
   comfort: ComfortPrefs;
+  /** Light, dark, or follow the OS. Applied as data-theme on <html>; see lib/appearance. */
+  appearance: Appearance;
   /** Temperature display unit; values are stored in Celsius and converted on render. */
   unit: TempUnit;
   /** Distance/speed/height display system; values are stored metric and converted on render. */
@@ -124,6 +155,13 @@ interface AppState {
   currency: string;
   /** ISO 3166-1 alpha-2 passport country for the visa quick-check; null = unset (feature hidden). */
   passportCountry: string | null;
+  /**
+   * ISO timestamp of the moment a fresh service worker last took over the
+   * page - the You screen's "Updated N ago" line (lib/pwa.ts records it on
+   * the worker's `activated` statechange). Null until the app has lived
+   * through an update while that listener was attached; never backfilled.
+   */
+  swUpdatedAt: string | null;
   overlay: OverlayMode;
   overlayStyle: OverlayStyle;
   /** Show rain-movement (steering wind) arrows over the map; independent of the wash. */
@@ -143,7 +181,13 @@ interface AppState {
   /** Saved itineraries + which one the cart actions target. */
   trips: Trip[];
   activeTripId: string | null;
-  tripsOpen: boolean; // UI: trips surface is showing (not persisted)
+  /**
+   * Which top-level surface the nav shell is showing (not persisted - a visit
+   * starts on Explore). This is the single source of truth for the trips
+   * surface too: `tripsOpen` used to be a separate flag, and two fields for one
+   * piece of state is how they drift apart.
+   */
+  tab: AppTab;
   /**
    * Trip suggestions - the solver that sits beside the cart, never replacing it
    * (docs/plans/trip-solver.md). The surface flag and the seed are session-only;
@@ -153,7 +197,6 @@ interface AppState {
   /** Trip whose existing stops the solver must plan around; null = suggest from scratch. */
   suggestSeedTripId: string | null;
   suggestParams: SolverParams;
-  settingsOpen: boolean; // UI: settings menu popover is showing (not persisted)
   scoreInfoOpen: boolean; // UI: "how the Sunny Score works" sheet is showing (not persisted)
   /** ISO alpha-2 codes the user chose to ban, layered on top of the built-in list. */
   userBannedCountries: string[];
@@ -186,10 +229,12 @@ interface AppState {
   /** Drop watched spans that have already finished. */
   pruneWatchlist: () => void;
   setComfort: (comfort: ComfortPrefs) => void;
+  setAppearance: (appearance: Appearance) => void;
   setUnit: (unit: TempUnit) => void;
   setUnitSystem: (unitSystem: UnitSystem) => void;
   setCurrency: (currency: string) => void;
   setPassportCountry: (code: string | null) => void;
+  setSwUpdatedAt: (timestamp: string) => void;
   setOverlay: (overlay: OverlayMode) => void;
   setOverlayStyle: (style: OverlayStyle) => void;
   setWindArrows: (on: boolean) => void;
@@ -224,8 +269,24 @@ interface AppState {
   /** Move a stop to an absolute day; the core clamps to [1, dayCount + 1]. */
   moveTripStopToDay: (placeKey: string, targetDay: number) => void;
   optimizeTripOrder: () => void;
-  openTrips: () => void;
+  /** Switch top-level surface. Clears any detail so a tab always lands on itself. */
+  setTab: (tab: AppTab) => void;
+  /**
+   * A single trip's itinerary is open on top of the Trips tab. Lives here rather
+   * than inside TripsView because the nav dock has to hide for it: the itinerary
+   * is a pushed surface you back out of, not a tab you switch between.
+   */
+  itineraryOpen: boolean;
+  setItineraryOpen: (open: boolean) => void;
   closeTrips: () => void;
+  /**
+   * Which of You's own pushed surfaces is showing, if any (not persisted - a
+   * fresh visit lands on the You screen itself, same reasoning as
+   * `itineraryOpen`). `AppNav` reads it to hide the dock the same way it does
+   * for a place detail or the itinerary.
+   */
+  youDetail: YouDetail | null;
+  setYouDetail: (detail: YouDetail | null) => void;
   /** Open the suggestions surface. Pass a trip id to plan around its existing stops. */
   openSuggest: (seedTripId?: string | null) => void;
   closeSuggest: () => void;
@@ -236,8 +297,6 @@ interface AppState {
    * feature capable of destroying hand-built work.
    */
   acceptSuggestion: (suggestion: Suggestion, name?: string) => void;
-  openSettings: () => void;
-  closeSettings: () => void;
   openScoreInfo: () => void;
   closeScoreInfo: () => void;
   /** Add a country (ISO alpha-2) to the user's ban list; built-ins and dupes are ignored. */
@@ -265,11 +324,14 @@ export const useAppStore = create<AppState>()(
       timeWindow: 'today',
       dateRange: null,
       watchlist: [],
+      watchOpenedAt: {},
       comfort: DEFAULT_COMFORT,
+      appearance: 'auto',
       unit: 'c',
       unitSystem: 'metric',
       currency: inferCurrency() ?? DEFAULT_CURRENCY,
       passportCountry: null,
+      swUpdatedAt: null,
       overlay: 'off',
       overlayStyle: 'field',
       windArrows: false,
@@ -283,11 +345,12 @@ export const useAppStore = create<AppState>()(
       searchMode: null,
       trips: [],
       activeTripId: null,
-      tripsOpen: false,
+      tab: 'explore',
+      itineraryOpen: false,
+      youDetail: null,
       suggestOpen: false,
       suggestSeedTripId: null,
       suggestParams: DEFAULT_SUGGEST_PARAMS,
-      settingsOpen: false,
       scoreInfoOpen: false,
       userBannedCountries: [],
       bannedManagerOpen: false,
@@ -341,10 +404,12 @@ export const useAppStore = create<AppState>()(
           return watchlist.length === state.watchlist.length ? state : { watchlist };
         }),
       setComfort: (comfort) => set({ comfort }),
+      setAppearance: (appearance) => set({ appearance }),
       setUnit: (unit) => set({ unit }),
       setUnitSystem: (unitSystem) => set({ unitSystem }),
       setCurrency: (currency) => set({ currency }),
       setPassportCountry: (passportCountry) => set({ passportCountry }),
+      setSwUpdatedAt: (swUpdatedAt) => set({ swUpdatedAt }),
       setOverlay: (overlay) => set({ overlay }),
       setOverlayStyle: (overlayStyle) => set({ overlayStyle }),
       setWindArrows: (windArrows) => set({ windArrows }),
@@ -383,6 +448,7 @@ export const useAppStore = create<AppState>()(
           return {
             pinned: state.pinned.filter((p) => p.key !== key),
             selectedPlaceKey: state.selectedPlaceKey === key ? null : state.selectedPlaceKey,
+            watchOpenedAt: omitKey(state.watchOpenedAt, key),
           };
         }),
       pushRecentPlace: (place) =>
@@ -391,7 +457,22 @@ export const useAppStore = create<AppState>()(
           const withoutDupe = state.recentPlaces.filter((p) => p.key !== place.key);
           return { recentPlaces: [place, ...withoutDupe].slice(0, MAX_RECENT_PLACES) };
         }),
-      selectPlace: (selectedPlaceKey) => set({ selectedPlaceKey, previewPlace: null }),
+      selectPlace: (selectedPlaceKey) =>
+        set((state) => {
+          // Only pinned places are "watched" for this purpose - selectPlace
+          // also opens trip stops and sentinels like 'home', which have no
+          // presence on the Watching screen and would just grow this map
+          // forever if every opened key were recorded.
+          const isWatchedPlace =
+            selectedPlaceKey !== null && state.pinned.some((p) => p.key === selectedPlaceKey);
+          return {
+            selectedPlaceKey,
+            previewPlace: null,
+            watchOpenedAt: isWatchedPlace
+              ? { ...state.watchOpenedAt, [selectedPlaceKey]: new Date().toISOString() }
+              : state.watchOpenedAt,
+          };
+        }),
       setPreviewPlace: (previewPlace) =>
         set((state) =>
           isEffectivelyBanned(previewPlace, new Set(state.userBannedCountries))
@@ -404,7 +485,7 @@ export const useAppStore = create<AppState>()(
       createTrip: (name) =>
         set((state) => {
           const trip = newTrip(name, state.origin, state.trips.length);
-          return { trips: [...state.trips, trip], activeTripId: trip.id, tripsOpen: true };
+          return { trips: [...state.trips, trip], activeTripId: trip.id, tab: 'trips' as const };
         }),
       importTrip: (data) =>
         set((state) => {
@@ -426,7 +507,7 @@ export const useAppStore = create<AppState>()(
             stops,
             createdAt: new Date().toISOString(),
           };
-          return { trips: [...state.trips, trip], activeTripId: trip.id, tripsOpen: true };
+          return { trips: [...state.trips, trip], activeTripId: trip.id, tab: 'trips' as const };
         }),
       deleteTrip: (id) =>
         set((state) => {
@@ -494,13 +575,27 @@ export const useAppStore = create<AppState>()(
             ),
           };
         }),
-      openTrips: () => set({ tripsOpen: true, selectedPlaceKey: null, previewPlace: null }),
-      closeTrips: () => set({ tripsOpen: false, suggestOpen: false, suggestSeedTripId: null }),
+      // Leaving a tab drops the suggestions surface and You's own pushed detail
+      // with it: both are pushes on top of their tab, so neither must survive a
+      // jump to another tab and reappear later.
+      setTab: (tab) =>
+        set({
+          tab,
+          selectedPlaceKey: null,
+          previewPlace: null,
+          suggestOpen: false,
+          suggestSeedTripId: null,
+          itineraryOpen: false,
+          youDetail: null,
+        }),
+      setItineraryOpen: (itineraryOpen) => set({ itineraryOpen }),
+      closeTrips: () =>
+        set({ tab: 'explore', suggestOpen: false, suggestSeedTripId: null, itineraryOpen: false }),
       openSuggest: (seedTripId = null) =>
         set({
           suggestOpen: true,
           suggestSeedTripId: seedTripId,
-          tripsOpen: true,
+          tab: 'trips',
           selectedPlaceKey: null,
           previewPlace: null,
         }),
@@ -550,8 +645,7 @@ export const useAppStore = create<AppState>()(
         });
         set({ suggestOpen: false, suggestSeedTripId: null });
       },
-      openSettings: () => set({ settingsOpen: true }),
-      closeSettings: () => set({ settingsOpen: false }),
+      setYouDetail: (youDetail) => set({ youDetail }),
       openScoreInfo: () => set({ scoreInfoOpen: true }),
       closeScoreInfo: () => set({ scoreInfoOpen: false }),
       addUserBan: (code) =>
@@ -576,13 +670,25 @@ export const useAppStore = create<AppState>()(
           navFrame: null,
           inTripFollowing: true,
           // Take over the surface: no drawer, detail, search, or menus underneath.
-          tripsOpen: false,
+          // The only reachable call site is the "Start trip view" button inside
+          // TripItinerary, so `itineraryOpen` (and `tab: 'trips'`) is true right
+          // up until this fires. `tab` flips to 'explore' below same as every
+          // other tab-leaving transition, but unlike `setTab`/`closeTrips` this
+          // used to leave `itineraryOpen`/`suggestOpen` set - AppNav hides the
+          // dock for both, and once `exitTripView` drops back to 'explore',
+          // nothing on screen ever reads either flag again to clear it. Reset
+          // every pushed-surface flag AppNav checks, not just the ones already
+          // here, so leaving never orphans one.
+          tab: 'explore',
           selectedPlaceKey: null,
           previewPlace: null,
           searchMode: null,
-          settingsOpen: false,
           scoreInfoOpen: false,
           bannedManagerOpen: false,
+          itineraryOpen: false,
+          suggestOpen: false,
+          suggestSeedTripId: null,
+          youDetail: null,
         }),
       exitTripView: () =>
         set({ inTripActive: false, inTripTripId: null, navFrame: null, inTripFollowing: true }),
@@ -601,11 +707,14 @@ export const useAppStore = create<AppState>()(
         timeWindow: state.timeWindow,
         dateRange: state.dateRange,
         watchlist: state.watchlist,
+        watchOpenedAt: state.watchOpenedAt,
         comfort: state.comfort,
+        appearance: state.appearance,
         unit: state.unit,
         unitSystem: state.unitSystem,
         currency: state.currency,
         passportCountry: state.passportCountry,
+        swUpdatedAt: state.swUpdatedAt,
         overlay: state.overlay,
         overlayStyle: state.overlayStyle,
         windArrows: state.windArrows,
@@ -639,9 +748,11 @@ export const useAppStore = create<AppState>()(
       // saved trips and pins on the next write.
       merge: (persisted: unknown, current: AppState): AppState => {
         const merged = { ...current, ...(persisted as object) } as AppState;
+        const survivingPinned = merged.pinned.filter((p) => !isBannedPlace(p));
+        const survivingKeys = new Set(survivingPinned.map((p) => p.key));
         return {
           ...merged,
-          pinned: merged.pinned.filter((p) => !isBannedPlace(p)),
+          pinned: survivingPinned,
           recentPlaces: (merged.recentPlaces ?? []).filter((p) => !isBannedPlace(p)),
           trips: merged.trips.map((trip) => ({
             ...trip,
@@ -649,6 +760,14 @@ export const useAppStore = create<AppState>()(
           })),
           dateRange: normalizeDateRange(merged.dateRange),
           watchlist: sanitizeWatchlist(merged.watchlist),
+          // Added after v1 shipped, same defensive-read reasoning as
+          // recentPlaces above: an older blob simply has no such key, so
+          // `?? {}` covers it. Then scrubbed to the pins that survived the
+          // ban filter above, so a removed or now-banned pin's open
+          // timestamp doesn't linger in storage forever.
+          watchOpenedAt: Object.fromEntries(
+            Object.entries(merged.watchOpenedAt ?? {}).filter(([key]) => survivingKeys.has(key)),
+          ),
         };
       },
     },

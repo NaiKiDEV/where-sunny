@@ -1,0 +1,69 @@
+/* ============ hero card (top-of-screen score summary) ============ */
+/* Imported by HeroCard.tsx (v2 design node E7YOeT). Composes ScoreHeadline
+   and an optional SunHourStrip inside a kicker-topped frame. */
+
+.hero-card {
+  display: flex;
+  flex-direction: column;
+  /* The design's 350px root is a canvas artifact - all 9 instances override
+     it to fill_container, so the card always spans its parent. */
+  width: 100%;
+  gap: var(--space-3);
+  /* 14/16: the design's literal padding pair - the scale has no 14 step for
+     the vertical side, but 16 lands exactly on space-4 for the horizontal. */
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-lg);
+  /* Explicit, not just inherited from the global `*` reset: the 1px border
+     must not grow the card past its allotted width. */
+  box-sizing: border-box;
+  border: 1px solid var(--color-hero-line);
+  /* Design fill is a linear gradient at rotation:250 in the .pen coordinate
+     system (degrees counter-clockwise, 0deg = up). CSS angles run clockwise
+     from the same 0deg = up reference, so the equivalent CSS angle is
+     360 - 250 = 110deg. Reads as a soft warm wash from the upper-left
+     fading into the plain surface toward the lower-right. */
+  background: linear-gradient(110deg, var(--color-hero-soft) 0%, var(--color-surface) 100%);
+}
+
+.hero-card-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Floor spacing so two long kickers touch rather than overlap once both
+     have shrunk to fit - see the truncation rule on the labels below. */
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.hero-card-kicker-left,
+.hero-card-kicker-right {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  /* min-width: 0 lets a long kicker shrink below its content width instead
+     of forcing the row wider or colliding with its sibling; the ellipsis
+     then absorbs whatever no longer fits. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-card-kicker-left {
+  color: var(--color-amber-text);
+}
+
+.hero-card-kicker-right {
+  /* Design node E7YOeT's "Kicker Right" paints $ink-3 - matched here.
+     Knowingly 4.10:1 at this size; a deliberate design-fidelity call. */
+  color: var(--color-ink-3);
+}
+
+.hero-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}

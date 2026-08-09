@@ -1,4 +1,4 @@
-import { BookOpenText, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import type { Place } from '../../core/types';
 import { useDestinationGuide } from '../../hooks/useDestinationGuide';
 
@@ -13,10 +13,11 @@ interface AboutPlaceProps {
 
 /**
  * A short traveler intro + photo for the selected place (Wikivoyage lead,
- * Wikipedia fallback) - identity before surroundings. Shows a loading hint
- * while fetching, then renders nothing on empty or error so it degrades
- * silently. Airports are skipped: the blurb describes destinations, not
- * infrastructure.
+ * Wikipedia fallback) - identity before surroundings. No head row of its own:
+ * it renders inside the "About this place" DetailSection, which already
+ * carries that label. Shows a loading hint while fetching, then renders
+ * nothing on empty or error so it degrades silently. Airports are skipped:
+ * the blurb describes destinations, not infrastructure.
  */
 export function AboutPlace({ place }: AboutPlaceProps) {
   const isAirport = place.kind === 'airport';
@@ -26,10 +27,7 @@ export function AboutPlace({ place }: AboutPlaceProps) {
 
   if (isLoading) {
     return (
-      <section className="about-place">
-        <div className="about-place-head">
-          <BookOpenText size={16} strokeWidth={2} aria-hidden /> About {place.name}
-        </div>
+      <section className="about-place" aria-label={`About ${place.name}`}>
         <p className="about-place-note">Fetching an introduction…</p>
       </section>
     );
@@ -39,9 +37,6 @@ export function AboutPlace({ place }: AboutPlaceProps) {
 
   return (
     <section className="about-place" aria-label={`About ${place.name}`}>
-      <div className="about-place-head">
-        <BookOpenText size={16} strokeWidth={2} aria-hidden /> About {place.name}
-      </div>
       {guide.thumbnail && (
         <img className="about-place-photo" src={guide.thumbnail} alt="" loading="lazy" />
       )}

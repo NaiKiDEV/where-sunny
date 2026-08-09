@@ -1,0 +1,142 @@
+/* ============ place row (ranked/unranked list entry) ============ */
+/* Imported by PlaceRow.tsx (v2 design node e6iEh, "Place Row") - rank, a
+   name/flag/meta stack, and the score, over a warm wash. 24 of 27 instances
+   pad 11/14; the design canvas's [14,20] padding and 390px width both belong
+   to the other 3 - every instance sets width: fill_container, so 11/14 is the
+   real default and 390 is a canvas artifact. */
+.place-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  border-radius: var(--radius-md);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  /* Layered fill, gradient over base - not a flat tint standing in for it. */
+  background:
+    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
+    var(--color-surface);
+}
+
+/* The visible content is aria-hidden (PlaceRow.tsx composes one aria-label on
+   the root instead). display: contents keeps this wrapper out of the box
+   tree so rank/body/score lay out as direct flex children of .place-row,
+   exactly as the design frame does. */
+.place-row-content {
+  display: contents;
+}
+
+.place-row-rank {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  /* Design node e6iEh's "Row Rank" paints $ink-3 - matched here (same call as
+     the flag below). Knowingly 4.10:1 at this size; a deliberate call. */
+  color: var(--color-ink-3);
+}
+
+.place-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.place-row-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Truncates so a long place name never shoves the score out of the row -
+   .place-row-flag keeps flex-shrink: 0 so it survives that truncation.
+   flex: 0 1 auto, not flex: 1 - grow: 1 made the name claim the whole title
+   line and push the flag to its far right edge (next to the score, not the
+   name it belongs to) even when the name itself was short. Shrink stays on
+   so a genuinely long name still yields to the ellipsis above. */
+.place-row-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.place-row-flag {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  /* Same design-fidelity match to $ink-3 as the rank above. */
+  color: var(--color-ink-3);
+}
+
+.place-row-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+
+.place-row-score {
+  flex-shrink: 0;
+  /* min-width, not the design's literal width: "fixed-width" - keeps the
+     score a gutter that aligns down the list without clipping a 100. */
+  min-width: 44px;
+  text-align: right;
+  line-height: 1;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--color-amber-text);
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): hover/press states are scoped to
+   the <button> tag so the non-clickable <div role="group"> rendering never
+   picks them up. Hover stacks the wash gradient a second time - two
+   semi-transparent layers of the same tokens compose into a visibly deeper
+   wash - rather than lifting or introducing a new colour. Focus relies on the
+   global button:focus-visible outline (global.css), left untouched here. */
+button.place-row {
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+
+button.place-row:hover {
+  background:
+    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
+    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
+    var(--color-surface);
+}
+
+button.place-row:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.place-row {
+    transition: none;
+  }
+
+  button.place-row:active {
+    transform: none;
+  }
+}

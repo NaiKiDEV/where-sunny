@@ -1,0 +1,68 @@
+/* Chip (v2 design node veNLO) - date-preset toggle row. Unrelated to the
+   legacy `.icon-chip` floating trigger in widgets.css; do not merge the two. */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard),
+    filter var(--dur-fast) var(--ease-standard);
+}
+
+.chip-icon {
+  color: var(--color-ink-2);
+}
+
+.chip-label {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+
+/* Surface control (DESIGN-LANGUAGE/ANIMATION-LANGUAGE §4a): this row lives in
+   a panel, not over the map, so hover is a fill/border shift only - no lift. */
+.chip:hover:not(:disabled) {
+  background: var(--color-surface-3);
+  border-color: var(--color-line);
+}
+
+/* Press feedback: a 1px sink at --dur-instant, same idiom as .place-card. */
+.chip:active:not(:disabled) {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+.chip.is-selected {
+  background: var(--color-amber);
+  border-color: transparent;
+}
+
+.chip.is-selected .chip-icon {
+  color: var(--color-on-amber);
+}
+
+.chip.is-selected .chip-label {
+  color: var(--color-on-amber);
+  font-weight: 600;
+}
+
+/* Selected fill already reads as "chosen" - shift brightness instead of
+   swapping in a border, same treatment as .button-primary's hover. */
+.chip.is-selected:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -13,5 +13,5 @@
 .trip-directions-note {
   flex-basis: 100%;
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }

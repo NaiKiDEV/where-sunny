@@ -1,0 +1,131 @@
+/* Search Match Row (v2 design node LewyG) - Icon Well, name/region stack, and
+   the sun score pill. width:350 and the body's width:250 are canvas
+   artifacts: every root in the design overrides to fill_container, so the
+   row spans whatever list holds it and the body just takes the remaining
+   space. padding:[8,0] survives as-is - space-2 covers the vertical 8, and
+   the horizontal 0 means this row (like .disclosure-row/.setting-row) abuts
+   its panel's own edges rather than carrying its own inset. */
+/* flex/min-width let the row shrink correctly when SearchDialog places it
+   beside a fixed-width pin-toggle button in a flex row - width:100% alone
+   only sets the flex-basis, and without min-width:0 a long name/region
+   refuses to shrink below its own intrinsic width and pushes the toggle out.
+   No score-slot-specific rule is needed here: .search-match-row-body already
+   carries flex:1/min-width:0, so when the trailing score pill is omitted
+   (score prop absent) the body simply takes the freed width - the same
+   two-part icon+body shape PlaceRow already uses for its optional rank. */
+.search-match-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: var(--space-2) 0;
+  border: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+}
+
+/* Keeps Icon Well/body/score as direct flex children of .search-match-row,
+   matching the design frame, while still hiding the visible run from AT in
+   favour of the root's composed aria-label. */
+.search-match-row-content {
+  display: contents;
+}
+
+.search-match-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Truncates rather than shoving the score pill out of the row when a place
+   name or region runs long. */
+.search-match-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* IATA code badge on airport rows - same treatment as .airport-code in
+   panel.css. --color-on-sky flips with the theme because the fill does. */
+.search-match-row-code {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  vertical-align: middle;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  color: #fff;
+  background: var(--color-sky-text);
+}
+
+.search-match-row-region {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+
+/* min-width, not the design's literal width:40 - a fixed gutter that keeps
+   scores aligned down a list of matches without clipping "100" (fill/ink are
+   set inline per score in SearchMatchRow.tsx; see that file for why). */
+.search-match-row-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 40px;
+  padding: 5px 6px;
+  border-radius: var(--radius-pill);
+}
+
+.search-match-row-score-value {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): this row lives in the search
+   results list, not over the map, so hover/press shift background only - no
+   lift. Scoped to button.search-match-row so the non-clickable render never
+   picks up a pressable look. Focus relies on the global button:focus-visible
+   outline (global.css), left untouched here. */
+button.search-match-row {
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+button.search-match-row:hover {
+  background: var(--color-surface-2);
+}
+
+button.search-match-row:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.search-match-row {
+    transition: none;
+  }
+
+  button.search-match-row:active {
+    transform: none;
+  }
+}

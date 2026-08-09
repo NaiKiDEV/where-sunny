@@ -1,0 +1,45 @@
+/* ============ app nav (the bottom tab dock) ============ */
+/* Imported by AppNav.tsx. The bar itself is the presentational TabBar; this
+   file only positions it and reserves the space it covers. */
+
+.app-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + var(--space-3));
+  /* Above the results sheet (--z-panel) but below modals (--z-overlay), so the
+     dock floats over the drawer while search and the sheets still cover it. */
+  z-index: calc(var(--z-panel) + 1);
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--space-4);
+  /* The strip either side of the bar must not eat map taps. */
+  pointer-events: none;
+}
+
+.app-nav > * {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 420px;
+}
+
+/* Desktop keeps the finder in a left column, so the dock sits under that column
+   rather than floating over the middle of the map. */
+@media (min-width: 768px) {
+  .app-nav {
+    justify-content: flex-start;
+  }
+
+  .app-nav > * {
+    max-width: var(--panel-width);
+  }
+}
+
+/* Clearance for the dock's own footprint. It lives here rather than in
+   panel.css because the dock is what creates the obstruction - if this file
+   stops being imported, the padding should disappear with it. 60px bar plus the
+   gap it floats on. */
+.drawer-scroll,
+.results-panel {
+  padding-bottom: calc(60px + var(--safe-bottom) + var(--space-5));
+}

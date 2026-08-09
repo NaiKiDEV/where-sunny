@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Car, Clock3, Coins, PhoneCall, Plug, Stamp } from "lucide-react";
+import { Car, Clock3, Coins, PhoneCall, Plug, Stamp, type LucideIcon } from "lucide-react";
 import { useCallback, useSyncExternalStore, type ReactNode } from "react";
 import { codeOf } from "../../core/bannedCountries";
 import {
@@ -80,11 +80,11 @@ function zoneOffsetMinutes(now: Date, timeZone: string): number | null {
 }
 
 /**
- * "+2 h" / "-3.5 h" between the destination zone and the device zone right
- * now (DST-correct), or null when they share an offset or the zone is
- * unknown. Fractional hours keep half- and quarter-hour zones honest
- * (+5.5 h India, +5.75 h Nepal); across the date line the delta simply
- * exceeds 12.
+ * "2 h ahead" / "3.5 h behind" between the destination zone and the device
+ * zone right now (DST-correct), or null when they share an offset or the
+ * zone is unknown. Fractional hours keep half- and quarter-hour zones honest
+ * (5.5 h ahead for India, 5.75 h for Nepal); across the date line the delta
+ * simply exceeds 12.
  */
 function offsetDeltaLabel(
   now: Date,
@@ -99,7 +99,7 @@ function offsetDeltaLabel(
   const magnitude = Number.isInteger(hours)
     ? String(hours)
     : hours.toFixed(2).replace(/0+$/, "");
-  return `${deltaMinutes > 0 ? "+" : "-"}${magnitude} h`;
+  return `${magnitude} h ${deltaMinutes > 0 ? "ahead" : "behind"}`;
 }
 
 /**
@@ -124,16 +124,41 @@ function useZonedTime(timeZone: string | undefined): string | null {
   );
 }
 
+/** One icon + label + right-aligned value row, e.g. "Local time  14:32  2 h ahead". */
+function PracticalRow({
+  icon: Icon,
+  label,
+  value,
+  hint,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: ReactNode;
+  hint?: string;
+}) {
+  return (
+    <div className="practical-item">
+      <Icon size={16} strokeWidth={2} aria-hidden />
+      <span className="practical-label">{label}</span>
+      <span className="practical-value">
+        {value}
+        {hint && <span className="practical-hint">{hint}</span>}
+      </span>
+    </div>
+  );
+}
+
 /**
- * One quiet practical row for a destination: "Local time 14:32 (+2 h) ·
- * 1 EUR ≈ 26.4 CZK · Type G · 230 V · Emergency 999". Every chip earns its
- * place - the clock only when the destination's offset differs from the
- * device's, the rate only when the currencies differ and Frankfurter quotes
- * the pair, plugs only when home's don't fit (or the voltage band differs),
- * driving side only when opposite, the visa chip only when a passport is set
- * and an answer exists. Nothing interesting renders nothing; silence is the
- * default. The country facts and visa data are bundled datasets loaded
- * bonus-tier: no loading or error state, the chips simply appear.
+ * A quiet list of practical rows for a destination: local time, exchange
+ * rate, sockets, driving side, emergency number, visa - each its own
+ * label-left/value-right line. Every row earns its place - the clock only
+ * when the destination's offset differs from the device's, the rate only
+ * when the currencies differ and Frankfurter quotes the pair, plugs only
+ * when home's don't fit (or the voltage band differs), driving side only
+ * when opposite, the visa row only when a passport is set and an answer
+ * exists. Nothing interesting renders nothing; silence is the default. The
+ * country facts and visa data are bundled datasets loaded bonus-tier: no
+ * loading or error state, the rows simply appear.
  */
 export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
   const userCurrency = useAppStore((s) => s.currency);
@@ -187,57 +212,53 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
   const items: ReactNode[] = [];
   if (showTime) {
     items.push(
-      <span key="time" className="practical-item">
-        <Clock3 size={16} strokeWidth={2} aria-hidden />
-        <span className="practical-label">Local time</span>
-        <span>{localTime}</span>
-        <span className="practical-hint">({offsetLabel})</span>
-      </span>,
+      <PracticalRow
+        key="time"
+        icon={Clock3}
+        label="Local time"
+        value={localTime}
+        hint={offsetLabel ?? undefined}
+      />,
     );
   }
   if (rate !== null) {
     items.push(
-      <span key="rate" className="practical-item">
-        <Coins size={16} strokeWidth={2} aria-hidden />
-        <span>
-          1 {rate.base} ≈ {formatRate(rate.rate)} {rate.quote}
-        </span>
-      </span>,
+      <PracticalRow
+        key="rate"
+        icon={Coins}
+        label="Exchange"
+        value={`1 ${rate.base} ≈ ${formatRate(rate.rate)} ${rate.quote}`}
+      />,
     );
   }
   if (facts?.plugs) {
     items.push(
-      <span key="plugs" className="practical-item">
-        <Plug size={16} strokeWidth={2} aria-hidden />
-        <span>
-          Type {facts.plugs.types.join(" · ")} · {facts.plugs.voltage} V
-        </span>
-      </span>,
+      <PracticalRow
+        key="plugs"
+        icon={Plug}
+        label="Sockets"
+        value={`Type ${facts.plugs.types.join(" · ")} · ${facts.plugs.voltage} V`}
+      />,
     );
   }
   if (facts?.drive) {
     items.push(
-      <span key="drive" className="practical-item">
-        <Car size={16} strokeWidth={2} aria-hidden />
-        <span>Drives on the {facts.drive}</span>
-      </span>,
+      <PracticalRow key="drive" icon={Car} label="Driving" value={`On the ${facts.drive}`} />,
     );
   }
   if (facts) {
     items.push(
-      <span key="emergency" className="practical-item">
-        <PhoneCall size={16} strokeWidth={2} aria-hidden />
-        <span className="practical-label">Emergency</span>
-        <span>{facts.emergency.join(" · ")}</span>
-      </span>,
+      <PracticalRow
+        key="emergency"
+        icon={PhoneCall}
+        label="Emergency"
+        value={facts.emergency.join(" · ")}
+      />,
     );
   }
   if (visa) {
     items.push(
-      <span key="visa" className="practical-item">
-        <Stamp size={16} strokeWidth={2} aria-hidden />
-        <span>{visaLabel(visa)}</span>
-      </span>,
+      <PracticalRow key="visa" icon={Stamp} label="Passport" value={visaLabel(visa)} />,
     );
   }
 

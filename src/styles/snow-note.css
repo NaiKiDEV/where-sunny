@@ -1,8 +1,8 @@
 /* ============ snow note (snowy destinations) ============ */
 /* Imported by SnowNote.tsx - kept out of panel.css deliberately.
-   Geometry is the shared .inset-note primitive in global.css (Shape A); the
-   only thing this note owns is its semantic icon tone. */
+   Composes the shared <InsetNote> primitive (src/components/ui/InsetNote.tsx);
+   the only thing this file owns is the icon's semantic tone. */
 
-.snow-note svg {
+.snow-note .inset-note-icon {
   color: var(--color-sky);
 }

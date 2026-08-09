@@ -1,5 +1,6 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import {
+  Check,
   ChevronLeft,
   Clock,
   CloudSun,
@@ -14,7 +15,12 @@ import {
 } from 'lucide-react';
 import type { ScoredDay, ScoredPlace } from '../../core/types';
 import { isNotableTerrain, terrainOf, TERRAIN_LABEL } from '../../core/candidates/feature';
+import { outlookDays } from '../../core/outlook/outlook';
+import { explainScore } from '../../core/scoring/explain';
+import { useDestinationGuide } from '../../hooks/useDestinationGuide';
 import { useDriveRoute } from '../../hooks/useDriveRoute';
+import { useMarine } from '../../hooks/useMarine';
+import { useNearbyPoi } from '../../hooks/useNearbyPoi';
 import { usePlaceForecast } from '../../hooks/usePlaceForecast';
 import { usePlaceInsight } from '../../hooks/usePlaceInsight';
 import { useTravelDates } from '../../hooks/useTravelDates';
@@ -22,7 +28,6 @@ import {
   countryDisplayName,
   countryFlag,
   dayLabel,
-  dayOfMonth,
   describeWeather,
   directionsUrl,
   formatDistance,
@@ -36,24 +41,29 @@ import {
   type TempUnit,
   uvBand,
 } from '../../lib/format';
-import { scoreColor } from '../../lib/scoreColor';
 import { scoreWord } from '../../lib/scoreLabel';
 import { weatherVisual } from '../../lib/weatherIcon';
 import { useAppStore } from '../../state/store';
 import { FlightLinks } from '../flights/FlightLinks';
+import { ButtonGhost } from '../ui/ButtonGhost';
+import { ButtonPrimary } from '../ui/ButtonPrimary';
+import { DayCell } from '../ui/DayCell';
+import { InsetNote } from '../ui/InsetNote';
+import { ScoreSeal } from '../ui/ScoreSeal';
+import { StatPair } from '../ui/StatPair';
 import { AboutPlace } from './AboutPlace';
 import { AirQualityNote } from './AirQualityNote';
 import { AnomalyNote } from './AnomalyNote';
 import { BestWindowChip } from './BestWindowChip';
 import { CalendarNote } from './CalendarNote';
 import { ClimateProfile } from './ClimateProfile';
-import { ConsensusBlock } from './ConsensusBlock';
+import { ConsensusBlock, levelLabel } from './ConsensusBlock';
 import { DetailSection } from './DetailSection';
 import { NearbyPoi } from './NearbyPoi';
 import { NightSkyNote } from './NightSkyNote';
-import { OutlookStrip } from './OutlookStrip';
 import { PracticalInfo } from './PracticalInfo';
 import { ScoreBreakdown } from './ScoreBreakdown';
+import { SCORE_PART_META } from './scoreParts';
 import { SeaConditions } from './SeaConditions';
 import { SharePlaceButton } from './SharePlaceButton';
 import { SnowNote } from './SnowNote';
@@ -62,49 +72,39 @@ import { SunTimeline } from './SunTimeline';
 import { WatchDatesButton } from './WatchDatesButton';
 
 /**
+ * Cuts a real string down to a one-line disclosure preview rather than
+ * letting it wrap - breaks on a word boundary and marks the cut with an
+ * ellipsis so it never reads as the whole sentence.
+ */
+function truncatePreview(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${cut.slice(0, lastSpace > 0 ? lastSpace : maxLength)}…`;
+}
+
+/** Static - it names what's structurally inside "Getting there & staying" for
+ *  every place, not a per-place figure, so unlike the other three previews it
+ *  needs no real-time data to stay honest. */
+const LOGISTICS_PREVIEW = 'Local time, sockets, visa · flight and stay links';
+
+/**
  * Feels-like overnight low at which a night stops being restful without air
  * conditioning - the classic Mediterranean-August trip-killer, and the one
  * number a sunshine score cannot express. Below it the line stays silent.
  */
 const WARM_NIGHT_MIN_C = 22;
 
-function DayChip({
-  day,
-  unit,
-  isActive,
-  isInWindow,
-  onClick,
-}: {
-  day: ScoredDay;
-  unit: TempUnit;
-  isActive: boolean;
-  isInWindow: boolean;
-  onClick: () => void;
-}) {
-  const { Icon, color } = weatherVisual(day.weatherCode);
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={isActive}
-      // Roving tab stop: the strip is a single stop and the arrow keys move
-      // inside it, so seven chips never cost seven tabs (DESIGN-LANGUAGE §7.1).
-      tabIndex={isActive ? 0 : -1}
-      // The visible chip is a glyph, a date and a temperature; spelled out here
-      // so it does not read as an unlabelled button.
-      aria-label={`${shortDayLabel(day.date)} ${dayOfMonth(day.date)}, ${describeWeather(day.weatherCode)}, ${formatTemp(day.tempMax, unit)}, sun score ${day.score}`}
-      className={`day-chip${isActive ? ' is-active' : ''}${isInWindow ? ' is-window' : ''}`}
-      style={{ '--chip-score': scoreColor(day.score) } as CSSProperties}
-      onClick={onClick}
-    >
-      <span className="day-chip-label">
-        {shortDayLabel(day.date)}{' '}
-        <span className="day-chip-date">{dayOfMonth(day.date)}</span>
-      </span>
-      <Icon size={18} strokeWidth={2} color={color} aria-hidden />
-      <span className="day-chip-temp">{formatTemp(day.tempMax, unit)}</span>
-    </button>
-  );
+/**
+ * Accessible name for one day cell in the merged 16-day strip - weekday,
+ * weather, temperature and score spelled out, since the visible chip only
+ * shows the bar's colour and a bare temperature. `lowerConfidence` marks the
+ * days-8-16 tail so a screen-reader user gets the same honesty a sighted user
+ * reads off the dashed border.
+ */
+function dayCellAriaLabel(day: ScoredDay, unit: TempUnit, lowerConfidence = false): string {
+  const base = `${shortDayLabel(day.date)}, ${describeWeather(day.weatherCode)}, ${formatTemp(day.tempMax, unit)}, sun score ${day.score}`;
+  return lowerConfidence ? `${base}, lower confidence` : base;
 }
 
 export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
@@ -115,6 +115,7 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const system = useAppStore((s) => s.unitSystem);
   const currency = useAppStore((s) => s.currency);
   const timeWindow = useAppStore((s) => s.timeWindow);
+  const comfort = useAppStore((s) => s.comfort);
   const pinned = useAppStore((s) => s.pinned);
   const addPin = useAppStore((s) => s.addPin);
   const removePin = useAppStore((s) => s.removePin);
@@ -139,6 +140,15 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const consensus = insight.consensusByDate.get(day.date);
   const hours = insight.hoursByDate.get(day.date) ?? [];
 
+  // Days 8-16 of the merged strip (B8 "one continuous scale"): the same score
+  // model as the interactive week, scored from the forecast usePlaceForecast
+  // already fetches for the outlook/practical-info/snow sections. Empty until
+  // that extra fetch resolves - bonus-tier, so it just appears (DESIGN-LANGUAGE
+  // §8), never a loading placeholder.
+  const outlookTail = extended.forecast
+    ? outlookDays(extended.forecast.days, scored.days[scored.days.length - 1]?.date, comfort)
+    : [];
+
   const { place } = scored;
   const terrain = terrainOf(place.elevation);
   const elevationText =
@@ -148,6 +158,23 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const isHome = place.kind === 'home';
   const pinKey = place.kind === 'pin' ? place.key : `p:${place.key}`;
   const isPinned = pinned.some((p) => p.key === pinKey);
+
+  // Same coastal query SeaConditions runs below (shared react-query cache, so
+  // this never costs a second request) - the glance row wants just today's
+  // headline temperature, the accordion still owns the full forecast + tides.
+  const { days: seaDays } = useMarine(isHome ? null : place);
+  const activeSeaTemp =
+    (seaDays?.find((d) => d.date === day.date && d.seaTempMax !== null) ??
+      seaDays?.find((d) => d.seaTempMax !== null))?.seaTempMax ?? null;
+
+  // Same guide + nearby-POI queries AboutPlace and NearbyPoi make themselves
+  // below (identical query keys - see useDestinationGuide/useNearbyPoi - so
+  // this shares their cache rather than firing a second fetch); read here
+  // too so the "About this place" disclosure row can preview real content
+  // while the section is still collapsed.
+  const isAirport = place.kind === 'airport';
+  const { guide: aboutGuide } = useDestinationGuide(isAirport ? null : place);
+  const { poi: nearbyPoi } = useNearbyPoi(isAirport ? null : place);
 
   const { route: driveRoute } = useDriveRoute(
     !isHome && origin
@@ -197,10 +224,37 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     dayStripRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
+  // Collapsed-state previews for the four DetailSection groups below (v2
+  // Disclosure Row's "Preview" node) - a one-line hint at what each group
+  // holds, built only from data already fetched here. A group with nothing
+  // real to show (no sea/consensus reading, no guide or nearby POI) simply
+  // gets no preview rather than an invented one.
+  const scoreBreakdown = explainScore(day, comfort);
+  const scorePreview = scoreBreakdown.parts
+    .slice()
+    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
+    .slice(0, 3)
+    .map((part) => `${SCORE_PART_META[part.id].label} ${part.points > 0 ? '+' : ''}${part.points}`)
+    .join(' · ');
+  const seaAirSkyPreview =
+    [
+      activeSeaTemp !== null ? `${formatTemp(activeSeaTemp, unit)} water` : null,
+      consensus && consensus.scores.length >= 2 ? levelLabel(consensus) : null,
+    ]
+      .filter((part): part is string => part !== null)
+      .join(' · ') || undefined;
+  const aboutPreview =
+    [
+      aboutGuide ? truncatePreview(aboutGuide.extract, 60) : null,
+      nearbyPoi.length > 0 ? `${nearbyPoi.length} ${nearbyPoi.length === 1 ? 'place' : 'places'} nearby` : null,
+    ]
+      .filter((part): part is string => part !== null)
+      .join(' · ') || undefined;
+
   return (
     // reveal-group: the container owns the section entrances - each direct child
-    // (header + at-a-glance card + accordion groups) rises in with the capped
-    // stagger when a place opens. Section components add no entrance of their own.
+    // (header + verdict + accordion groups) rises in with the capped stagger
+    // when a place opens. Section components add no entrance of their own.
     <div className="place-detail reveal-group">
       <header className="panel-sticky-header">
         <div className="panel-title-row">
@@ -222,34 +276,67 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
               {elevationText && ` · ${elevationText}`}
             </p>
           </div>
+
+          {/* The compact-header echo of the score (DESIGN-LANGUAGE-adjacent v2
+              node zzgRa "CH Score"): the full-size ScoreSeal below lives in
+              .place-verdict and scrolls away, so this is what keeps the score
+              on screen once the user scrolls into the collapsible sections.
+              A flat accent rather than a per-band fill - it never sits on a
+              score-coloured tile, so there is no ink-on-fill contrast to
+              solve (unlike ScoreSeal, see scoreColor.ts / ScoreSeal.tsx). */}
+          <span
+            className="place-detail-score"
+            role="img"
+            aria-label={`Sun score ${Math.round(day.score)}, ${scoreWord(day.score)}`}
+          >
+            {Math.round(day.score)}
+          </span>
+
+          {!isHome && (
+            <div className="place-detail-actions">
+              <button
+                type="button"
+                className={`pin-toggle${isPinned ? ' is-pinned' : ''}`}
+                aria-pressed={isPinned}
+                aria-label={isPinned ? 'Stop watching this place' : 'Watch this place'}
+                onClick={togglePin}
+              >
+                <Star size={18} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
+              </button>
+              <SharePlaceButton place={place} />
+            </div>
+          )}
         </div>
 
+        {/* Renders only while part of the picked span is still past the
+            forecast horizon - see WatchDatesButton. Wrapper collapses via
+            :empty when the button itself renders nothing. */}
         {!isHome && (
-          <div className="place-detail-actions">
-            <button
-              type="button"
-              className={`trip-toggle${inTrip ? ' is-in-trip' : ''}`}
-              onClick={toggleTrip}
-            >
-              <Route size={15} strokeWidth={2} aria-hidden />
-              {inTrip ? 'In trip' : 'Add to trip'}
-            </button>
-            <button
-              type="button"
-              className={`pin-toggle pin-toggle-detail${isPinned ? ' is-pinned' : ''}`}
-              onClick={togglePin}
-            >
-              <Star size={15} strokeWidth={2} fill={isPinned ? 'currentColor' : 'none'} aria-hidden />
-              {isPinned ? 'Watching' : 'Watch'}
-            </button>
-            {/* Renders only while part of the picked span is still past the
-                forecast horizon - see WatchDatesButton. */}
+          <div className="watch-dates-row">
             <WatchDatesButton place={place} range={travel.range} />
-            <SharePlaceButton place={place} />
           </div>
         )}
       </header>
 
+      {/* Verdict: the score seal plus a plain one-line reason for the SELECTED
+          day, so the seal's tint and the sentence always describe the same day
+          as the strip below. */}
+      <div className="place-verdict">
+        <ScoreSeal score={day.score} />
+        <p className="place-verdict-line">
+          <span className="day-stats-icon" aria-hidden>
+            <WeatherGlyph size={20} strokeWidth={2} color={weatherColor} />
+          </span>
+          {weatherLabel} · {dayLabel(day.date)}
+        </p>
+      </div>
+
+      {/* Below the verdict, not between it and the header: design node QSDA5
+          draws nav + title + verdict as ONE "Detail Hero" frame carrying one
+          continuous warm wash, and B8 files this block under "conditional,
+          shown in place" rather than inside that hero. Rendered above it, the
+          card split the wash in two and every attempt to close that seam had
+          to special-case the sibling order. */}
       {place.airport && (
         <div className="airport-info">
           <div className="airport-codes">
@@ -299,78 +386,70 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </div>
       )}
 
-      {/* At-a-glance decision card - always visible, never collapses. The verdict
-          banner tints itself with the SELECTED day's score, so score + word + tint
-          move together with the day strip; ink text stays for contrast. */}
-      <div className="place-glance">
-        <div
-          className="place-glance-verdict"
-          style={{ '--score': scoreColor(day.score) } as CSSProperties}
-        >
-          <span className="place-glance-score">{day.score}</span>
-          <span className="place-glance-verdict-label">
-            <span className="place-glance-word">{scoreWord(day.score)}</span>
-            <span className="place-glance-cap">sun score</span>
-          </span>
+      {/* Merged 16-day scale (B8 "one continuous scale") - the old 7-day chip
+          row and the separate beyond-a-week OutlookStrip are now one strip.
+          Days 1-7 (scored.days) are real tabs: selecting one drives every
+          dated section below. Days 8-16 (outlookTail) are the same score
+          model but cannot drive anything - Hour by hour, sea/air/consensus
+          and the glance grid have no data out there - so they render as
+          disabled, dashed, non-tab cells rather than pretend to be selectable
+          (see PlaceDetail's file header note and DESIGN-LANGUAGE §7.1). */}
+      <div className="day-strip-wrap">
+        <div className="day-strip-label-row">
+          <span className="day-strip-label">Next 16 days</span>
+          <span className="day-strip-hint">tap a day</span>
         </div>
-
-        <div
-          className="day-strip"
-          role="tablist"
-          aria-label="Forecast days"
-          ref={dayStripRef}
-          onKeyDown={onDayStripKeyDown}
-        >
-          {scored.days.map((d) => (
-            <DayChip
-              key={d.date}
-              day={d}
-              unit={unit}
-              isActive={d.date === day.date}
-              isInWindow={windowDates.has(d.date)}
-              onClick={() => setActiveDate(d.date)}
-            />
-          ))}
+        <div className="day-strip">
+          <div
+            className="day-strip-tabs"
+            role="tablist"
+            aria-label="Forecast days"
+            ref={dayStripRef}
+            onKeyDown={onDayStripKeyDown}
+          >
+            {scored.days.map((d) => (
+              <DayCell
+                key={d.date}
+                role="tab"
+                day={shortDayLabel(d.date)}
+                score={d.score}
+                temp={formatTempBare(d.tempMax, unit)}
+                selected={d.date === day.date}
+                isInWindow={windowDates.has(d.date)}
+                tabIndex={d.date === day.date ? 0 : -1}
+                ariaLabel={dayCellAriaLabel(d, unit)}
+                onClick={() => setActiveDate(d.date)}
+              />
+            ))}
+          </div>
+          {outlookTail.length > 0 && (
+            <div
+              className="day-strip-outlook"
+              role="group"
+              aria-label="Extended outlook, lower confidence"
+            >
+              {outlookTail.map((d) => (
+                <DayCell
+                  key={d.date}
+                  day={shortDayLabel(d.date)}
+                  score={d.score}
+                  temp={formatTempBare(d.tempMax, unit)}
+                  isInWindow={windowDates.has(d.date)}
+                  disabled
+                  ariaLabel={dayCellAriaLabel(d, unit, true)}
+                />
+              ))}
+            </div>
+          )}
         </div>
-
-        <div className="place-glance-headline">
-          <span className="day-stats-icon" aria-hidden>
-            <WeatherGlyph size={20} strokeWidth={2} color={weatherColor} />
-          </span>
-          <span>
-            {weatherLabel} · {dayLabel(day.date)}
-          </span>
-        </div>
-
-        <dl className="place-glance-stats">
-          <div>
-            <dt>Sunshine</dt>
-            <dd>{formatSunHours(day.sunshineDuration)}</dd>
-          </div>
-          <div>
-            <dt>Temperature</dt>
-            <dd>
-              {formatTempBare(day.tempMin, unit)} – {formatTemp(day.tempMax, unit)}
-            </dd>
-          </div>
-          <div>
-            <dt>Rain chance</dt>
-            <dd>{Math.round(day.precipProbMax)}%</dd>
-          </div>
-        </dl>
-
-        <BestWindowChip
-          forecast={extended.forecast}
-          onSelectDay={(d) => {
-            // The window can slide past the 7-day strip; only select real chips.
-            if (scored.days.some((x) => x.date === d)) setActiveDate(d);
-          }}
-        />
       </div>
 
-      <OutlookStrip
+      <BestWindowChip
         forecast={extended.forecast}
-        afterDate={scored.days[scored.days.length - 1]?.date}
+        onSelectDay={(d) => {
+          // The window can slide past the 7-day strip; only select real chips.
+          if (scored.days.some((x) => x.date === d)) setActiveDate(d);
+        }}
       />
 
       <DetailSection icon={Clock} label="Hour by hour" defaultOpen>
@@ -389,10 +468,9 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
           <NightSkyNote hoursByDate={insight.hoursByDate} date={day.date} coords={place} />
           <SnowNote days={extended.forecast?.days ?? []} place={place} activeDate={day.date} />
           {day.apparentTempMin !== undefined && day.apparentTempMin >= WARM_NIGHT_MIN_C && (
-            <p className="inset-note">
-              <Thermometer size={16} strokeWidth={2} aria-hidden />
+            <InsetNote icon={Thermometer}>
               Warm night · low feels like {formatTemp(day.apparentTempMin, unit)}
-            </p>
+            </InsetNote>
           )}
         </div>
         <dl className="day-stats-grid">
@@ -429,48 +507,86 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </dl>
       </DetailSection>
 
-      <DetailSection icon={Gauge} label="Why this score">
-        <ScoreBreakdown day={day} />
-      </DetailSection>
+      <div className="glance-grid-wrap">
+        <div className="glance-grid">
+          <StatPair label="Sunshine" value={formatSunHours(day.sunshineDuration)} />
+          <StatPair label="Rain chance" value={`${Math.round(day.precipProbMax)}%`} />
+          {day.apparentTempMax !== undefined && (
+            <StatPair label="Feels like" value={formatTemp(day.apparentTempMax, unit)} />
+          )}
+          {day.uvIndexMax !== undefined && (
+            <StatPair
+              label="UV index"
+              value={`${Math.round(day.uvIndexMax)} · ${uvBand(day.uvIndexMax)}`}
+            />
+          )}
+          {day.windMax !== undefined && (
+            <StatPair label="Wind" value={formatWind(day.windMax, system)} />
+          )}
+          {activeSeaTemp !== null && (
+            <StatPair label="Sea" value={formatTemp(activeSeaTemp, unit)} />
+          )}
+        </div>
+      </div>
 
-      <DetailSection icon={CloudSun} label="Sea, air & sky">
-        <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
-        <AirQualityNote coords={place} activeDate={day.date} windowDates={travel.dates} />
-        <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
-        {!isHome && <CalendarNote place={place} activeDate={day.date} range={travel.range} />}
-        <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
-      </DetailSection>
+      {/* The "More" list: several DetailSections read as one bordered card with
+          hairline dividers (detail-section.css) - Hour by hour stays outside it
+          as the one section that opens by default. */}
+      <div className="detail-section-list">
+        <DetailSection icon={Gauge} label="Why this score" preview={scorePreview}>
+          <ScoreBreakdown day={day} />
+        </DetailSection>
 
-      <DetailSection icon={Compass} label="About this place">
-        <AboutPlace place={place} />
-        {place.kind !== 'airport' && <NearbyPoi coords={place} />}
-        <ClimateProfile coords={place} />
-      </DetailSection>
+        <DetailSection icon={CloudSun} label="Sea, air & sky" preview={seaAirSkyPreview}>
+          <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
+          <AirQualityNote coords={place} activeDate={day.date} windowDates={travel.dates} />
+          <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
+          {!isHome && <CalendarNote place={place} activeDate={day.date} range={travel.range} />}
+          <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
+        </DetailSection>
 
-      {!isHome && (
-        <DetailSection icon={Luggage} label="Getting there & staying">
-          <PracticalInfo place={place} timezone={extended.forecast?.timezone} />
-          <FlightLinks place={place} range={travel.range} />
-          <StayLinks
-            placeName={place.name}
-            countryName={countryDisplayName(place)}
-            range={travel.range}
-            currency={currency}
-          />
-          <div className="detail-actions">
+        <DetailSection icon={Compass} label={`About ${place.name}`} preview={aboutPreview}>
+          <AboutPlace place={place} />
+          {place.kind !== 'airport' && <NearbyPoi coords={place} />}
+          <ClimateProfile coords={place} />
+        </DetailSection>
+
+        {!isHome && (
+          <DetailSection icon={Luggage} label="Getting there & staying" preview={LOGISTICS_PREVIEW}>
+            <PracticalInfo place={place} timezone={extended.forecast?.timezone} />
+            <FlightLinks place={place} range={travel.range} />
+            <StayLinks
+              placeName={place.name}
+              countryName={countryDisplayName(place)}
+              range={travel.range}
+              currency={currency}
+            />
             <a
-              className="directions-link"
+              className="detail-directions button-ghost touch-target"
               href={directionsUrl(place.lat, place.lon)}
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Navigation size={15} aria-hidden /> Directions
+              <Navigation className="button-ghost-icon" size={18} strokeWidth={2} aria-hidden />
+              <span className="button-ghost-label">Directions</span>
             </a>
-            <button type="button" className="detail-action-secondary" onClick={startFromHere}>
-              <MapPin size={15} aria-hidden /> Start from here
-            </button>
-          </div>
-        </DetailSection>
+          </DetailSection>
+        )}
+      </div>
+
+      {/* Anchored near the thumb: the one action worth a full-width CTA, plus
+          the quieter "start from here" beneath it. Hidden entirely for home -
+          you cannot add home to a trip or start a trip from home. */}
+      {!isHome && (
+        <div className="detail-action-bar">
+          <ButtonPrimary
+            icon={inTrip ? Check : Route}
+            label={inTrip ? 'Added to trip' : 'Add to trip'}
+            onClick={toggleTrip}
+            fullWidth
+          />
+          <ButtonGhost icon={MapPin} label="Start from here" onClick={startFromHere} />
+        </div>
       )}
     </div>
   );

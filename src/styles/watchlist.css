@@ -24,7 +24,7 @@
   margin-bottom: var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
+  background: color-mix(in srgb, var(--color-hero-soft) 55%, transparent);
 }
 
 .watch-note-main {
@@ -37,19 +37,19 @@
   text-align: left;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   transition:
     background var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
 }
 
 .watch-note-main svg {
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 /* Surface control (ANIMATION-LANGUAGE §4a): colour shift only, never a lift. */
 .watch-note-main:hover {
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   color: var(--color-ink);
 }
 
@@ -67,7 +67,7 @@
   justify-content: center;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   transition: color var(--dur-fast) var(--ease-standard);
 }
 

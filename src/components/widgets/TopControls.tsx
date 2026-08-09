@@ -1,19 +1,10 @@
 import { useRef, useState } from 'react';
-import {
-  CalendarDays,
-  ChevronDown,
-  Compass,
-  MapPin,
-  Plane,
-  Route,
-  Search,
-  Sun,
-  X,
-} from 'lucide-react';
+import { CalendarDays, ChevronDown, MapPin, Plane, Search, Sun, X } from 'lucide-react';
 import { TIER_ORDER, TRAVEL_TIERS } from '../../core/candidates/tiers';
 import { forecastHorizon, HORIZON_DAYS, horizonStatus } from '../../core/dates/horizon';
 import { makeDateRange, rangeLengthDays, type DateRange } from '../../core/dates/range';
 import { TIME_WINDOWS } from '../../core/scoring/window';
+import type { TierId } from '../../core/types';
 import { useLocalDate } from '../../hooks/useLocalDate';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import {
@@ -24,18 +15,18 @@ import {
   type UnitSystem,
 } from '../../lib/format';
 import { useAppStore } from '../../state/store';
+import { DatePresetRow } from '../ui/DatePresetRow';
+import { RangeLadder, type RangeLadderStep } from '../ui/RangeLadder';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
-import { Segmented } from './Segmented';
-import { SelectMenu, type SelectOption } from './SelectMenu';
-import { SettingsMenu } from './SettingsMenu';
 import { WeatherLayerControl } from './WeatherLayerControl';
 
-/** Tier hints come straight from each tier's search radius so they never drift. */
-function tierOptions(system: UnitSystem): SelectOption<(typeof TIER_ORDER)[number]>[] {
+/** Range Ladder steps (ui/RangeLadder.tsx) built from the app's own tier table -
+ *  the component stays presentational and never imports tiers.ts itself. */
+function tierSteps(system: UnitSystem): RangeLadderStep[] {
   return TIER_ORDER.map((id) => ({
     id,
     label: TRAVEL_TIERS[id].label,
-    hint: `${formatDistance(TRAVEL_TIERS[id].radiusKm, system)} radius`,
+    reach: formatDistance(TRAVEL_TIERS[id].radiusKm, system),
   }));
 }
 
@@ -140,20 +131,6 @@ function AirportSearchButton() {
   );
 }
 
-/** Opens the trips surface; badge shows how many stops the active trip holds. */
-function TripsButton() {
-  const openTrips = useAppStore((s) => s.openTrips);
-  const trips = useAppStore((s) => s.trips);
-  const activeTripId = useAppStore((s) => s.activeTripId);
-  const count = trips.find((t) => t.id === activeTripId)?.stops.length ?? 0;
-  return (
-    <button type="button" className="icon-chip" aria-label="Trips" onClick={openTrips}>
-      <Route size={18} strokeWidth={2} aria-hidden />
-      {count > 0 && <span className="count-badge icon-chip-badge">{count}</span>}
-    </button>
-  );
-}
-
 interface LocationBarProps {
   isFetching: boolean;
   /**
@@ -167,7 +144,12 @@ interface LocationBarProps {
   mobile?: boolean;
 }
 
-/** Location menu + the action cluster (search, trips, overlay/airport, settings). */
+/**
+ * Location menu + the action cluster (search, airport, overlay). Trips and
+ * Settings used to float here too, but AppNav's bottom tab bar (Explore /
+ * Trips / Watching / You) now covers both, so the two icon chips are gone
+ * rather than duplicating navigation the tab bar already owns.
+ */
 export function LocationBar({ isFetching, mobile = false }: LocationBarProps) {
   return (
     <div className={`top-controls-row${mobile ? ' top-controls-mobile' : ''}`}>
@@ -180,10 +162,8 @@ export function LocationBar({ isFetching, mobile = false }: LocationBarProps) {
         {/* Desktop has room for the dedicated airport shortcut; on mobile it
             lives inside the search dialog's Airports tab instead. */}
         {!mobile && <AirportSearchButton />}
-        <TripsButton />
         {/* Mobile folds the overlay toggle in here; desktop floats it top-right. */}
         {mobile && <WeatherLayerControl />}
-        <SettingsMenu />
       </div>
     </div>
   );
@@ -222,7 +202,7 @@ function horizonNote(range: DateRange, todayIso: string, coveredDays: number): s
  * When you are going, as a real date span, in two states that look different on
  * purpose.
  *
- * Rolling (the default) is the preset track: one visible tap each, and each one
+ * Rolling (the default) is the preset row: one visible tap each, and each one
  * leaves the range unset, so "7 days" still means the next seven days tomorrow.
  * The calendar chip opens the From/To tray.
  *
@@ -294,12 +274,11 @@ export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' })
   return (
     <div className="date-range">
       {isRolling ? (
-        <Segmented
-          options={TIME_WINDOWS}
+        <DatePresetRow
+          presets={TIME_WINDOWS}
           value={timeWindow}
           onChange={setTimeWindow}
           ariaLabel="Travel window"
-          variant={variant}
         />
       ) : (
         <button
@@ -392,10 +371,18 @@ export function DateRangeControl({ variant }: { variant: 'floating' | 'inset' })
 
 /**
  * Travel dates + how-far filters. Reused floating (desktop, over the map) and
- * inset (mobile, inside the drawer) - the variant only swaps surface treatment.
- * Desktop keeps all of it on one row; the drawer gives the presets a row of
- * their own and pairs the tier chip with the calendar chip below (see
- * date-range.css). The split is CSS-only, so both variants share this markup.
+ * inset (mobile, inside the drawer) - the variant swaps the frozen-span
+ * trigger and trailing icon-chip's surface treatment (see date-range.css).
+ * The rolling preset row (ui/DatePresetRow.tsx) has no floating/inset split
+ * of its own, same as the Range Ladder (ui/RangeLadder.tsx): both already
+ * carry a solid Chip/step fill, so the same markup reads the same hovering
+ * over the map or flush inside the drawer. (The v2 design only ever shows
+ * the preset row inside a mobile sheet, never floating over a map, so the
+ * floating desktop look is inherited from Chip's surface-only styling rather
+ * than a considered call - the same open gap as the Range Ladder's own
+ * "needs a wide-viewport look" note in V2-MIGRATION-STATE §4b.) widgets.css
+ * only trims the Range Ladder's width in the floating row so it shares space
+ * with the date control instead of claiming the whole row.
  */
 export function FilterControls({ variant = 'floating' }: { variant?: 'floating' | 'inset' }) {
   const tier = useAppStore((s) => s.tier);
@@ -405,13 +392,11 @@ export function FilterControls({ variant = 'floating' }: { variant?: 'floating' 
   return (
     <>
       <DateRangeControl variant={variant} />
-      <SelectMenu
-        options={tierOptions(system)}
+      <RangeLadder
+        steps={tierSteps(system)}
         value={tier}
-        onChange={setTier}
+        onChange={(id) => setTier(id as TierId)}
         ariaLabel="How far"
-        Icon={Compass}
-        variant={variant}
       />
     </>
   );

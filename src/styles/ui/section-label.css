@@ -1,0 +1,49 @@
+/* ============ section label (micro-heading + optional trailing meta) ============ */
+/* Imported by SectionLabel.tsx. Space-between row used above lists across the
+   v2 surfaces - e.g. "SUNNIEST IN RANGE" / "220 places". */
+
+.section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  /* The design frame is 330px wide, but 14 of 16 instances override that to
+     fill_container and the other 2 only add padding - the fixed width is a
+     canvas artifact. */
+  width: 100%;
+}
+
+.section-label-text {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  /* Design node dfqHv's "Section Label Text" paints $ink-3 - matched here,
+     same design-fidelity call as StatPair's key. Knowingly 4.10:1 at 11px. */
+  color: var(--color-ink-3);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  /* Truncate rather than wrap so the row stays one line and the meta never
+     gets pushed out by a long section name. */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-label-meta {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  /* Design node dfqHv's "Section Label Meta" also paints $ink-3, same as the
+     text beside it - matched here (found undocumented during the ink-3
+     design-fidelity pass; not one of the flagged overrides). */
+  color: var(--color-ink-3);
+  /* Rendered as given (mixed case in the design) - no uppercase/tracking. */
+  flex: 0 1 auto;
+  max-width: 55%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

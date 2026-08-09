@@ -27,9 +27,16 @@ export const DAILY_VARS = [
 
 /**
  * Daily variables for the single-place path: everything the grid requests plus
- * snow. Kept off DAILY_VARS so the batch/grid request shape stays unchanged.
+ * snow and the sun times. Kept off DAILY_VARS so the batch/grid request shape
+ * stays unchanged - only an opened place detail shows these.
  */
-export const PLACE_DAILY_VARS = [...DAILY_VARS, 'snowfall_sum', 'snow_depth_max'] as const;
+export const PLACE_DAILY_VARS = [
+  ...DAILY_VARS,
+  'snowfall_sum',
+  'snow_depth_max',
+  'sunrise',
+  'sunset',
+] as const;
 
 export interface OpenMeteoDaily {
   time?: string[];
@@ -48,6 +55,9 @@ export interface OpenMeteoDaily {
   wind_speed_10m_max?: (number | null)[];
   snowfall_sum?: (number | null)[];
   snow_depth_max?: (number | null)[];
+  // ISO local timestamps, not numbers - see optionalStr in mapDaily.
+  sunrise?: (string | null)[];
+  sunset?: (string | null)[];
 }
 
 interface OpenMeteoLocation {
@@ -121,6 +131,11 @@ export function chunkArray<T>(items: T[], size: number): T[][] {
 /** Coerce Open-Meteo's `number | null | undefined` cells to `number | undefined`. */
 function optionalNum(value: number | null | undefined): number | undefined {
   return typeof value === 'number' ? value : undefined;
+}
+
+/** As optionalNum, for the ISO-string dailies (sunrise/sunset). */
+function optionalStr(value: string | null | undefined): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
 /**
@@ -211,6 +226,8 @@ export function mapDaily(daily: OpenMeteoDaily): DayForecast[] {
       precipHours: optionalNum(daily.precipitation_hours?.[i]),
       snowfallSum: optionalNum(daily.snowfall_sum?.[i]),
       snowDepthMax: optionalNum(daily.snow_depth_max?.[i]),
+      sunrise: optionalStr(daily.sunrise?.[i]),
+      sunset: optionalStr(daily.sunset?.[i]),
     });
   }
   return days;

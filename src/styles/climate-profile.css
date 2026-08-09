@@ -1,51 +1,18 @@
-/* ============ climate profile ("best time to visit") ============ */
+/* ============ climate profile ("sun through the year") ============ */
 .climate {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-.climate-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 650;
-  color: var(--color-ink);
-  cursor: pointer;
-  text-align: left;
-}
-
-.climate-toggle:hover {
-  border-color: var(--color-ink-faint);
-}
-
-.climate-toggle svg {
-  color: var(--color-ink-soft);
-}
-
-.climate-chevron {
-  margin-left: auto;
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.climate-chevron-open {
-  transform: rotate(180deg);
-}
-
 .climate-note {
   font-size: var(--text-sm);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
-/* The 12-month chart rises in when it arrives (the archive fetch fires only on
-   expand); collapse is an instant unmount, so there is no exit animation. */
+/* The 12-month chart rises in when it arrives (the archive fetch fires once
+   the parent "About this place" section mounts this component); there is no
+   collapse state of its own, so there is no exit animation to match. */
 .climate-body {
   animation: reveal-rise var(--dur-base) var(--ease-out);
 }
@@ -69,14 +36,14 @@
 }
 
 .climate-col-now {
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   box-shadow: inset 0 0 0 1px var(--color-line);
 }
 
 .climate-tmax {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .climate-col-now .climate-tmax {
@@ -116,7 +83,7 @@
 
 .climate-month {
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .climate-col-now .climate-month {
@@ -126,7 +93,7 @@
 
 .climate-summary {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .climate-summary strong {
@@ -136,23 +103,19 @@
 
 .climate-years {
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* One-line peak-season crowd note under the best-months summary. */
 .climate-crowds {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .climate-body {
     animation: none;
-  }
-
-  .climate-chevron {
-    transition: none;
   }
 }
 
@@ -173,7 +136,7 @@
 }
 
 .anomaly-note-warmer svg {
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
 }
 
 .anomaly-note-cooler svg {

@@ -1,0 +1,80 @@
+/* Disclosure Row (v2 design node wBtrA) - the tappable header for an
+   expandable detail section: icon, label/preview stack, chevron. The 330px
+   frame width in the source is a canvas artifact - every instance overrides
+   it to fill_container, so the row simply fills whatever holds it. */
+.disclosure-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 15px 0;
+  text-align: left;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+/* 18 of 24 instances carry a 1px top rule, the other 6 (the first row in each
+   group) don't - i.e. every row gets a divider except the one before it. A
+   sibling selector expresses that without threading a "first" prop through
+   every row; it only requires rows to be rendered as direct DOM siblings. */
+.disclosure-row + .disclosure-row {
+  border-top: 1px solid var(--color-line);
+}
+
+/* Surface control (DESIGN-LANGUAGE/ANIMATION-LANGUAGE §4a): this row lives in
+   a panel, not over the map, so hover is a background wash only - no lift. */
+.disclosure-row:hover {
+  background: var(--color-surface-2);
+}
+
+/* Press feedback: a 1px sink at --dur-instant, same idiom as .place-card. */
+.disclosure-row:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+.disclosure-row-icon {
+  color: var(--color-ink-3);
+}
+
+.disclosure-row-icon.is-accent {
+  color: var(--color-amber-text);
+}
+
+.disclosure-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.disclosure-row-label {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* Design node wBtrA's "Disclosure Preview" paints $ink-3 - matched here.
+   Knowingly 4.10:1 at this size; a deliberate design-fidelity call. */
+.disclosure-row-preview {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+
+.disclosure-row-chevron {
+  color: var(--color-ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure-row {
+    transition: none;
+  }
+
+  .disclosure-row:active {
+    transform: none;
+  }
+}

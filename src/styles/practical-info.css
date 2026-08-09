@@ -1,14 +1,16 @@
 /* ============ practical info (local time & currency) ============ */
 /* Imported by PracticalInfo.tsx - kept out of panel.css deliberately.
-   One quiet metadata row; everything derives from tokens.css variables so
-   both themes stay intentional. Card framing matches neighboring lower-section
-   blocks (sea-conditions, air-quality) for visual unity. */
+   A quiet list of label-left/value-right rows (v2 detail content map rYUDa,
+   "Logistics Body > Practical Info"); everything derives from tokens.css
+   variables. Card framing matches neighboring lower-section blocks
+   (sea-conditions, air-quality) for visual unity - detail-section.css strips
+   this border/background when nested one level deeper, inside an already-
+   open DetailSection. */
 
 .practical-info {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
+  flex-direction: column;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
@@ -18,31 +20,50 @@
 }
 
 .practical-item {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: baseline;
   gap: var(--space-2);
-  white-space: nowrap;
 }
 
 .practical-item > svg {
+  align-self: center;
   flex: none;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .practical-label {
+  flex: none;
+  font-weight: 650;
+  color: var(--color-ink);
+}
+
+/* Pushed to the row's far edge - the row reads as a key on the left, its
+   answer on the right, same shape across every fact regardless of length. */
+.practical-value {
+  margin-left: auto;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0 var(--space-1);
+  max-width: 65%;
+  text-align: right;
   font-weight: 650;
   color: var(--color-ink);
 }
 
 .practical-hint {
-  color: var(--color-ink-faint);
+  font-weight: 400;
+  color: var(--color-ink-2);
 }
 
-/* Visa footnote: a full-width muted line under the chips ("Check official
-   sources - data 2026"). flex-basis pushes it onto its own row. */
+/* Visa footnote: a muted line under the rows ("Check official sources - data
+   2026"), set off by a hairline now that the parent is a column, not a
+   wrapping row. */
 .practical-note {
-  flex-basis: 100%;
   margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }

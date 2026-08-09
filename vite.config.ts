@@ -75,7 +75,10 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    // Node stays the default: the core/ and hooks/ suites are pure logic and run
+    // faster without a DOM. Component tests opt in per file with a
+    // `// @vitest-environment jsdom` docblock.
     environment: 'node',
   },
 });

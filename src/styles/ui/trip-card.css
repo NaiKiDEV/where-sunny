@@ -1,0 +1,133 @@
+/* ============ trip card (a saved trip) ============ */
+/* Imported by TripCard.tsx (v2 design node cIzYO). Lives in the trips panel,
+   never over the map, so it is a surface control (ANIMATION-LANGUAGE §4a):
+   hover/active shift fill and border only, no lift. */
+
+.trip-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: var(--space-3);
+  /* Explicit rather than inherited from the global `*` reset: the 1px border
+     must not grow the card past the width of the row it sits in. */
+  box-sizing: border-box;
+  /* 16/16/14/16 - the design's literal padding, which the --space-* scale has
+     no 14 step for. */
+  padding: 16px 16px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  text-align: left;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+
+/* The active trip is raised off the list rather than merely badged, so the
+   surface carries the state as well as the pill. */
+.trip-card.is-active {
+  background: var(--color-surface-2);
+  border-color: var(--color-line-strong);
+}
+
+/* Hover only on the clickable instance - a read-only card never adopts a
+   pressable-looking fill. */
+button.trip-card:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-line-strong);
+}
+
+button.trip-card.is-active:hover {
+  background: var(--color-surface-3);
+}
+
+button.trip-card:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.trip-card:active {
+    transform: none;
+  }
+}
+
+.trip-card-top {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  gap: var(--space-3);
+}
+
+.trip-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.trip-card-name {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trip-card-when {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+
+.trip-card-badge {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-amber);
+  /* on-amber, not ink: ink inverts to near-white in dark mode, which would put
+     light text on gold. */
+  color: var(--color-on-amber);
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.trip-card-profile {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 26px;
+  gap: 3px;
+}
+
+/* Compound selector so it beats .sun-bar's own flex-shrink regardless of
+   stylesheet import order - same idiom as .week-day-column-bar. */
+.sun-bar.trip-card-bar {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.trip-card-stops {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  /* Design node cIzYO's "Trip Stops" paints $ink-3 - matched here. Knowingly
+     4.10:1 at this size; a deliberate design-fidelity call. */
+  color: var(--color-ink-3);
+}
+
+.trip-card-distance {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}

@@ -28,12 +28,13 @@
   gap: var(--space-3);
 }
 
-/* --color-sky-text, not --color-sky: the fill tone is 3.75:1 on cream and this
-   is --text-sm link text, which needs 4.5:1 (DESIGN-LANGUAGE §2.1). */
+/* --color-amber-text: the app's standard outbound-link colour (matches
+   .about-place-link and the flight provider links) - every doorway link
+   reads as the same warm accent rather than each surface picking its own. */
 .stay-link {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-sky-text);
+  color: var(--color-amber-text);
   text-decoration: none;
 }
 

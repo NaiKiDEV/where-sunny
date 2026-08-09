@@ -1,0 +1,45 @@
+/* Icon Button (v2 design node ttF8a) - the round veil-fill control for chrome
+   that floats over the map or a hero gradient (back, favourite, share). Always
+   44x44: the design has a single size, not a desktop/mobile pair, so it skips
+   `.touch-target`'s breakpoint-only floor rather than layering a no-op on top
+   of it. */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-veil);
+  transition:
+    transform var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.icon-button-glyph {
+  color: var(--color-ink);
+}
+
+/* Floating-control hover idiom: lift + shadow only, never a fill/border shift
+   that would fight the veil's translucency. Grouped with :focus-visible so
+   keyboard focus gets the same designed feedback; the ring itself still comes
+   from the global `button:focus-visible` rule in global.css. */
+.icon-button:hover,
+.icon-button:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Press sinks back at the instant duration so it reads as a tap, not the
+   hover lift settling in reverse. */
+.icon-button:active {
+  transform: translateY(0);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-button {
+    transition: none;
+  }
+}

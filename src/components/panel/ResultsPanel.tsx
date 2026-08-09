@@ -16,6 +16,8 @@ import { RankedWindowsView } from './RankedWindowsView';
 import { ResultsList } from './ResultsList';
 import { TripsView } from './TripsView';
 import { WatchDatesButton } from './WatchDatesButton';
+import { WatchingView } from './WatchingView';
+import { YouView } from './YouView';
 
 interface DetailLoadingProps {
   place: Place;
@@ -84,6 +86,11 @@ const SNAP_POINTS = [LIP_SNAP, 0.4, 0.96];
 /** Default resting/opening snap - low enough to leave the map usable underneath;
  * the user can still expand to 0.96 or collapse to the lip. */
 const DEFAULT_SNAP = 0.4;
+/** Top snap - the sheet is tall enough to cover the floating LocationBar
+ * above the map (--z-panel sits over --z-controls in tokens.css). Explore's
+ * ScreenHeader reads this to know when it must restate tier + origin itself
+ * (see ResultsList's isExpanded prop). */
+const TOP_SNAP = SNAP_POINTS[SNAP_POINTS.length - 1];
 
 interface ResultsPanelProps {
   results: ScoredPlace[];
@@ -99,9 +106,8 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   const previewPlace = useAppStore((s) => s.previewPlace);
   const closeDetail = useAppStore((s) => s.closeDetail);
   const searchMode = useAppStore((s) => s.searchMode);
-  const tripsOpen = useAppStore((s) => s.tripsOpen);
+  const tab = useAppStore((s) => s.tab);
   const bannedManagerOpen = useAppStore((s) => s.bannedManagerOpen);
-  const settingsOpen = useAppStore((s) => s.settingsOpen);
   const timeWindow = useAppStore((s) => s.timeWindow);
   const { range, dates } = useTravelDates(timeWindow);
   const todayIso = useLocalDate();
@@ -112,6 +118,22 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   // store deliberately - opening a detail from the ranking must return to it,
   // which falls out of this living alongside (not inside) the store's view flags.
   const [rankingOpen, setRankingOpen] = useState(false);
+
+  // Read-only derivation from the existing snap state - never written back,
+  // so it cannot affect the drawer's own snap/lift logic below. Desktop's
+  // fixed panel has no sheet to cover anything, so it is always false there.
+  const isExploreExpanded = isMobile && snap === TOP_SNAP;
+
+  // At the lip almost nothing of .drawer-scroll is visible - a hair of its
+  // first row, if that - yet it stayed overflow-y: auto, so a touch landing
+  // on that sliver could be captured as an inner scroll instead of a sheet
+  // drag: vaul's own drag detection defers to a scrollable ancestor that
+  // isn't already at its own scroll edge, and that sliver is exactly where a
+  // finger reaching for the lip lands. Locking the scroller (panel.css's
+  // .is-locked) only while snap is the lip hands the whole surface to vaul's
+  // drag there instead - there is nothing worth scrolling in a few visible
+  // pixels anyway. Same read-only shape as isExploreExpanded above.
+  const isAtLip = isMobile && snap === LIP_SNAP;
 
   // A preview can never score when the span sits outside the forecast horizon,
   // so the loading line would sit there forever. Say why instead (§8).
@@ -132,13 +154,34 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   const isDetail = previewPlace !== null || selected !== null;
   const detailKey = previewPlace?.key ?? selectedPlaceKey;
 
+  // AppNav hides the tab dock for any non-null `selectedPlaceKey`, trusting
+  // that a resolved detail is what is filling the screen - resolving the key
+  // against live data is this component's job, not AppNav's. `setTier`,
+  // `setTimeWindow`, `setDateRange` and `removePin` already clear the key
+  // proactively, but `setComfort` and `addUserBan` do not, and a background
+  // refetch can drop a place too - so a place a detail was opened for can stop
+  // resolving later with nothing clearing the key. Left alone, the dock stays
+  // hidden while this component falls through to the ordinary list below, and
+  // the only control that clears the key lives on the detail that is no
+  // longer on screen - unrecoverable short of a reload. Clearing it here the
+  // moment it stops resolving keeps AppNav's cheaper check honest. Skipped
+  // while a fetch is in flight so a selection is not evicted before its data
+  // has even arrived.
+  useEffect(() => {
+    if (isLoading) return;
+    if (selectedPlaceKey !== null && previewPlace === null && selected === null) {
+      closeDetail();
+    }
+  }, [isLoading, selectedPlaceKey, previewPlace, selected, closeDetail]);
+
   // Opening any surface that takes over the sheet - a place detail (often by
-  // tapping a map pin), the trips view, or the ranking - should lift it into
+  // tapping a map pin), a non-Explore tab, or the ranking - should lift it into
   // view when it's tucked at the lip or a low snap, and never collapse it if it
-  // is already at or above the default resting snap. `openTrips` clears the
-  // selection, so a detailKey and trips are never live together; the detail can
-  // open *over* the ranking, so it is read first.
-  const takeoverKey = detailKey ?? (tripsOpen ? 'trips' : rankingOpen ? 'ranking' : null);
+  // is already at or above the default resting snap. Switching tab clears the
+  // selection, so a detailKey and a tab surface are never live together; the
+  // detail can open *over* the ranking, so it is read first.
+  const tabKey = tab === 'explore' ? null : tab;
+  const takeoverKey = detailKey ?? tabKey ?? (rankingOpen ? 'ranking' : null);
   useEffect(() => {
     if (!takeoverKey) return;
     setSnap((current) =>
@@ -147,10 +190,9 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   }, [takeoverKey]);
 
   // A stable id for the currently shown view. Switching it remounts the wrapper
-  // below so the .reveal entrance replays on every list <-> detail <-> trips
-  // <-> ranking swap (and when the detail jumps between places). openTrips
-  // clears the selection, so a detailKey and trips are never live together.
-  const viewKey = detailKey ?? (tripsOpen ? 'trips' : rankingOpen ? 'ranking' : 'list');
+  // below so the .reveal entrance replays on every list <-> detail <-> tab
+  // <-> ranking swap (and when the detail jumps between places).
+  const viewKey = detailKey ?? tabKey ?? (rankingOpen ? 'ranking' : 'list');
 
   let content: ReactNode;
   if (previewPlace) {
@@ -168,8 +210,12 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   } else if (selected) {
     // key resets the detail's active-day state when selection jumps between places
     content = <PlaceDetail key={selected.place.key} scored={selected} />;
-  } else if (tripsOpen) {
+  } else if (tab === 'trips') {
     content = <TripsView />;
+  } else if (tab === 'watching') {
+    content = <WatchingView />;
+  } else if (tab === 'you') {
+    content = <YouView />;
   } else if (rankingOpen) {
     content = (
       <RankedWindowsView
@@ -187,6 +233,7 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
         isLoading={isLoading}
         error={error}
         onOpenRanking={() => setRankingOpen(true)}
+        isExpanded={isExploreExpanded}
       />
     );
   }
@@ -204,9 +251,9 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   }
 
   // vaul traps focus even with modal={false}, which makes any overlaid text
-  // input untypeable on mobile - unmount the drawer while search, the settings
-  // menu (currency picker search), or the banned-countries manager is open.
-  if (searchMode !== null || settingsOpen || bannedManagerOpen) return null;
+  // input untypeable on mobile - unmount the drawer while search or the
+  // banned-countries manager is open.
+  if (searchMode !== null || bannedManagerOpen) return null;
 
   return (
     <Drawer.Root
@@ -228,13 +275,15 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
         <Drawer.Title className="visually-hidden">Sunny places</Drawer.Title>
         {/* vaul's own handle: drags the sheet and taps cycle through snap points. */}
         <Drawer.Handle className="drawer-handle" />
-        {/* Filters ride along inside the sheet so day/range/comfort stay reachable while browsing. */}
-        {!isDetail && !tripsOpen && (
+        {/* Filters ride along inside the sheet so day/range/comfort stay reachable
+            while browsing. Explore only: they filter the finder, and nothing on
+            Trips, Watching or You answers to them. */}
+        {!isDetail && tab === 'explore' && (
           <div className="drawer-controls">
             <FilterControls variant="inset" />
           </div>
         )}
-        <div className="drawer-scroll">{view}</div>
+        <div className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}>{view}</div>
       </Drawer.Content>
     </Drawer.Root>
   );

@@ -90,19 +90,19 @@ export function RouteEnd({
 }) {
   return (
     <div className="flight-route-end">
-      <div className="flight-route-main">
-        <span className="flight-route-side">{side}</span>
-        {end?.code && <span className="airport-code">{end.code}</span>}
+      <span className="flight-route-side">{side}</span>
+      {end?.code && <span className="airport-code">{end.code}</span>}
+      <div className="flight-route-body">
         {end ? (
           <span className="flight-route-name">{end.label}</span>
         ) : (
           <span className="flight-route-name flight-route-empty">Choose an airport</span>
         )}
-        <button type="button" className="flight-route-change" onClick={onChange}>
-          {end ? 'Change' : 'Choose'}
-        </button>
+        {end?.note && <p className="flight-route-note">{end.note}</p>}
       </div>
-      {end?.note && <p className="flight-route-note">{end.note}</p>}
+      <button type="button" className="flight-route-change" onClick={onChange}>
+        {end ? 'Change' : 'Choose'}
+      </button>
     </div>
   );
 }

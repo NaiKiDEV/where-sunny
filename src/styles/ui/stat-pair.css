@@ -1,0 +1,33 @@
+/* ============ stat pair (key/value micro stat) ============ */
+/* Imported by StatPair.tsx. Vertical key-over-value block reused across the
+   v2 detail and trip surfaces - e.g. "SUNSHINE" / "13 h". */
+
+.stat-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* The design frame is 150px wide, but all 24 instances override that to
+     fill_container inside a flex row - the fixed width is a canvas artifact.
+     min-width: 0 keeps a long value ("8 · Very high") from forcing overflow
+     instead of wrapping. */
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-pair-key {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  /* Design node RfGcU's "Stat Key" paints $ink-3 - matched here. Knowingly
+     4.10:1 at this size; a deliberate design-fidelity call. */
+  color: var(--color-ink-3);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.stat-pair-value {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-ink);
+}

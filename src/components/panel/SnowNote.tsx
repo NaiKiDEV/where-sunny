@@ -3,6 +3,7 @@ import { snowNote } from '../../core/snow/snowNote';
 import type { DayForecast, Place } from '../../core/types';
 import { dayLabel, formatSnowDepth } from '../../lib/format';
 import { useAppStore } from '../../state/store';
+import { InsetNote } from '../ui/InsetNote';
 
 interface SnowNoteProps {
   /** The visible forecast window, from the single-place path (carries snow fields). */
@@ -36,8 +37,8 @@ export function SnowNote({ days, place, activeDate }: SnowNoteProps) {
     .join(' · ');
 
   return (
-    <p className='inset-note snow-note' title={detail}>
-      <Snowflake size={16} strokeWidth={2} aria-hidden /> {parts.join(' · ')}
-    </p>
+    <InsetNote icon={Snowflake} className="snow-note">
+      <span title={detail}>{parts.join(' · ')}</span>
+    </InsetNote>
   );
 }

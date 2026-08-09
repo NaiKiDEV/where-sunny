@@ -1,0 +1,23 @@
+/* Icon Well (v2 design node oblPe) - small tinted square that backs a glyph
+   inside a row or card. Size comes from an inline style (the design has a
+   34/36px pair, not fixed breakpoints), so this rule only owns shape and
+   color. */
+.icon-well {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.icon-well-glyph {
+  color: var(--color-amber-text);
+}
+
+/* Muted tone (--color-ink-2) is the one override the design applies to the
+   glyph fill on a second instance - everything else about the well stays the
+   same. */
+.icon-well[data-tone='muted'] .icon-well-glyph {
+  color: var(--color-ink-2);
+}

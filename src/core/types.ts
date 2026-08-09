@@ -79,6 +79,10 @@ export interface DayForecast {
   // Snow (requested on the single-place path only - see openMeteo.ts PLACE_DAILY_VARS).
   snowfallSum?: number; // cm, daily snowfall total
   snowDepthMax?: number; // m, daily max snow depth on the ground
+  // Sun times (single-place path only, like snow above). ISO local timestamps
+  // as returned, e.g. "2026-04-12T07:24" - format at the call site.
+  sunrise?: string;
+  sunset?: string;
 }
 
 /**

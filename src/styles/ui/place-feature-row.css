@@ -1,0 +1,37 @@
+/* Place Feature Row (v2 design node iXi2f) - "what you get" explainer row on
+   the first-run screen: a well-backed icon beside a title/description pair.
+   The design's width: 350/304 pair is a canvas artifact (no instance
+   overrides the root) - this fills its container instead. */
+.place-feature-row {
+  display: flex;
+  /* Not center: with a two-line description the well should sit against the
+     top of the text block instead of floating at its vertical midpoint. */
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.place-feature-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  /* Overrides the flex default of auto, so long copy wraps inside the row
+     instead of stretching it past its container. */
+  min-width: 0;
+}
+
+.place-feature-row-title {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.place-feature-row-desc {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}

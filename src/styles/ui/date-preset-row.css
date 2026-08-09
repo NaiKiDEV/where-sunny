@@ -1,0 +1,48 @@
+/* Date preset row (v2 design node hFaqQ) - a list of Chip toggles, not the
+   fixed four the canvas drew (DatePresetRow.tsx maps over `presets`).
+
+   Wired into TopControls.tsx's DateRangeControl as the control for the app's
+   four rolling windows (today/tomorrow/weekend/7 days), replacing Segmented
+   there - four independent chips, each with its own fill, is a different
+   geometry from Segmented's one shared sliding track. Segmented is unchanged
+   and keeps its other call sites (SearchDialog, TripSuggestions,
+   OverlayPopover, YouView).
+
+   Wraps rather than scrolls, unlike .day-strip/.outlook-strip. Those hold a
+   fixed evenly-sized set where scrolling past the fold is acceptable; this is
+   the primary date filter, where an option hidden off-screen reads as an
+   option that does not exist. All 5 design instances set the row itself to
+   fill_container, so the chips share that width rather than clustering at
+   the left and leaving the rest of the row empty. */
+
+.date-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  /* Holds its content width beside RangeLadder in the desktop floating row
+     (.top-controls-scroll) rather than getting squeezed - mirrors Segmented's
+     own flex-shrink: 0 in that exact spot. RangeLadder already shrinks and
+     scrolls itself there (ui/range-ladder.css), so it yields the space
+     first. The drawer's inset row overrides this to a full row of its own
+     (date-range.css). */
+  flex-shrink: 0;
+}
+
+/* Layout only - fill and geometry stay Chip's own (DESIGN-LANGUAGE §6 bans
+   re-declaring pill padding/radius per context). `1 1 auto` from a content
+   basis means the chips grow to consume the row where it is wider than they
+   are (the drawer's full-width variant) and wrap to a second line before any
+   label has to truncate, instead of scrolling an option out of sight. */
+.date-preset-row .chip {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: center;
+}
+
+/* Last-resort truncation: only reachable if a future preset label is longer
+   than a whole line at 320px. Everything above wraps before this bites. */
+.date-preset-row .chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

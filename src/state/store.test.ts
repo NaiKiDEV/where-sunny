@@ -296,4 +296,124 @@ describe('rehydration', () => {
     expect(useAppStore.persist.getOptions().version).toBe(1);
     expect(useAppStore.persist.getOptions().migrate).toBeUndefined();
   });
+
+  it('defaults watchOpenedAt and swUpdatedAt on a blob saved before either existed', async () => {
+    seedSavedState({ pinned: [LISBON] });
+    await useAppStore.persist.rehydrate();
+
+    expect(useAppStore.getState().watchOpenedAt).toEqual({});
+    expect(useAppStore.getState().swUpdatedAt).toBeNull();
+  });
+
+  it('keeps a saved open/update timestamp across a rehydrate', async () => {
+    seedSavedState({
+      pinned: [LISBON],
+      watchOpenedAt: { [LISBON.key]: '2026-08-01T00:00:00.000Z' },
+      swUpdatedAt: '2026-08-01T00:00:00.000Z',
+    });
+    await useAppStore.persist.rehydrate();
+
+    expect(useAppStore.getState().watchOpenedAt).toEqual({ [LISBON.key]: '2026-08-01T00:00:00.000Z' });
+    expect(useAppStore.getState().swUpdatedAt).toBe('2026-08-01T00:00:00.000Z');
+  });
+
+  it('scrubs watchOpenedAt entries for pins that do not survive the ban filter', async () => {
+    const minsk: Place = {
+      key: 'c3',
+      kind: 'city',
+      name: 'Minsk',
+      country: 'BY', // built-in banned code
+      lat: 53.9,
+      lon: 27.57,
+      population: 2_000_000,
+    };
+    seedSavedState({
+      pinned: [LISBON, minsk],
+      watchOpenedAt: {
+        [LISBON.key]: '2026-08-01T00:00:00.000Z',
+        [minsk.key]: '2026-08-01T00:00:00.000Z',
+        'stale-unpinned-key': '2026-08-01T00:00:00.000Z',
+      },
+    });
+    await useAppStore.persist.rehydrate();
+
+    expect(useAppStore.getState().pinned).toEqual([LISBON]);
+    expect(useAppStore.getState().watchOpenedAt).toEqual({ [LISBON.key]: '2026-08-01T00:00:00.000Z' });
+  });
+});
+
+describe('watchOpenedAt', () => {
+  it('records an open timestamp only when the key is actually pinned', () => {
+    useAppStore.setState({ pinned: [LISBON] });
+
+    useAppStore.getState().selectPlace(LISBON.key);
+    expect(useAppStore.getState().watchOpenedAt[LISBON.key]).toBeDefined();
+
+    useAppStore.getState().selectPlace(PORTO.key); // not pinned
+    expect(useAppStore.getState().watchOpenedAt[PORTO.key]).toBeUndefined();
+  });
+
+  it('never backfills a place that is pinned but was never opened', () => {
+    useAppStore.setState({ pinned: [LISBON] });
+
+    expect(useAppStore.getState().watchOpenedAt[LISBON.key]).toBeUndefined();
+  });
+
+  it('drops the open timestamp the moment its pin is removed', () => {
+    useAppStore.setState({ pinned: [LISBON] });
+    useAppStore.getState().selectPlace(LISBON.key);
+    expect(useAppStore.getState().watchOpenedAt[LISBON.key]).toBeDefined();
+
+    useAppStore.getState().removePin(LISBON.key);
+    expect(useAppStore.getState().watchOpenedAt[LISBON.key]).toBeUndefined();
+  });
+});
+
+describe('setSwUpdatedAt', () => {
+  it('writes the timestamp verbatim', () => {
+    useAppStore.getState().setSwUpdatedAt('2026-08-09T10:00:00.000Z');
+
+    expect(useAppStore.getState().swUpdatedAt).toBe('2026-08-09T10:00:00.000Z');
+  });
+});
+
+describe('enterTripView', () => {
+  // Regression: the only reachable call site is the "Start trip view" button
+  // inside TripItinerary, so itineraryOpen (and often suggestOpen) is true the
+  // moment this fires. It used to leave both set while flipping `tab` to
+  // 'explore' - AppNav hides the dock for either flag, and once exitTripView
+  // drops back to 'explore', nothing on screen ever reads them again to clear
+  // them. The dock would stay hidden with no way back short of a reload.
+  it('clears itineraryOpen, suggestOpen and youDetail so leaving does not orphan a pushed-surface flag', () => {
+    useAppStore.setState({
+      tab: 'trips',
+      itineraryOpen: true,
+      suggestOpen: true,
+      suggestSeedTripId: 't1',
+      youDetail: 'currency',
+    });
+
+    useAppStore.getState().enterTripView('t1');
+
+    const state = useAppStore.getState();
+    expect(state.tab).toBe('explore');
+    expect(state.itineraryOpen).toBe(false);
+    expect(state.suggestOpen).toBe(false);
+    expect(state.suggestSeedTripId).toBeNull();
+    expect(state.youDetail).toBeNull();
+    expect(state.inTripActive).toBe(true);
+    expect(state.inTripTripId).toBe('t1');
+  });
+
+  it('leaves every pushed-surface flag cleared after a full enter/exit cycle', () => {
+    useAppStore.setState({ tab: 'trips', itineraryOpen: true });
+
+    useAppStore.getState().enterTripView('t1');
+    useAppStore.getState().exitTripView();
+
+    const state = useAppStore.getState();
+    expect(state.inTripActive).toBe(false);
+    expect(state.itineraryOpen).toBe(false);
+    expect(state.suggestOpen).toBe(false);
+  });
 });

@@ -1,8 +1,8 @@
 /* ============ best travel window (when should I go?) ============ */
 /* Imported by BestWindowChip.tsx - kept out of panel.css deliberately.
    One quiet inline note between the day strip and the outlook strip; a warm
-   sun-100 tint (the note sits on the panel surface, where a surface tint
-   would vanish). Everything derives from tokens.css variables. */
+   amber tint (the note sits on the panel surface, where a surface tint would
+   vanish). Everything derives from tokens.css variables. */
 
 .best-window {
   display: flex;
@@ -12,15 +12,15 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-sun-100) 55%, transparent);
+  background: color-mix(in srgb, var(--color-hero-soft) 55%, transparent);
   font-family: inherit;
   font-size: var(--text-sm);
   text-align: left;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .best-window svg {
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 button.best-window {
@@ -31,7 +31,7 @@ button.best-window {
 }
 
 button.best-window:hover {
-  border-color: var(--color-ink-faint);
+  border-color: var(--color-ink-2);
   color: var(--color-ink);
 }
 

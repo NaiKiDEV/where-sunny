@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { Clock } from 'lucide-react';
 import { codeOf } from '../../core/bannedCountries';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { countryFlag } from '../../lib/format';
 import { useAppStore } from '../../state/store';
+import { RecentPlaceChip } from '../ui/RecentPlaceChip';
+import { SectionLabel } from '../ui/SectionLabel';
 import { SuggestedDestinations } from './SuggestedDestinations';
 
 /**
@@ -28,28 +29,16 @@ export function SearchEmptyState() {
     <div className="empty-state">
       {recents.length > 0 && (
         <section className="recent" aria-label="Recent places">
-          <p className="recent-head">
-            <Clock size={15} strokeWidth={2} aria-hidden />
-            Recent
-          </p>
-          <ul className="search-results">
+          <SectionLabel text="Recent" meta={recents.length} />
+          <div className="recent-place-chip-list">
             {recents.map((place) => (
-              <li key={place.key}>
-                <button
-                  type="button"
-                  className="search-result"
-                  onClick={() => setPreviewPlace(place)}
-                >
-                  <span className="search-result-name">
-                    {countryFlag(codeOf(place))} {place.name}
-                  </span>
-                  <span className="search-result-meta">
-                    {[place.admin1, place.country].filter(Boolean).join(', ')} · tap for details
-                  </span>
-                </button>
-              </li>
+              <RecentPlaceChip
+                key={place.key}
+                label={`${countryFlag(codeOf(place))} ${place.name}`}
+                onClick={() => setPreviewPlace(place)}
+              />
             ))}
-          </ul>
+          </div>
         </section>
       )}
       <SuggestedDestinations />

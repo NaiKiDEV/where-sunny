@@ -1,0 +1,70 @@
+/* Score Headline (v2 design node GWUEV) - the numeral+word unit and the
+   place/day body sitting side by side inside Hero Card. The 318/74/228 widths
+   in the design are canvas artifacts; here the row fills its container, the
+   numeral column holds its own size, and the body takes the rest. */
+
+.score-headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.score-headline-numeral {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.score-headline-score {
+  font-family: var(--font-display);
+  font-size: 50px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-ink);
+}
+
+.score-headline-word {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-amber-text);
+}
+
+.score-headline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  /* Lets a long place name wrap instead of stretching the row - the flex
+     item's automatic min-width would otherwise fight the shrunk numeral. */
+  min-width: 0;
+}
+
+.score-headline-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--color-ink);
+}
+
+.score-headline-sub {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+
+.score-headline-note {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-amber-text);
+}

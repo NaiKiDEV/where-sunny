@@ -1,15 +1,28 @@
 import { useState } from 'react';
-import { Star } from 'lucide-react';
-import type { ScoredPlace } from '../../core/types';
+import { MapPin } from 'lucide-react';
+import { codeOf } from '../../core/bannedCountries';
 import { TRAVEL_TIERS } from '../../core/candidates/tiers';
+import type { Origin, ScoredPlace, TierId } from '../../core/types';
 import { forecastHorizon, HORIZON_DAYS, horizonStatus } from '../../core/dates/horizon';
 import { daysUntilRangeStart, rangeLengthDays, type DateRange } from '../../core/dates/range';
 import { useLocalDate } from '../../hooks/useLocalDate';
 import { useTravelDates } from '../../hooks/useTravelDates';
-import { formatWeekendDate } from '../../lib/format';
+import {
+  countryDisplayName,
+  dayLabel,
+  formatDistance,
+  formatSunHours,
+  formatTemp,
+  formatWeekendDate,
+  type TempUnit,
+  type UnitSystem,
+} from '../../lib/format';
 import { useAppStore } from '../../state/store';
+import { HeroCard } from '../ui/HeroCard';
+import { PlaceRow } from '../ui/PlaceRow';
+import { ScreenHeader } from '../ui/ScreenHeader';
+import { SectionLabel } from '../ui/SectionLabel';
 import { HomeAnchor } from './HomeAnchor';
-import { PlaceCard } from './PlaceCard';
 import { RankedWindowsEntry } from './RankedWindowsView';
 import { WatchlistNote } from './WatchlistNote';
 
@@ -28,6 +41,16 @@ interface ResultsListProps {
   isLoading: boolean;
   error: Error | null;
   onOpenRanking: () => void;
+  /**
+   * True once the mobile sheet is dragged to its top snap point - tall enough
+   * to cover the floating LocationBar above the map (--z-panel sits over
+   * --z-controls), which is otherwise the only way to change the origin.
+   * Mirrors the design's two Explore mockups (node WCtJP "at rest" vs K0mMI
+   * "expanded"): at rest the header states the result count; expanded, it
+   * restates tier + origin and offers a "Change" action in the covered
+   * chip's place. Always false on desktop, which never covers that chip.
+   */
+  isExpanded: boolean;
 }
 
 function LoadingSkeleton() {
@@ -132,6 +155,43 @@ function PartialHorizonHint({
   );
 }
 
+/** Day + sun + temp - the hero card's own kicker already carries distance, so
+ *  the sub line does not repeat it (mirrors WatchingView's heroSub). */
+function heroSub(scored: ScoredPlace, unit: TempUnit): string {
+  const { best } = scored;
+  return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)}`;
+}
+
+/** Day, sun, temp and distance - the same four facts the old place card row
+ *  showed, now folded into PlaceRow's single meta line. */
+function rowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
+  const { best, distanceKm } = scored;
+  return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)} · ${formatDistance(distanceKm, system)}`;
+}
+
+/** ScreenHeader's title (design node u6MFh, "Header Title") - the travel span
+ *  this list is ranked for. The default window is a single day ("today"), the
+ *  common case the design's own placeholder ("Saturday 12 April") shows; a
+ *  wider window reads as a span instead of repeating one end twice. */
+function exploreTitle(range: DateRange): string {
+  if (range.start === range.end) return formatWeekendDate(range.start);
+  return `${formatWeekendDate(range.start)} - ${formatWeekendDate(range.end)}`;
+}
+
+/** ScreenHeader's kicker on the expanded sheet (node K0mMI) - tier + origin,
+ *  restated because the sheet has covered the floating chip that normally
+ *  shows it. Reach comes from the same tier table TopControls' Range Ladder
+ *  already reads, so this never invents a number the app does not have. */
+function exploreKicker(tier: TierId, origin: Origin, system: UnitSystem): string {
+  return `Within ${formatDistance(TRAVEL_TIERS[tier].radiusKm, system)} of ${origin.label}`;
+}
+
+/** ScreenHeader's meta on the at-rest sheet (node WCtJP) - how many places are
+ *  in range right now. */
+function placeCountMeta(count: number): string {
+  return `${count} ${count === 1 ? 'place' : 'places'}`;
+}
+
 export function ResultsList({
   results,
   pinnedScored,
@@ -139,22 +199,47 @@ export function ResultsList({
   isLoading,
   error,
   onOpenRanking,
+  isExpanded,
 }: ResultsListProps) {
   const tier = useAppStore((s) => s.tier);
+  const origin = useAppStore((s) => s.origin);
   const openSearch = useAppStore((s) => s.openSearch);
-  const pinned = useAppStore((s) => s.pinned);
+  const selectPlace = useAppStore((s) => s.selectPlace);
+  const unit = useAppStore((s) => s.unit);
+  const unitSystem = useAppStore((s) => s.unitSystem);
   const timeWindow = useAppStore((s) => s.timeWindow);
   const { range, dates } = useTravelDates(timeWindow);
   const todayIso = useLocalDate();
   const status = horizonStatus(range, todayIso);
-  const hasPins = pinnedScored.length > 0;
   const [showAll, setShowAll] = useState(false);
 
-  // A watched city already shows under Interests - don't list it twice.
-  const pinnedKeys = new Set(pinned.map((p) => p.key));
-  const rangeResults = results.filter((s) => !pinnedKeys.has(`p:${s.place.key}`));
-  const visibleResults = showAll ? rangeResults : rangeResults.slice(0, SHORTLIST_LIMIT);
-  const hiddenCount = rangeResults.length - visibleResults.length;
+  const visibleResults = showAll ? results : results.slice(0, SHORTLIST_LIMIT);
+  const hiddenCount = results.length - visibleResults.length;
+  // Design node k93KT's own pattern (mirrored by RankedWindowsView and
+  // WatchingView): rank 1 gets the Hero Card treatment, the rest resume as
+  // Place Row entries at rank 2.
+  const [heroResult, ...restVisible] = visibleResults;
+
+  // Design nodes WCtJP/K0mMI (u6MFh, "Screen Header"): compact size throughout
+  // (Explore never opts into the 'large' title tier), kicker+action swapping
+  // with meta as the sheet expands (see the isExpanded prop doc above).
+  const header = (
+    <ScreenHeader
+      title={exploreTitle(range)}
+      kicker={isExpanded && origin ? exploreKicker(tier, origin, unitSystem) : undefined}
+      meta={isExpanded ? undefined : placeCountMeta(results.length)}
+      action={
+        isExpanded
+          ? {
+              icon: MapPin,
+              label: 'Change',
+              ariaLabel: 'Change starting point',
+              onClick: () => openSearch('origin'),
+            }
+          : undefined
+      }
+    />
+  );
 
   if (error) {
     return (
@@ -168,11 +253,12 @@ export function ResultsList({
 
   if (isLoading) return <LoadingSkeleton />;
 
-  // Nothing in the span is forecastable, so home, pins and results are all empty
-  // for one reason. Say it once instead of letting three sections read as bugs.
+  // Nothing in the span is forecastable, so home and results are both empty
+  // for one reason. Say it once instead of letting both read as bugs.
   if (status === 'past' || status === 'beyond') {
     return (
       <div className="results-list reveal-group">
+        {header}
         {/* A followed span maturing is exactly the news a user with
             unforecastable dates picked wants, so it outlives the early return. */}
         <WatchlistNote />
@@ -181,16 +267,16 @@ export function ResultsList({
     );
   }
 
-  const isDimRange = rangeResults.length > 0 && rangeResults[0].score < DIM_RANGE_SCORE;
+  const isDimRange = results.length > 0 && results[0].score < DIM_RANGE_SCORE;
   // The ranking compares places, so one place cannot be compared with itself.
   const canRank =
-    rangeLengthDays(range) >= MIN_RANKABLE_DAYS && pinnedScored.length + rangeResults.length >= 2;
+    rangeLengthDays(range) >= MIN_RANKABLE_DAYS && pinnedScored.length + results.length >= 2;
 
   return (
-    // reveal-group: the list blocks (home anchor, section headers, place lists)
-    // settle in with the capped stagger on first paint.
+    // reveal-group: the list blocks (header, hero card, place rows, home
+    // anchor last) settle in with the capped stagger on first paint.
     <div className="results-list reveal-group">
-      {home && <HomeAnchor home={home} best={results[0] ?? null} />}
+      {header}
 
       <WatchlistNote />
 
@@ -200,55 +286,81 @@ export function ResultsList({
 
       {canRank && <RankedWindowsEntry range={range} onOpen={onOpenRanking} />}
 
-      <div className="section-header">
-        <span className="section-title">Interests</span>
-        <button type="button" className="section-action" onClick={() => openSearch('explore')}>
-          <Star size={14} strokeWidth={2} aria-hidden /> Watch a place
-        </button>
-      </div>
-      {hasPins ? (
-        <ol className="place-list place-list-pins">
-          {pinnedScored.map((scored) => (
-            <PlaceCard key={scored.place.key} scored={scored} />
-          ))}
-        </ol>
-      ) : (
-        // The header carries the "Watch a place" action, so it stays put with
-        // nothing pinned - this line keeps it from heading a void (§8).
-        <p className="section-empty">
-          Nothing watched yet - watch a place to keep its forecast at the top.
-        </p>
-      )}
-
-      <div className="section-header">
-        <span className="section-title">Sunniest in range</span>
-        {rangeResults.length > 0 && <span className="section-count">{rangeResults.length}</span>}
-      </div>
       {isDimRange && <DimRangeHint tier={tier} />}
-      {rangeResults.length === 0 ? (
+
+      {results.length === 0 ? (
         <div className="panel-message">
           <strong>No places found in this range.</strong>
           <p>Try a wider travel range - or a different starting point.</p>
         </div>
       ) : (
         <>
-          <ol className="place-list">
-            {visibleResults.map((scored, index) => (
-              <PlaceCard key={scored.place.key} scored={scored} rank={index + 1} />
-            ))}
-          </ol>
+          {/* HeroCard has no onClick of its own, so this wraps it the way
+              PlaceRow wraps its content internally - one composed control,
+              one accessible name (mirrors RankedWindowsView's hero button). */}
+          <button
+            type="button"
+            className="results-hero-button"
+            aria-label={`Rank 1, ${heroResult.place.name}, sun score ${Math.round(heroResult.score)}`}
+            onClick={() => selectPlace(heroResult.place.key)}
+          >
+            <HeroCard
+              kickerLeft="Sunniest in range"
+              kickerRight={formatDistance(heroResult.distanceKm, unitSystem)}
+              score={heroResult.score}
+              name={heroResult.place.name}
+              sub={heroSub(heroResult, unit)}
+              note={countryDisplayName(heroResult.place)}
+            />
+          </button>
+
+          {restVisible.length > 0 && (
+            <>
+              <SectionLabel text="Then" meta={results.length - 1} />
+              <ol className="place-list">
+                {restVisible.map((scored, index) => (
+                  <li key={scored.place.key}>
+                    <PlaceRow
+                      rank={index + 2}
+                      name={scored.place.name}
+                      flag={codeOf(scored.place)}
+                      meta={rowMeta(scored, unit, unitSystem)}
+                      score={scored.score}
+                      onClick={() => selectPlace(scored.place.key)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+
           {hiddenCount > 0 && (
             <button type="button" className="show-more" onClick={() => setShowAll(true)}>
               Show {hiddenCount} more {hiddenCount === 1 ? 'place' : 'places'}
             </button>
           )}
-          {showAll && rangeResults.length > SHORTLIST_LIMIT && (
+          {showAll && results.length > SHORTLIST_LIMIT && (
             <button type="button" className="show-more show-more-collapse" onClick={() => setShowAll(false)}>
               Show fewer
             </button>
           )}
         </>
       )}
+
+      {/* Design node LCFwk, "Home Verdict": last in the list, after every
+          Place Row - it states where you are, it does not compete with the
+          Hero Card above for the screen's headline result (see HomeAnchor.tsx
+          and panel.css for the quieter treatment that goes with the move).
+          gaFxs's own tree omits this node entirely on the "at rest" sheet
+          height, but that is not a data-driven gate here: it is the same
+          scrollable content, cropped to a shorter sheet (gaFxs's Sheet frame
+          is 448px tall vs PdJsc's 726px - both bottom-anchored on the same
+          844px canvas). Being last already reproduces that - it sits below
+          the fold at rest and appears on scroll/expand - without an explicit
+          isExpanded gate, which would hide it on desktop's panel (no sheet,
+          no "at rest" state at all) and remove the compare bar's one home-vs-
+          best comparison for most of the app's usage. */}
+      {home && <HomeAnchor home={home} best={results[0] ?? null} />}
     </div>
   );
 }

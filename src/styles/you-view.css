@@ -1,0 +1,286 @@
+/* ============ you (settings' permanent home) ============ */
+/* Imported by YouView.tsx (v2 design node D1Aro, "B6 You") - a bottom-tab
+   screen. ScreenHeader/SectionLabel/SettingRow/Segmented own their own rules;
+   this file only owns the screen's own scaffolding: the header padding, the
+   Home Base card, and the group card that wraps each row cluster. */
+
+.you-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  padding-bottom: calc(var(--safe-bottom) + var(--space-6));
+}
+
+.you-header {
+  padding: 8px 20px 16px;
+}
+
+.you-home-wrap {
+  padding: 0 20px;
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): lives in a panel/drawer, not over
+   the map, so hover/press shift fill only - no lift. Same layered-wash idiom
+   as .stop-card/.place-row (wash-hi -> wash-lo over the base surface). */
+.you-home {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
+    var(--color-surface);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+
+.you-home:hover {
+  background:
+    linear-gradient(90deg, var(--color-amber-veil), var(--color-wash-lo)),
+    var(--color-surface);
+}
+
+.you-home:active {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .you-home {
+    transition: none;
+  }
+
+  .you-home:active {
+    transform: none;
+  }
+}
+
+.you-home-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  background: var(--color-amber);
+  color: var(--color-on-amber);
+}
+
+.you-home-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.you-home-kicker {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  /* Matches the design's $ink-3, knowingly 4.10:1 - same call as
+     ScreenHeader/SectionLabel make for their own micro-labels. */
+  color: var(--color-ink-3);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.you-home-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.you-home-chevron {
+  flex-shrink: 0;
+  color: var(--color-ink-3);
+}
+
+.you-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 18px 20px 0;
+}
+
+/* Rounded card wrapping a group's rows; SettingRow supplies its own top rule
+   between siblings (setting-row.css), so this only owns the shared box.
+   `overflow: hidden` keeps a hovered edge row's fill inside the radius. */
+.you-group-card {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* ============ pushed sub-surfaces (passport / currency / warmth) ============
+   YouPassportPicker, YouCurrencyPicker, YouWarmthPicker (docs/V2-MIGRATION-
+   STATE.md §4c). Each renders in place of the You screen while `youDetail` is
+   set - .back-button/.panel-sticky-header/.panel-title-row are the shared
+   panel classes every other pushed screen (PlaceDetail, TripItinerary,
+   TripSuggestions) already uses for its own back control. */
+
+/* Matches .place-detail/.trip-suggestions/.results-list: .panel-sticky-header's
+   negative margins are written against exactly this space-3/space-4 pair, and
+   the outer .drawer-scroll/.results-panel already carries the safe-bottom
+   top-up, so this does not add its own. */
+.you-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-5);
+}
+
+/* Lets ScreenHeader's own 100%-width block share the row with the back
+   button instead of pushing it off - same fix TripSuggestions makes for the
+   same pairing (.trip-suggest-header-block). */
+.you-detail-header-block {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.you-option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Surface control (ANIMATION-LANGUAGE §4a): a row in a listbox, not a chip
+   over the map, so hover/active shift fill only - no lift. The active wash
+   is the sole on/off signal (§6 bug #2) and never doubles as the hover wash. */
+.you-option-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font: inherit;
+  color: var(--color-ink);
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.you-option-row:hover {
+  background: color-mix(in srgb, var(--color-hero-soft) 55%, transparent);
+}
+
+.you-option-row.is-active {
+  background: var(--color-hero-soft);
+  box-shadow: inset 2px 0 0 var(--color-amber-deep);
+}
+
+.you-option-row-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.you-option-row-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.you-option-row.is-active .you-option-row-label {
+  color: var(--color-amber-text);
+}
+
+.you-option-row-detail {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.you-option-row-check {
+  flex-shrink: 0;
+  color: var(--color-amber-deep);
+}
+
+.you-option-code {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-amber-text);
+  background: var(--color-surface-2);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.you-option-empty {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+/* ============ data sources (fourth pushed sub-surface) ============
+   YouDataSources - a fixed, read-only list, so rows are plain text rather
+   than the button shape .you-option-row/.setting-row use for choices. */
+
+.you-source-lede {
+  margin: 0;
+  padding: 0 var(--space-1);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.you-source-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 14px;
+}
+
+/* Same list-position divider idiom as .setting-row + .setting-row
+   (styles/ui/setting-row.css) - a sibling combinator, not a per-row prop. */
+.you-source-row + .you-source-row {
+  border-top: 1px solid var(--color-line);
+}
+
+.you-source-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-ink-3);
+}
+
+.you-source-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.you-source-name {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.you-source-detail {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+  line-height: 1.35;
+}

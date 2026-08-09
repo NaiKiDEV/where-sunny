@@ -12,9 +12,9 @@ body,
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   color: var(--color-ink);
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
 }
@@ -40,7 +40,7 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--color-sun-600);
+  outline: 2px solid var(--color-amber-deep);
   outline-offset: 2px;
 }
 
@@ -76,33 +76,41 @@ ul {
   white-space: nowrap;
 }
 
-.score-badge {
+
+/* The large CTA pair. Deliberately bigger than .pill - these are the one-per-
+   screen primary actions (welcome overlay, empty states), not inline controls.
+   v2 (design node fqTrs): flat fill, icon + label row instead of a bare label. */
+.button-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 42px;
-  height: 42px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-/* The large CTA pair. Deliberately bigger than .pill - these are the one-per-
-   screen primary actions (welcome overlay, empty states), not inline controls. */
-.button-primary {
-  background: linear-gradient(160deg, var(--color-sun-500), var(--color-sun-600));
-  /* Ink, not white: white on this gradient is 1.86:1. See DESIGN-LANGUAGE §13.1. */
-  color: var(--color-ink);
+  gap: var(--space-2);
+  background: var(--color-amber);
+  /* On-amber, not ink: --color-ink is correct in light but inverts to near-white
+     in dark mode, which would put light text on gold. --color-on-amber is
+     deliberately dark in both themes (see tokens.css). */
+  color: var(--color-on-amber);
   font-weight: 600;
-  padding: var(--space-3) var(--space-5);
+  /* 14/22 literal, from the design node - the --space-* scale has no 14 or 22
+     step, and approximating with 12/24 makes the button 4px shorter than every
+     other v2 button it sits beside. */
+  padding: 14px 22px;
+  font-size: 15px;
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-chip);
   transition:
     box-shadow var(--dur-fast) var(--ease-standard),
-    filter var(--dur-fast) var(--ease-standard);
+    filter var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+
+.button-primary--full {
+  width: 100%;
+}
+
+.button-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Brightness only, no lift: this button renders on the welcome card and in empty
@@ -112,21 +120,17 @@ ul {
   filter: brightness(1.05);
 }
 
-.button-secondary {
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-weight: 600;
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-line);
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
+/* Press feedback per ANIMATION-LANGUAGE §4a: every control gets a 1px sink on
+   :active regardless of surface vs floating - only the hover lift is gated. */
+.button-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  transition-duration: var(--dur-instant);
 }
 
-.button-secondary:hover:not(:disabled) {
-  border-color: var(--color-sun-600);
-  background: var(--color-sun-100);
+@media (prefers-reduced-motion: reduce) {
+  .button-primary:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* ============ shared primitives (see docs/DESIGN-LANGUAGE.md §6) ============ */
@@ -142,7 +146,7 @@ ul {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
   font-weight: 650;
   line-height: 1;
@@ -156,50 +160,18 @@ ul {
 /* Hover shifts line + label only. The steady fill belongs to .is-active alone,
    so a hovered OFF pill can never be mistaken for an ON one (ANIMATION §6 bug #2). */
 .pill:hover:not(:disabled) {
-  border-color: var(--color-sun-500);
-  color: var(--color-sun-700);
+  border-color: var(--color-amber);
+  color: var(--color-amber-text);
 }
 
 .pill.is-active {
-  background: var(--color-sun-100);
-  border-color: var(--color-sun-500);
-  color: var(--color-sun-700);
+  background: var(--color-hero-soft);
+  border-color: var(--color-amber);
+  color: var(--color-amber-text);
 }
 
-/* Small round count/score badge. Fill is set by the call site; the label stays
-   ink because every fill it takes is an amber or a light tint. */
-.count-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--color-line);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* Quiet inset strip - DESIGN-LANGUAGE Shape A. Icon colour is inherited, so a
-   note only overrides `svg { color }` when it wants a semantic tone. */
-.inset-note {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-}
-
-/* Disabled reads the same everywhere. Global rather than per-component because
-   the misses were invisible: .search-locate is disabled while geolocating and
-   looked exactly like its enabled self. */
+/* Disabled reads the same everywhere - global rather than per-component, so no
+   control can look clickable while it is actually inactive. */
 button:disabled,
 a[aria-disabled='true'] {
   opacity: 0.45;

@@ -1,15 +1,12 @@
-/** Plain-language bands so a score is never just an unexplained number. */
-const SCORE_WORDS: { min: number; word: string }[] = [
-  { min: 80, word: 'Glorious' },
-  { min: 60, word: 'Sunny' },
-  { min: 45, word: 'Mixed' },
-  { min: 25, word: 'Gray' },
-  { min: 0, word: 'Gloomy' },
-];
+import { scoreBand } from './scoreColor';
 
+/**
+ * Plain-language bands so a score is never just an unexplained number.
+ *
+ * Delegates to the ramp in scoreColor rather than carrying its own thresholds:
+ * when the word and the colour disagreed, a score could read "Glorious" while
+ * wearing the Bright fill. One table, one set of boundaries.
+ */
 export function scoreWord(score: number): string {
-  for (const band of SCORE_WORDS) {
-    if (score >= band.min) return band.word;
-  }
-  return SCORE_WORDS[SCORE_WORDS.length - 1].word;
+  return scoreBand(score).word;
 }

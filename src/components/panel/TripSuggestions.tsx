@@ -2,11 +2,14 @@ import type { ReactNode } from 'react';
 import {
   CalendarOff,
   Car,
+  CarFront,
+  Check,
   ChevronLeft,
   CloudSun,
+  Compass,
   House,
   MapPinOff,
-  Sparkles,
+  Sun,
   type LucideIcon,
 } from 'lucide-react';
 import type {
@@ -14,12 +17,15 @@ import type {
   SolverParams,
   SolverResult,
   Suggestion,
+  SuggestionKind,
   TripShape,
 } from '../../core/trip/solver';
-import { formatDriveTime, type UnitSystem } from '../../lib/format';
+import { formatDistance, formatDriveTime, type UnitSystem } from '../../lib/format';
 import { Segmented } from '../widgets/Segmented';
 import { SelectMenu, type SelectOption } from '../widgets/SelectMenu';
-import { SuggestionCard } from './SuggestionCard';
+import { ScreenHeader } from '../ui/ScreenHeader';
+import { SectionLabel } from '../ui/SectionLabel';
+import { SuggestionCard, type SuggestionCardProps } from '../ui/SuggestionCard';
 
 /**
  * The solver's surface: the parameters in, up to three itineraries out - or a
@@ -156,9 +162,9 @@ interface ParameterControlsProps {
 }
 
 /**
- * Label and control share a line - the `.settings-row` convention. The rows are
- * allowed to wrap, because the dates row cannot hold its presets beside a label
- * at drawer width; the stylesheet has the arithmetic.
+ * Label and control share a line. The rows are allowed to wrap, because the
+ * dates row cannot hold its presets beside a label at drawer width; the
+ * stylesheet has the arithmetic.
  *
  * A chip and two tracks in one block is deliberate rather than drift. The app
  * already pairs the two in `FilterControls`, and what picks between them is
@@ -219,6 +225,94 @@ function ParameterControls({ params, onParamsChange, dateControl }: ParameterCon
   );
 }
 
+/**
+ * Glyph and label per offer kind, unchanged from the v1 card: the label names
+ * the kind of offer, never a position, after a real incident where a 9.4 h
+ * itinerary outscored a 2.5 h one by a tenth of a point
+ * (docs/plans/trip-solver.md). `result.suggestions` is still rendered in
+ * exactly the order the solver returns it.
+ */
+const KIND_ICON: Record<SuggestionKind, LucideIcon> = {
+  'best-sun': Sun,
+  'least-driving': CarFront,
+  'go-further': Compass,
+};
+
+const KIND_LABEL: Record<SuggestionKind, string> = {
+  'best-sun': 'The recommendation',
+  'least-driving': 'Less driving',
+  'go-further': "If you'll go further",
+};
+
+/**
+ * Maps one solver `Suggestion` onto the v2 SuggestionCard API, which only
+ * takes a name, a flat stop line and one score per day - it has no slot for
+ * the v1 card's per-stop day/night/score rail or its leg-by-leg drive
+ * segments, so those fold into the aggregate `stats` line instead of being
+ * dropped.
+ *
+ * The "+N vs staying home" comparison - the app's own "spine" per the v1
+ * card - now has a real slot again: `score`/`homeScore` feed SuggestionCard's
+ * own CompareBarRow pair (the same component HomeAnchor and ConsensusBlock
+ * already use), so the delta draws as two bars instead of the text prefix
+ * that used to stand in for it on `stats`.
+ *
+ * `name` cannot reuse the design mock's invented trip nicknames ("Andalusian
+ * light") - the solver has no such field - so it names the itinerary by its
+ * real endpoints instead.
+ */
+function suggestionCardProps(
+  suggestion: Suggestion,
+  stayingHomeAvg: number | null,
+  unitSystem: UnitSystem,
+  highlighted: boolean,
+  onAction: () => void,
+): SuggestionCardProps {
+  const { stops } = suggestion;
+  const avg = Math.round(suggestion.avgScore);
+  const dayCount = stops.reduce((sum, stop) => sum + stop.nights, 0);
+  const dayWord = dayCount === 1 ? 'day' : 'days';
+
+  const name =
+    stops.length === 0
+      ? 'Staying put'
+      : stops.length === 1
+        ? stops[0].place.name
+        : `${stops[0].place.name} to ${stops[stops.length - 1].place.name}`;
+
+  const stats =
+    stops.length === 0
+      ? `${avg} avg`
+      : `${dayCount} ${dayWord} · about ${formatDriveTime(suggestion.totalEstimatedMinutes)} · ` +
+        `${formatDistance(suggestion.totalEstimatedKm, unitSystem)} · ${avg} avg`;
+
+  // No meaningful comparison to draw when there is no home baseline yet, or
+  // when this offer already IS staying home - plotting a baseline against
+  // itself would say nothing the badge above hasn't already (same gate
+  // HomeAnchor uses for its own identical-place case).
+  const homeScore =
+    stayingHomeAvg === null || stops.length === 0 ? undefined : Math.round(stayingHomeAvg);
+
+  return {
+    kindIcon: KIND_ICON[suggestion.kind],
+    kindLabel: KIND_LABEL[suggestion.kind],
+    name,
+    stops: stops.map((stop) => stop.place.name).join(' · '),
+    // One score per day, expanding each stop's own average across the nights
+    // it covers - the closest honest read of "one figure per day" the solver
+    // actually produces (it scores a stay, never a single day within one).
+    days: stops.flatMap((stop) => Array(stop.nights).fill(Math.round(stop.avgScore))),
+    score: avg,
+    homeScore,
+    stats,
+    actionLabel: 'Use this trip',
+    actionIcon: Check,
+    actionVariant: highlighted ? 'primary' : 'ghost',
+    highlighted,
+    onAction,
+  };
+}
+
 interface AnswerProps {
   result: SolverResult | null;
   isLoading: boolean;
@@ -268,24 +362,20 @@ function Answer({ result, isLoading, params, unitSystem, onUse }: AnswerProps) {
   return (
     <>
       <SuggestionCard
-        suggestion={headline}
-        stayingHomeAvg={result.stayingHomeAvg}
-        unitSystem={unitSystem}
-        onUse={() => onUse(headline)}
+        {...suggestionCardProps(headline, result.stayingHomeAvg, unitSystem, true, () =>
+          onUse(headline),
+        )}
       />
       {alternatives.length > 0 && (
         <section className='trip-suggest-alts' aria-label='Other itineraries'>
-          <div className='section-header'>
-            <span className='section-title'>Other ways to go</span>
-          </div>
+          <SectionLabel text='Other ways to go' />
           <ul className='trip-suggest-alt-list'>
             {alternatives.map((suggestion) => (
-              <li key={suggestion.kind} className='trip-suggest-alt'>
+              <li key={suggestion.kind}>
                 <SuggestionCard
-                  suggestion={suggestion}
-                  stayingHomeAvg={result.stayingHomeAvg}
-                  unitSystem={unitSystem}
-                  onUse={() => onUse(suggestion)}
+                  {...suggestionCardProps(suggestion, result.stayingHomeAvg, unitSystem, false, () =>
+                    onUse(suggestion),
+                  )}
                 />
               </li>
             ))}
@@ -306,8 +396,13 @@ interface TripSuggestionsProps {
   /** Null = not enough input yet (no origin, no dates, still loading). */
   result: SolverResult | null;
   isLoading: boolean;
-  /** Human label for the span answered, e.g. '1-16 Aug'. */
-  dateLabel: string;
+  /**
+   * Context line under the title - real origin and candidate count once there
+   * is an origin to report, else the date span the container already has on
+   * hand. The dates themselves have their own chip in the controls below, so
+   * this line does not repeat them once there is something more useful to say.
+   */
+  headerSub: string;
   /** Non-null when filling gaps in an existing trip - changes the framing. */
   seedTripName: string | null;
   unitSystem: UnitSystem;
@@ -322,7 +417,7 @@ export function TripSuggestions({
   onParamsChange,
   result,
   isLoading,
-  dateLabel,
+  headerSub,
   seedTripName,
   unitSystem,
   dateControl,
@@ -336,15 +431,11 @@ export function TripSuggestions({
           <button type='button' className='back-button' onClick={onBack} aria-label='Back'>
             <ChevronLeft size={18} aria-hidden />
           </button>
-          <div className='place-detail-title-text'>
-            <h2 className='trip-suggest-title'>
-              <Sparkles size={20} strokeWidth={2.2} aria-hidden />
-              <span className='trip-suggest-title-text'>
-                {seedTripName === null ? 'Suggest a trip' : `Fill out ${seedTripName}`}
-              </span>
-            </h2>
-            <p className='place-detail-sub'>{dateLabel}</p>
-          </div>
+          <ScreenHeader
+            title={seedTripName === null ? 'Suggest a trip' : `Fill out ${seedTripName}`}
+            sub={headerSub}
+            className='trip-suggest-header-block'
+          />
         </div>
       </header>
 

@@ -1,58 +1,33 @@
 /* ============ detail section (collapsible group) ============ */
 /* Imported by DetailSection.tsx - the reusable accordion that folds the
-   lower-priority place-detail sections into calm, expandable groups. The header
-   mirrors the Shape-C toggle (AirQualityNote); the body is an indented tray so a
-   group that contains already-collapsible cards (Sea conditions, Air quality,
-   Climate) reads as unmistakably nested rather than a broken double-chevron.
-   Tokens only. */
+   lower-priority place-detail sections into calm, expandable groups. The
+   header composes the v2 <DisclosureRow> (src/components/ui/DisclosureRow.tsx
+   + disclosure-row.css, not owned here); this file owns only the section
+   wrapper, the grouped-list divider, and the indented body tray so a group
+   holding already-collapsible cards (Sea conditions, Air quality, Climate)
+   reads as unmistakably nested rather than a broken double-chevron. */
 
 .detail-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
-.detail-section-head {
+/* Several DetailSections stacked together (PlaceDetail's "More" list) read as
+   one bordered card with hairline dividers between rows - the v2 Disclosure
+   Row list shape. DisclosureRow's own `+` adjacent-sibling divider rule can't
+   reach across each section's wrapper, so the same visual is replicated here
+   against the wrapper instead. */
+.detail-section-list {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-3);
+  flex-direction: column;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease-standard);
+  padding: 0 var(--space-4);
 }
 
-.detail-section-head:hover {
-  border-color: var(--color-ink-faint);
-}
-
-.detail-section-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 650;
-}
-
-.detail-section-title svg {
-  color: var(--color-ink-soft);
-}
-
-.detail-section-chevron {
-  flex: none;
-  color: var(--color-ink-faint);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.detail-section-chevron-open {
-  transform: rotate(180deg);
+.detail-section-list > .detail-section + .detail-section > .disclosure-row {
+  border-top: 1px solid var(--color-line);
 }
 
 /* Indented tray: the left rule + inset make nested cards read as "inside this
@@ -63,7 +38,7 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  margin-left: var(--space-2);
+  margin: 0 0 var(--space-3) var(--space-2);
   padding-left: var(--space-3);
   border-left: 2px solid var(--color-line);
   animation: reveal-rise var(--dur-base) var(--ease-out);
@@ -74,7 +49,7 @@
    fill and aligns to the tray's rule - one flat list instead of boxes-in-boxes.
    Emphasis inside a tray is carried by a tint, never by a border, so an
    intentionally tinted block (the holiday callout) keeps its fill and padding
-   and simply ships no border of its own; coloured pills and the action buttons
+   and simply ships no border of its own; coloured pills and action buttons
    keep their whole treatment.
 
    Adding a class here is the mechanism, not the rule. CSS cannot express "any
@@ -85,7 +60,6 @@
   :is(
     .sea-summary,
     .air-note-summary,
-    .climate-toggle,
     .practical-info,
     .stay-links,
     .flight-links,
@@ -100,18 +74,8 @@
   padding-right: 0;
 }
 
-@media (max-width: 767px) {
-  .detail-section-head {
-    min-height: 44px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .detail-section-body {
     animation: none;
-  }
-
-  .detail-section-chevron {
-    transition: none;
   }
 }

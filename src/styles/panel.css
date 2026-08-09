@@ -45,7 +45,7 @@
 }
 
 .drawer-handle:hover {
-  background: var(--color-ink-faint);
+  background: var(--color-ink-2);
 }
 
 /* In-sheet filter header - pinned above the scroll area on mobile. Wraps rather
@@ -90,6 +90,16 @@
   padding-bottom: calc(var(--safe-bottom) + var(--space-6));
 }
 
+/* ResultsPanel sets this only while the sheet sits at the lip snap (LIP_SNAP):
+   locks the scroller so a touch on the sliver of content still peeking above
+   the handle goes to vaul's own drag instead of competing with this element's
+   overflow-y: auto (a scrollable region not already at its own scroll edge
+   otherwise wins the gesture from vaul - see the isAtLip comment in
+   ResultsPanel.tsx). Nothing useful is visible to scroll at the lip anyway. */
+.drawer-scroll.is-locked {
+  overflow-y: hidden;
+}
+
 /* ============ shared panel content ============ */
 
 /* Sticky header shared by the detail, trips, and loading views: the top block
@@ -123,6 +133,31 @@
   -webkit-backdrop-filter: blur(14px);
 }
 
+/* Detail-only Detail Hero tint (v2 node wyl5T): a warm gradient wraps nav +
+   title + verdict, fading to plain surface by the time scrolling content
+   passes underneath. .panel-sticky-header is shared with the trips and
+   loading views, which keep the flat surface and divider above - so the tint
+   is scoped here by ancestor rather than changed at the shared rule.
+   Rotation is measured counter-clockwise from up in the design file, CSS
+   clockwise: css = (360 - 180) % 360 = 180deg, i.e. straight down - the same
+   number, coincidentally, as the design's own value.
+   border-bottom-color (not border-bottom: none) so the 1px stays reserved in
+   the box model and the sticky top:-1px/margin/padding arithmetic above is
+   untouched - only its colour goes away. Without this the shared hairline
+   drew a hard line straight across the tint; with it gone, the header's own
+   hero-2 bottom edge still reads as a distinct warm surface once real content
+   scrolls underneath the pinned header, against the plain --color-surface
+   below it (both themes: hero-2/surface are #ffe9ba/#fffdf8 light,
+   #2a2721/#16191f dark - already well apart, no separate rule needed). */
+.place-detail .panel-sticky-header {
+  background: linear-gradient(180deg, var(--color-hero-1), var(--color-hero-2));
+  border-bottom-color: transparent;
+}
+
+.results-panel .place-detail .panel-sticky-header {
+  background: linear-gradient(180deg, var(--color-hero-1), var(--color-hero-2));
+}
+
 /* Keyed wrapper around the swapped panel view (list / detail / trips).
    ResultsPanel keys it by view id so React remounts it on every switch and the
    shared .reveal class replays one soft fade+rise - the view cross-fade. The
@@ -132,18 +167,41 @@
   min-width: 0;
 }
 
+/* flex-column + gap (matches .watching-view and .ranked-windows, the other two
+   v2 list-shaped panel screens) - not the pre-v2 per-child margin pattern this
+   container used to carry. Every direct child (ScreenHeader, WatchlistNote,
+   the hero button, "Then"/place-list, show-more, HomeAnchor last) now gets its
+   spacing from this one gap, which is what closed the missing gap between the
+   hero card and "Then"/the list below it - neither ever carried a margin of
+   its own. */
 .results-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   padding: var(--space-3) var(--space-4) var(--space-5);
 }
 
+/* .watch-note (watchlist.css) and .ranked-open (ranked-windows.css) each carry
+   their own margin-bottom for their other render context - WatchingView and,
+   well, nowhere else, respectively - neither of them this container's gap
+   pattern. Zeroed only here so the shared gap above is the sole source of
+   spacing and the two never stack into a double gap. */
+.results-list > .watch-note {
+  margin-bottom: 0;
+}
+
+.results-list > .ranked-open {
+  margin-bottom: 0;
+}
+
+/* Design node LCFwk, "Home Verdict": last in the list (ResultsList moves it
+   there), quiet $surface-2/$line card - it states where you are, it does not
+   compete with the Hero Card above for "the" verdict. Spacing above it is the
+   container's own gap now (no margin-top of its own); the container's bottom
+   padding (.results-list) covers the space below it. */
 .home-anchor {
   padding: var(--space-4);
-  margin-bottom: var(--space-4);
-  background: linear-gradient(
-    150deg,
-    var(--color-sun-100),
-    color-mix(in srgb, var(--color-sun-100) 35%, transparent)
-  );
+  background: var(--color-surface-2);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
 }
@@ -154,28 +212,59 @@
   gap: var(--space-3);
 }
 
+.home-anchor-icon {
+  color: var(--color-ink-2);
+}
+
 .home-anchor-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
 .home-anchor-title {
-  font-weight: 700;
+  font-weight: 650;
   font-size: var(--text-base);
 }
 
 .home-anchor-meta {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
+}
+
+/* Plain number, no scoreColor fill/ink pair - see the comment in
+   HomeAnchor.tsx for why this one score stays uncoloured. 20px literal
+   (design node LCFwk's own "Verdict Score" size - no step on the --text-*
+   scale lands on it; same reasoning as this file's .trip-name-input, which
+   keeps its own 22px literal for the same kind of exact design match). */
+.home-anchor-score {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--color-ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .home-anchor-verdict {
   margin-top: var(--space-3);
   font-size: var(--text-sm);
-  color: var(--color-ink);
-  font-style: italic;
+  color: var(--color-ink-2);
+}
+
+/* Two CompareBarRow instances (ui/compare-bar-row.css) - home's score plotted
+   against the best place's, underneath the prose verdict above. */
+/* One row is labelled "Home", the other with a place name, so the gutter is
+   sized generously and CompareBarRow ellipsises anything longer - the two
+   tracks must start at the same x or the comparison they draw is a lie. */
+.home-anchor-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  --compare-label-width: 96px;
 }
 
 .place-list {
@@ -186,12 +275,11 @@
 
 .show-more {
   width: 100%;
-  margin-top: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-line);
   background: var(--color-surface);
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
   font-weight: 650;
   font-size: var(--text-sm);
   transition:
@@ -200,73 +288,43 @@
 }
 
 .show-more:hover {
-  background: var(--color-sun-100);
-  border-color: var(--color-sun-500);
+  background: var(--color-hero-soft);
+  border-color: var(--color-amber);
 }
 
 .show-more-collapse {
-  margin-top: var(--space-2);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
-.place-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+/* Rank 1 of "Sunniest in range" is a Hero Card (ui/hero-card.css), which has
+   no onClick of its own - mirrors RankedWindowsView's .ranked-hero-button. */
+.results-hero-button {
+  display: block;
   width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    transform var(--dur-instant) var(--ease-standard);
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  transition: transform var(--dur-instant) var(--ease-standard);
 }
 
-/* Surface control (§4a): hover is a colour/border shift only - no lift. */
-.place-card:hover {
-  background: var(--color-sun-100);
-  border-color: var(--color-line);
+.results-hero-button:hover .hero-card {
+  border-color: var(--color-line-strong);
 }
 
-/* Press feedback: a 1px sink at --dur-instant. */
-.place-card:active {
+.results-hero-button:active {
   transform: translateY(1px);
+  transition-duration: var(--dur-instant);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .place-card:active {
+  .results-hero-button:active {
     transform: none;
   }
-}
-
-.place-rank {
-  width: 22px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--color-ink-faint);
-}
-
-.place-card-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.place-name {
-  font-weight: 650;
-  font-size: var(--text-base);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .place-flag {
@@ -281,7 +339,7 @@
   padding: 0.05em 0.4em;
   border-radius: var(--radius-pill);
   background: var(--color-line);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-size: var(--text-xs);
   font-weight: 550;
   vertical-align: middle;
@@ -289,14 +347,6 @@
 
 .place-terrain svg {
   flex: none;
-}
-
-.place-meta {
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ============ place detail ============ */
@@ -321,7 +371,7 @@
   block-size: var(--back-button-size);
   aspect-ratio: 1;
   margin-inline-start: calc(-1 * var(--space-2));
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   border-radius: var(--radius-pill);
   transition:
     color var(--dur-fast) var(--ease-standard),
@@ -330,7 +380,7 @@
 
 .back-button:hover {
   color: var(--color-ink);
-  background: var(--color-sun-100);
+  background: var(--color-hero-soft);
 }
 
 /* The only way back out of a detail, and 28.5px tall at the type scale above.
@@ -359,8 +409,117 @@
 
 .place-detail-sub {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   margin-top: calc(-1 * var(--space-2));
+}
+
+/* Compact-header score echo (v2 node zzgRa "CH Score"): keeps the score
+   visible in the pinned header once the full-size ScoreSeal in .place-verdict
+   has scrolled away. A flat accent, not a per-band fill - it never sits on a
+   score-coloured tile the way ScoreSeal's ink does, so there is no per-band
+   contrast to solve here (scoreColor.ts remains the only score->colour map). */
+.place-detail-score {
+  flex: none;
+  align-self: center;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-amber-text);
+  white-space: nowrap;
+}
+
+/* ============ verdict (score + plain-language reason for the selected day) ============ */
+/* Continues the Detail Hero gradient (see .place-detail .panel-sticky-header
+   above) from the header's hero-2 down to plain surface, so the header and
+   the verdict read as one warm block fading out - not two unrelated tints.
+   Bled full-bleed to match the header's own edge-to-edge treatment; .place-
+   detail supplies the ambient --color-surface behind it, and the gap-cancel
+   rule below keeps the two blocks seamless whether or not the (rare)
+   airport-info block sits between them. */
+.place-verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: linear-gradient(180deg, var(--color-hero-2), var(--color-surface));
+}
+
+/* Cancels .place-detail's own flex gap between the header and the verdict:
+   without it the gap shows as a flat sliver of --color-surface between the
+   header's hero-2 bottom edge and this block's hero-2 top edge, cutting the
+   "one warm block fading out" the Detail Hero tint is meant to read as - the
+   same hard seam the header's own border-bottom-color: transparent removes.
+   The verdict is ALWAYS the header's next sibling: design node QSDA5 draws
+   nav + title + verdict as one Detail Hero frame, so nothing may render
+   between them. The airport block used to, which is why this rule was briefly
+   unconditional; it now sits below the verdict where B8 files it. Keep the
+   sibling selector - it is what makes a future block inserted here fail
+   visibly rather than silently pulling itself under the header. */
+.place-detail .panel-sticky-header + .place-verdict {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.place-verdict-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* On a freshly opened detail the seal may arrive a touch more than the rest of
+   the group (ANIMATION-LANGUAGE §5): fade + rise only, slightly delayed so it
+   settles after the header. Replays only when PlaceDetail remounts (React key). */
+.place-detail .place-verdict .score-seal {
+  animation: reveal-rise var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--reveal-stagger) * 3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-detail .place-verdict .score-seal {
+    animation: none;
+  }
+}
+
+/* ============ day strip (16-day continuous scale) ============ */
+/* B8 "Day strip - 16 days, coloured by score": one continuous scale absorbing
+   the old 7-day .day-chip row and the separate beyond-a-week OutlookStrip.
+   Cells are ui/DayCell (src/styles/ui/day-cell.css) - the interactive week
+   (.day-strip-tabs, role=tablist) and the lower-confidence tail
+   (.day-strip-outlook, disabled cells) are two DOM groups so only one carries
+   the tablist role, but they share this file's gap/scroll so they scan as
+   one row (DESIGN-LANGUAGE §7.1: a declared role is fully implemented, not
+   spread across cells that cannot honour its keyboard contract). */
+.day-strip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.day-strip-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-1);
+}
+
+.day-strip-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+.day-strip-hint {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--color-ink-3);
 }
 
 .day-strip {
@@ -375,49 +534,10 @@
   display: none;
 }
 
-.day-chip {
+.day-strip-tabs,
+.day-strip-outlook {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1.5px solid transparent;
-  /* score-as-background: each chip tints by its own day score (--chip-score set
-     inline), so the strip reads as a heat row - no coloured dots. */
-  background: color-mix(in srgb, var(--chip-score) 22%, var(--color-surface));
-  opacity: 0.6;
-  flex-shrink: 0;
-  transition:
-    opacity var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard);
-}
-
-.day-chip.is-window {
-  opacity: 1;
-}
-
-.day-chip.is-active {
-  border-color: var(--color-sun-600);
-  opacity: 1;
-  background: color-mix(in srgb, var(--chip-score) 40%, var(--color-surface));
-}
-
-.day-chip-label {
-  font-size: var(--text-xs);
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.day-chip-date {
-  font-weight: 500;
-  color: var(--color-ink-faint);
-}
-
-.day-chip-temp {
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
+  gap: var(--space-2);
 }
 
 .day-stats-icon {
@@ -449,7 +569,7 @@
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .day-stats-grid dd {
@@ -458,63 +578,52 @@
   font-family: var(--font-display);
 }
 
-/* The two actions share the row as an equal-width pair so the block reads as
-   one unit and fills the panel rather than trailing off to the left. They wrap
-   to stacked full-width buttons once the row can't hold both. */
-.detail-actions {
+/* ============ at a glance (consolidated stat grid) ============ */
+.glance-grid-wrap {
   display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
-.detail-actions > * {
-  flex: 1 1 140px;
-}
-
-/* Both buttons center an icon + label on the same optical line and land at the
-   same height - the secondary's border eats 1.5px per edge, so its vertical
-   padding is trimmed to match the primary's 12px. */
-.directions-link,
-.detail-action-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  gap: 7px;
-  font-weight: 650;
-  border-radius: var(--radius-pill);
-  transition:
-    filter var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
-}
-
-.directions-link {
-  /* Ink, not white: white on sun-600 is 2.41:1, ink is 6.54:1 (§2.1). */
-  color: var(--color-ink);
-  text-decoration: none;
-  padding: 12px 18px;
-  background: var(--color-sun-600);
-  box-shadow: var(--shadow-chip);
-}
-
-/* Surface control (ANIMATION §4a): it sits in the panel, not over the map, so
-   hover brightens the fill instead of lifting. */
-.directions-link:hover {
-  filter: brightness(1.05);
-}
-
-.detail-action-secondary {
-  color: var(--color-ink);
-  padding: 10.5px 18px;
-  border: 1.5px solid var(--color-line);
+.glance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
-.detail-action-secondary:hover {
-  border-color: var(--color-sun-500);
-  background: var(--color-sun-100);
+/* A single, solo "Directions" link inside the logistics accordion - reuses the
+   ui/ButtonGhost visual (button-ghost.css) on an <a>, since the component
+   itself never renders an anchor and Directions must navigate externally. */
+.detail-directions {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+/* ============ bottom action bar (add to trip, anchored near the thumb) ============ */
+/* A plain trailing block, not a pinned/floating one: the design's own Detail
+   Action Bar (zzCm3/UmxCE/u0Xqu) is just the last frame on the scrolling
+   canvas - flat $surface, a top-only stroke, no elevation - and every other
+   primary-CTA footer in this app (TripItinerary's .trip-footer) sits inline
+   at the end of its content the same way. `position: sticky` here read as a
+   permanently floating footer with no depth cue to explain why it never
+   scrolled away, which is the "floating footer" bug - removed rather than
+   propped up with a shadow, so it reads as the page ending, not as chrome
+   layered over it. Still full-bleed (matches the header/verdict above it, and
+   the design's own edge-to-edge width) and still visually anchored near the
+   thumb by simply being last. */
+.detail-action-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-4) calc(var(--safe-bottom) + var(--space-3));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
 }
 
 /* ============ states ============ */
@@ -523,7 +632,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
 }
 
@@ -533,7 +642,7 @@
 }
 
 .panel-message-hint {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .results-skeleton {
@@ -546,11 +655,15 @@
 .skeleton-card {
   height: 64px;
   border-radius: var(--radius-md);
+  /* The shine needs to stay a fixed near-white regardless of theme - the only
+     token close to it, --color-surface, is themed and goes dark in dark mode,
+     which would turn the highlight into the darkest stop instead of the
+     lightest. No v2 token models a mode-independent opaque white. */
   background: linear-gradient(
     100deg,
-    var(--color-sun-100) 40%,
+    var(--color-hero-soft) 40%,
     rgba(255, 253, 247, 0.9) 50%,
-    var(--color-sun-100) 60%
+    var(--color-hero-soft) 60%
   );
   background-size: 250% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
@@ -571,81 +684,30 @@
   }
 }
 
-/* ============ list sections ============ */
-.section-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 var(--space-2);
-}
-
-.section-title {
-  font-size: var(--text-xs);
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
-}
-
-/* A section header that ships its own action stays visible when its list is
-   empty, so it needs a line under it rather than a blank region (§8). */
-.section-empty {
-  font-size: var(--text-sm);
-  color: var(--color-ink-faint);
-}
-
-.section-count {
-  font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-}
-
-.section-action {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-  gap: 5px;
-  font-size: var(--text-sm);
-  font-weight: 650;
-  color: var(--color-sun-700);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  transition: background var(--dur-fast) var(--ease-standard);
-}
-
-.section-action:hover {
-  background: var(--color-sun-100);
-}
-
-.place-list-pins {
-  padding-bottom: var(--space-2);
-  border-bottom: 1px dashed var(--color-line);
-}
-
-.place-rank-pin {
-  color: var(--color-sun-600);
-  font-size: var(--text-sm);
-}
-
 /* ============ dim-range hint ============ */
+/* Only ever a direct child of .results-list - spacing comes from that
+   container's own gap now, not a margin here. */
 .dim-hint {
-  margin-bottom: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   border: 1px dashed var(--color-line);
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .dim-hint-action {
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 /* ============ pin toggle ============ */
+/* Shared with SearchDialog's row-level watch icon - a bare 40x40 icon-only
+   toggle, so PlaceDetail's own header star reuses it rather than the old
+   pin-toggle-detail text-pill modifier (dropped: v2 moves Watch to an
+   icon-only header action, see Map Close in the design's content map). */
 .pin-toggle {
   flex-shrink: 0;
   width: 40px;
@@ -654,35 +716,19 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-pill);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   transition:
     color var(--dur-fast) var(--ease-standard),
     background var(--dur-fast) var(--ease-standard);
 }
 
 .pin-toggle:hover {
-  background: var(--color-sun-100);
-  color: var(--color-sun-700);
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
 }
 
 .pin-toggle.is-pinned {
-  color: var(--color-sun-600);
-}
-
-.pin-toggle-detail {
-  width: auto;
-  height: auto;
-  line-height: 1;
-  gap: 6px;
-  padding: 7px 14px;
-  font-size: var(--text-sm);
-  font-weight: 650;
-  border: 1px solid var(--color-line);
-}
-
-.pin-toggle-detail.is-pinned {
-  background: var(--color-sun-100);
-  border-color: var(--color-sun-500);
+  color: var(--color-amber-deep);
 }
 
 /* Shared sticky-header title row: an inline back control followed by the heading
@@ -713,19 +759,26 @@
   margin-top: 0;
 }
 
-/* Same wrap pattern as .detail-actions: three equal-width actions share the row
-   until it can't hold them, then fall to a second line. Without the wrap, "Add
-   to trip" is clipped at 320px, where each third is about 90px. */
+/* Trailing header actions: an icon-only Watch toggle plus whatever of Share /
+   Follow-dates apply (both content-sized pills, not owned here). Wraps to a
+   second line rather than crushing any one control. */
 .place-detail-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
 }
 
-.place-detail-actions > button {
-  flex: 1 1 140px;
-  justify-content: center;
+/* Follow-dates pill, on its own row under the title row - conditional (only
+   past the forecast horizon), so the wrapper collapses via :empty rather than
+   reserving a gap in the sticky header's flex column when it renders nothing. */
+.watch-dates-row {
+  display: flex;
+}
+
+.watch-dates-row:empty {
+  display: none;
 }
 
 /* ============ sun timeline ============ */
@@ -747,7 +800,10 @@
   height: 12px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px rgba(43, 33, 21, 0.15);
+  /* --color-on-amber, not the themed --color-ink: the ring outlines a
+     score-coloured fill (any ramp hue), so like the ramp itself it must stay
+     dark in both themes rather than flip light in dark mode. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-on-amber) 15%, transparent);
 }
 
 .sun-timeline-readout-time {
@@ -756,12 +812,12 @@
 }
 
 .sun-timeline-readout-stats {
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-variant-numeric: tabular-nums;
 }
 
 .sun-timeline-readout-hint {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* 44px, not 36: each hour cell is only ~14px wide, so the track's height is the
@@ -791,7 +847,7 @@
 
 .sun-timeline-cell:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-sun-700);
+  box-shadow: inset 0 0 0 2px var(--color-amber-text);
   z-index: 2;
 }
 
@@ -809,13 +865,13 @@
   justify-content: space-between;
   margin-top: 3px;
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .sun-timeline-note {
   padding: var(--space-3) 0;
   font-size: var(--text-sm);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 /* ============ model consensus ============ */
@@ -830,7 +886,7 @@
 }
 
 .consensus-loading {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
 }
 
@@ -841,6 +897,8 @@
   gap: var(--space-2);
 }
 
+/* nowrap because the label now carries a model count ("3 of 3 models agree"),
+   which is long enough to break across lines inside a pill on narrow phones. */
 .consensus-level {
   font-size: var(--text-xs);
   font-weight: 750;
@@ -848,16 +906,17 @@
   letter-spacing: var(--tracking-caps);
   padding: 4px 10px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
 }
 
 .consensus-level-high {
-  background: var(--color-sun-100);
-  color: var(--color-sun-700);
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
 }
 
 .consensus-level-medium {
-  background: color-mix(in srgb, var(--color-ink-faint) 16%, transparent);
-  color: var(--color-ink-soft);
+  background: color-mix(in srgb, var(--color-ink-2) 16%, transparent);
+  color: var(--color-ink-2);
 }
 
 .consensus-level-low {
@@ -868,142 +927,22 @@
 .consensus-range {
   font-size: var(--text-sm);
   font-weight: 650;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
+/* Sized to "ECMWF", the longest of the three model labels in
+   core/weather/models.ts - the bars are read against each other, so every
+   track has to start at the same x. */
 .consensus-models {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
-}
-
-.consensus-model {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.consensus-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  --compare-label-width: 44px;
 }
 
 .consensus-hint {
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-}
-
-/* ============ place glance (at-a-glance decision card) ============ */
-/* The always-visible top card holding the highest-value decision info: the
-   score verdict, the day selector, the selected day's key numbers and the
-   best-window chip. The score colour reads from the surface tint - --score is
-   set inline from scoreColor(), so no new hex enters here - while the number
-   and word stay ink for contrast (no filled badge). */
-.place-glance {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  /* clip the full-bleed verdict banner to the card's rounded corners */
-  overflow: hidden;
-}
-
-/* Full-bleed banner at the top of the card, tinted by the SELECTED day's score
-   (--score set inline). Score reads at a glance from the colour; ink text stays
-   readable on the reduced-opacity tint. */
-.place-glance-verdict {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-  padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--score) 18%, transparent);
-}
-
-.place-glance-score {
-  font-family: var(--font-display);
-  font-size: var(--text-hero);
-  font-weight: 750;
-  line-height: 1;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.place-glance-verdict-label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.place-glance-word {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--color-ink);
-}
-
-.place-glance-cap {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-soft);
-}
-
-/* §5.2 attention hierarchy: on a freshly opened detail the score number is the
-   one element that may arrive a touch more - it rises with the longer
-   --dur-slow and, via the delay, settles just after the section group. Fade +
-   rise only (no scale, no bounce); replays only when PlaceDetail remounts for a
-   new place (its React key). */
-.place-detail .place-glance-score {
-  animation: reveal-rise var(--dur-slow) var(--ease-out) both;
-  animation-delay: calc(var(--reveal-stagger) * 4);
-}
-
-.place-glance-headline {
-  display: flex;
-  align-items: center;
-  line-height: 1;
-  gap: var(--space-2);
-  font-weight: 650;
-  color: var(--color-ink);
-}
-
-/* auto-fit, not a hard 3-up: at 320px each third is ~77px, which wraps
-   "TEMPERATURE" and "RAIN CHANCE" onto two lines and pulls the three values off
-   a shared baseline. Below the min the row folds to two columns instead. */
-.place-glance-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.place-glance-stats dt {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
-}
-
-.place-glance-stats dd {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 700;
-  font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .place-detail .place-glance-score {
-    animation: none;
-  }
+  color: var(--color-ink-2);
 }
 
 .breakdown {
@@ -1016,26 +955,6 @@
   gap: var(--space-3);
 }
 
-.breakdown-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.breakdown-title {
-  font-weight: 750;
-  font-size: var(--text-base);
-  font-family: var(--font-display);
-}
-
-.breakdown-word {
-  font-size: var(--text-xs);
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-sun-700);
-}
-
 .breakdown-rows {
   display: flex;
   flex-direction: column;
@@ -1046,19 +965,6 @@
   display: flex;
   gap: var(--space-2);
   align-items: flex-start;
-}
-
-.breakdown-icon {
-  width: 22px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* Row is align-items:flex-start so the icon tracks the FIRST label line, not
-     the multi-line block's center. This 1px nudge optically seats the 17px icon
-     against the smaller label's cap line. */
-  padding-top: 1px;
-  color: var(--color-ink-soft);
 }
 
 .breakdown-body {
@@ -1084,17 +990,29 @@
   font-family: var(--font-display);
   font-weight: 750;
   font-size: var(--text-sm);
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
 }
 
+/* Design node "Part Val Wind" (a -2 delta) paints a negative factor ink-3, not
+   danger red - a negative factor is a small drag on the score, not a warning. */
 .breakdown-points.is-negative {
-  color: var(--color-danger);
+  color: var(--color-ink-3);
+}
+
+/* Closing verdict line ("92 out of 100 · glorious") - a summary, not a
+   per-factor delta, so it reads as meta text (design node "Why Total": ink-2,
+   weight 600, no display font) instead of the bold amber numeral treatment
+   .breakdown-points owns for each row. */
+.breakdown-total {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-2);
 }
 
 .breakdown-track {
   height: 6px;
   border-radius: var(--radius-pill);
-  background: rgba(87, 66, 30, 0.09);
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
   overflow: hidden;
 }
 
@@ -1110,20 +1028,20 @@
 .breakdown-bar-sun {
   background: linear-gradient(
     90deg,
-    var(--color-sun-300),
-    var(--color-sun-600)
+    var(--color-hero-1),
+    var(--color-amber-deep)
   );
 }
 
 .breakdown-bar-warmth {
-  background: var(--color-sun-500);
+  background: var(--color-amber);
 }
 
-/* Bar tones are token mixes, not free hex: cloud is ink-faint washed back to a
+/* Bar tones are token mixes, not free hex: cloud is ink-2 washed back to a
    warm grey, rain is the app's sky tone (shared with .sun-timeline-rain, so the
-   two rain readings match), wind is sky cooled by the sun mid. */
+   two rain readings match), wind is sky cooled by the hero-1 amber. */
 .breakdown-bar-cloud {
-  background: color-mix(in srgb, var(--color-ink-faint) 65%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-ink-2) 65%, var(--color-surface));
 }
 
 .breakdown-bar-rain {
@@ -1131,17 +1049,17 @@
 }
 
 .breakdown-bar-wind {
-  background: color-mix(in srgb, var(--color-sky) 55%, var(--color-sun-300));
+  background: color-mix(in srgb, var(--color-sky) 55%, var(--color-hero-1));
 }
 
 .breakdown-detail {
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .breakdown-capped {
   font-size: var(--text-xs);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-style: italic;
 }
 
@@ -1152,7 +1070,7 @@
   gap: 6px;
   font-size: var(--text-xs);
   font-weight: 650;
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
 }
 
 /* Hover adds the underline and nothing else: the old sun-600 swap took the
@@ -1171,7 +1089,7 @@
   padding: 7px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-line);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
   font-size: var(--text-sm);
   font-weight: 650;
   background: transparent;
@@ -1182,14 +1100,8 @@
 }
 
 .trip-toggle:hover {
-  color: var(--color-sun-700);
-  border-color: var(--color-sun-500);
-}
-
-.trip-toggle.is-in-trip {
-  background: var(--color-sun-100);
-  border-color: var(--color-sun-500);
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
+  border-color: var(--color-amber);
 }
 
 .trips-view {
@@ -1199,162 +1111,166 @@
   padding: var(--space-3) var(--space-4) var(--space-5);
 }
 
-.trips-title {
+/* Start Row (v2 design node pj7oy): the primary CTA fills the row, the ghost
+   "Blank" stays content-width beside it - `.button-primary--full`'s
+   width: 100% plus the ghost's intrinsic size share the row correctly under
+   default flex-shrink, so neither needs an explicit flex-basis here. */
+.trip-start-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-weight: 750;
-  font-size: var(--text-xl);
-  line-height: var(--leading-title);
-  color: var(--color-sun-700);
+  gap: var(--space-2);
 }
 
-.trips-empty {
+.trip-list {
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
-  color: var(--color-ink-soft);
 }
 
-/* Build it yourself or be told: two equal ways in, so they sit side by side
-   rather than stacking as two full-width blocks (which a bare button in the
-   column flex above would do). Wraps before either label has to shrink. */
-.trips-empty-actions {
+.itinerary-screen {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-/* The switcher row: the tablist plus the "new trip" button, which is not a tab
-   and therefore lives outside the list (DESIGN-LANGUAGE §7.1). It no longer
-   wraps - the tablist absorbs every extra trip by scrolling, so the button
-   stays on the same single row as the tabs. */
-.trip-chips {
+.itinerary-heading {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* Only the tablist yields width; the button keeps its 44px. */
-.trip-chips > .pill {
-  flex: none;
-}
-
-/* One row, always. Four trips used to wrap the chips over three rows and push
-   the button onto a fourth - a measured 200px of switcher above the itinerary,
-   identically at 288, 328 and 368px of content, because wrapping does not care
-   how much room it has once the names are long. Scrolling instead is the
-   .day-strip / .poi-row idiom, and the partly-visible next chip is the
-   affordance. The space-1 padding is room for the focus ring (2px outline +
-   2px offset), which an overflow container clips; the matching negative margin
-   puts the first chip back flush with the panel gutter and leaves an exact
-   space-2 to the button. */
-.trip-chip-tabs {
-  display: flex;
-  gap: var(--space-2);
-  flex: 1 1 auto;
+  flex-direction: column;
+  /* 3px literal, matching .screen-header-left's own gap - no step on the
+     --space-* scale sits between 0 and 4. */
+  gap: 3px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: var(--space-1);
-  margin: calc(-1 * var(--space-1));
-}
-
-.trip-chip-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-/* .touch-target's min-width: 44px replaces the automatic content-based minimum,
-   so without this a chip shrinks to 44px and ellipsises its own name instead of
-   letting the row scroll. */
-.trip-chip {
-  flex: none;
-}
-
-/* Trip names are user-typed and unbounded. 16ch measures 123.5px at
-   --text-sm/650 - clear of every plausible name ("Costa Brava week" is 110.9px)
-   and capping a chip at 175.7px, so at the 288px floor, where the scroller gets
-   236px, 52px of the next chip always shows. The ellipsis is visual only: the
-   full name stays the button's accessible name, and title repeats it on hover. */
-.trip-chip-name {
-  line-height: 1.2rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 16ch;
-}
-
-/* Geometry and the active fill come from .pill / .count-badge; the only thing
-   left here is which fill the badge takes on an active chip. */
-.trip-chip.is-active .trip-chip-count {
-  background: var(--color-sun-500);
-}
-
-.active-trip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 
 /* An editable title needs a resting affordance - with a transparent underline
-   and no focus ring it rendered exactly like the <h2> above it. A step below
-   .trips-title so the two stacked display titles carry a hierarchy. */
+   and no focus ring it rendered exactly like plain text. Sized to match
+   .screen-header-title (v2 design node l8JXy, "Itin Name") since this screen's
+   title is the one case across the app where that text has to be an input. */
 .trip-name-input {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
   color: var(--color-ink);
   background: transparent;
   border: none;
-  border-bottom: 2px solid var(--color-line);
+  border-bottom: 2px solid transparent;
   padding: 2px 0;
   transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
-.trip-name-input:hover {
-  border-bottom-color: var(--color-ink-faint);
+.trip-name-input:hover,
+.trip-name-input:focus-visible {
+  border-bottom-color: var(--color-line-strong);
 }
 
-.trip-heading {
+.itinerary-dates {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--color-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itinerary-empty {
+  margin: var(--space-1) 0 0;
+}
+
+/* Itin Summary (v2 design node kYtmn) - a full-bleed shaded band between the
+   header and the route rail. The negative margin cancels .trips-view's own
+   horizontal padding so the fill and hairlines can run edge to edge while its
+   own padding keeps the stat pairs lined up with everything above and below. */
+.itinerary-summary {
+  display: flex;
+  gap: var(--space-5);
+  margin: 0 calc(-1 * var(--space-4));
+  /* 14/20 literal - the design's padding pair, and the scale has no 14 step. */
+  padding: 14px var(--space-4);
+  background: var(--color-surface-2);
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* Same seam fix as the place-detail header (see .place-detail .panel-sticky-
+   header / .place-verdict above), adapted to this header's own plain-surface
+   treatment: .itinerary-summary supplies its own top edge, so the shared
+   header's ordinary bottom divider plus the flex gap between them drew two
+   hairlines with a sliver of plain surface between - one divider doing the
+   job of two. border-bottom-color (not border-bottom: none) keeps the 1px
+   reserved in the box model, matching the place-detail pattern. Scoped to the
+   :has(+ .itinerary-summary) case only - a trip with no stops yet shows the
+   InsetNote instead, which has no top edge of its own to double up against,
+   so that header keeps its ordinary divider. */
+.itinerary-screen .panel-sticky-header:has(+ .itinerary-summary) {
+  border-bottom-color: transparent;
+}
+
+.itinerary-screen .panel-sticky-header + .itinerary-summary {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.itinerary-summary-amber {
+  color: var(--color-amber-text);
+}
+
+/* Route Rail (v2 design node doXLl): the dot-and-line timeline plus each day's
+   content, one row per day. */
+.itinerary-days {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.trip-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-}
-
-.trip-meta span + span::before {
-  content: "·";
-  margin: 0 0.5em;
-  color: var(--color-ink-faint);
-}
-
-.trip-empty {
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
-  padding: var(--space-3);
-  border: 1px dashed var(--color-line);
-  border-radius: var(--radius-md);
+  padding: var(--space-3) 0 var(--space-2);
 }
 
 .trip-day {
   display: flex;
+  gap: var(--space-3);
+}
+
+.itinerary-rail {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  width: 14px;
+  flex-shrink: 0;
+}
+
+/* Filled with the day's own average score (dayAvgScore in TripsView.tsx) -
+   real forecast data, so an unscored day (still loading, or past the horizon)
+   gets the neutral line colour instead of a fabricated band. */
+.itinerary-dot {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  /* Outer ring in the page's own surface colour - the same "punched out of the
+     background" treatment .day-strip uses for its today marker. */
+  box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+.itinerary-line {
+  flex: 1;
+  width: 2px;
+  min-height: var(--space-2);
+  margin-top: 2px;
+  background: var(--color-line-strong);
+}
+
+.itinerary-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+  padding-bottom: var(--space-4);
 }
 
 .trip-day-head {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
-  margin: var(--space-2) 0 4px;
 }
 
 .trip-day-badge {
@@ -1362,28 +1278,34 @@
   align-items: center;
   padding: 2px 10px;
   border-radius: var(--radius-pill);
-  background: var(--color-sun-100);
-  color: var(--color-sun-700);
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
   font-weight: 700;
   font-size: var(--text-sm);
 }
 
+/* Uppercased with tracking to match Date Cádiz (v2 design node Ngtk4) - ink-3
+   in the design, matched here. Knowingly 4.10:1 at this size; a deliberate
+   design-fidelity call, not an oversight. */
 .trip-day-date {
-  font-weight: 650;
-  color: var(--color-ink);
-  font-size: var(--text-sm);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  color: var(--color-ink-3);
+  font-size: 10.5px;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
 }
 
 /* Days past the end of the scheduled dates have a real calendar date but no
    forecast. Saying so beats repeating the last covered day's weather. */
 .trip-day-note {
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   font-size: var(--text-xs);
 }
 
 .trip-day-count {
   margin-left: auto;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   font-size: var(--text-xs);
 }
 
@@ -1391,7 +1313,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
 }
 
 /* Lift the row holding an open day stepper above the rows below it, mirroring
@@ -1401,12 +1323,22 @@
   z-index: var(--z-controls);
 }
 
+/* Leg Cádiz (v2 design node KmVz0): a small icon-plus-text row ahead of the
+   stop it leads into, real routed figures when OSRM has answered (see
+   TripStopRow) and the straight-line distance alone otherwise - never a drive
+   time estimated from that straight line. */
 .trip-leg {
-  display: block;
-  padding-left: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px 0 0 2px;
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-  line-height: 1.6;
+  color: var(--color-ink-2);
+}
+
+.trip-leg svg {
+  flex: none;
+  color: var(--color-ink-3);
 }
 
 .trip-stop-row {
@@ -1414,28 +1346,30 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
 }
 
-.trip-stop-row:hover {
-  background: var(--color-sun-100);
-}
-
-/* A basis rather than `flex: 1`: four 44px controls plus a name need ~330px, so
-   below that the actions wrap to their own line instead of crushing the name to
-   an ellipsis and nothing else. */
+/* Sizing only - .stop-card supplies its own padding, border and hover fill
+   now that this wraps a <StopCard> instead of a plain button. */
 .trip-stop-main {
-  flex: 1 1 100px;
+  flex: 1 1 220px;
   min-width: 0;
-  overflow: hidden;
+}
+
+/* Terrain tag, holiday flag, "sunnier elsewhere" nudge: real signals StopCard
+   has no slot for (it takes one name, one meta line, one score), so they ride
+   as a small badge row under the card instead of being dropped. */
+.trip-stop-badges {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  text-align: left;
-  background: transparent;
-  border: none;
-  padding: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: 14px;
+}
+
+.trip-stop-better {
+  font-size: var(--text-xs);
+  color: var(--color-amber-text);
+  font-weight: 600;
 }
 
 /* Booking link for the stop's nights. Out of the actions row on purpose: four
@@ -1444,7 +1378,7 @@
 .trip-stop-stay {
   display: inline-flex;
   align-items: center;
-  padding-left: var(--space-2);
+  padding-left: 14px;
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-sky-text);
@@ -1455,31 +1389,6 @@
   text-underline-offset: 3px;
 }
 
-.trip-stop-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
-}
-
-.trip-stop-meta svg {
-  flex: none;
-}
-
-.trip-stop-timing,
-.trip-stop-sea {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.trip-stop-better {
-  color: var(--color-sun-700);
-  font-weight: 600;
-}
-
 /* Three reorder controls plus remove, all at the 44px floor on mobile. They
    were 30px and 2px apart, which put a stop's delete button one mis-tap away
    from its "move later" chevron. */
@@ -1487,7 +1396,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -1498,7 +1406,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   background: transparent;
   transition:
     background var(--dur-fast) var(--ease-standard),
@@ -1506,7 +1414,7 @@
 }
 
 .trip-icon-btn:hover:not(:disabled) {
-  background: var(--color-surface);
+  background: var(--color-surface-2);
   color: var(--color-ink);
 }
 
@@ -1548,28 +1456,20 @@
   gap: var(--space-3);
 }
 
-/* The primary IS the row here, so it centres its label across the full width.
-   It no longer has to undo an align-self it never wanted - that moved to the
-   one call site that needs it. */
-.trip-footer > .trip-action-primary {
-  justify-content: center;
-}
-
-/* `1 1 auto`, not equal cells: line breaking still uses each pill's natural
+/* `1 1 auto`, not equal cells: line breaking still uses each control's natural
    width and only the slack left on a line is shared out, so every row is flush
    at both ends whether one tool or four are present. `1 1 0` puts all four on
    one 288px line instead, because .touch-target's min-width: 44px replaces the
    automatic content minimum and lets them shrink past their own labels. The
-   truncation note is not a .pill, so it keeps its own full-width row. */
+   truncation note is not a .button-ghost, so it keeps its own full-width row. */
 .trip-footer-tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.trip-footer-tools > .pill {
+.trip-footer-tools > .button-ghost {
   flex: 1 1 auto;
-  justify-content: center;
 }
 
 /* Alone on its row so the inline confirm has nowhere to push: it swaps a 116px
@@ -1584,34 +1484,15 @@
   border-top: 1px solid var(--color-line);
 }
 
-/* Geometry comes from .pill; these variants set fill and label only.
-   `align-self` used to live here and was §6 drift - a fill-only variant
-   carrying layout, which every consumer then had to override. It now sits on
-   `.suggestion-use`, the one call site that actually needs it. */
-.trip-action-primary {
-  background: linear-gradient(160deg, var(--color-sun-500), var(--color-sun-600));
-  border-color: var(--color-sun-600);
-  /* Ink, not white: white on this gradient is 1.86:1 (DESIGN-LANGUAGE §13.1). */
-  color: var(--color-ink);
-  /* Fill and label are fixed here, so this replaces .pill's transition list
-     rather than extending it. */
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    filter var(--dur-fast) var(--ease-standard);
-}
-
-.trip-action-primary:hover:not(:disabled) {
-  border-color: var(--color-sun-600);
-  color: var(--color-ink);
-  filter: brightness(1.05);
-}
-
-.trip-action-danger {
+/* Danger variant of .button-ghost (Delete trip / Delete): recolours the icon
+   and label directly, since both set their own `color` and would otherwise win
+   over a colour set on the outer button through inheritance alone. */
+.trip-action-danger .button-ghost-icon,
+.trip-action-danger .button-ghost-label {
   color: var(--color-danger);
 }
 
 .trip-action-danger:hover:not(:disabled) {
-  color: var(--color-danger);
   border-color: var(--color-danger);
 }
 
@@ -1648,14 +1529,17 @@
   gap: var(--space-2);
 }
 
-/* The fill is --color-sky-text, not --color-sky: white on the lighter fill tone
-   is 3.81:1, on this one 4.95:1 (§2.1). Same hue, one step down. */
+/* The fill is --color-sky-text, not --color-sky: the label on the lighter fill
+   tone is 3.81:1, on this one 5.19:1 (§2.1). Same hue, one step down.
+   The label is --color-on-sky, which flips with the theme - sky-text is a dark
+   blue on light but a pale blue on dark, so a fixed white would read 1.95:1
+   there. */
 .airport-code {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-sm);
   letter-spacing: var(--tracking-caps);
-  color: #fff;
+  color: var(--color-on-sky);
   background: var(--color-sky-text);
   padding: 3px 8px;
   border-radius: var(--radius-sm);
@@ -1670,7 +1554,7 @@
 .airport-serves,
 .airport-facts {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .airport-links {
@@ -1681,10 +1565,12 @@
 
 /* --color-sky-text, not --color-sky: the fill tone is 3.75:1 on cream and this
    is small text (§2.1). Same for every other sky-toned label in this file. */
+/* Amber, like every other outbound doorway link (stays, flights, Wikivoyage) -
+   these all leave the app, so they share one accent rather than one per file. */
 .airport-link {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-sky-text);
+  color: var(--color-amber-text);
   text-decoration: none;
 }
 
@@ -1713,17 +1599,26 @@
   color: var(--color-ink);
 }
 
+/* Bordered card (design node "Route Ends"): the two ends sit flush inside one
+   card, divided by a rule rather than each carrying its own box. */
 .flight-route {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
-.flight-route-main {
+.flight-route-end {
   display: flex;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-3);
   font-size: var(--text-sm);
+}
+
+.flight-route-end + .flight-route-end {
+  border-top: 1px solid var(--color-line);
 }
 
 .flight-route-side {
@@ -1732,15 +1627,38 @@
   font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
+}
+
+/* Neutral chip inside Route Ends (design node "Code From"/"Code To": surface-2
+   fill, ink label) - a fill override only, not a new geometry. The base
+   .airport-code rule below stays the accent-blue IATA badge for the airport
+   detail block and the airport search results, both outside this card. */
+.flight-route-end .airport-code {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+
+.flight-route-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .flight-route-name {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-ink);
+}
+
+/* Placeholder, not a chosen airport - the design models only the filled state,
+   so the empty one borrows the same row and drops to secondary ink. */
+.flight-route-empty {
+  color: var(--color-ink-2);
+  font-weight: 400;
 }
 
 .flight-route-change {
@@ -1760,9 +1678,9 @@
 }
 
 .flight-route-note {
-  margin: var(--space-1) 0 0 calc(var(--space-5) * 2);
+  margin: 0;
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .flight-provider-links {
@@ -1780,13 +1698,13 @@
 /* Rome2Rio ground-transport link - a quieter secondary option in the row,
    not a fourth equal provider. Hover underline comes from .airport-link. */
 .airport-link--ground {
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .flight-links-note {
   margin: 0;
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .flight-picker {
@@ -1824,7 +1742,7 @@
   padding: 0;
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
   cursor: pointer;
 }
 
@@ -1861,7 +1779,7 @@
   margin-left: auto;
   flex-shrink: 0;
   font-size: var(--text-xs);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .flight-picker-auto {
@@ -1886,15 +1804,15 @@
   border-radius: var(--radius-md);
   background: linear-gradient(
     150deg,
-    var(--color-sun-100),
-    color-mix(in srgb, var(--color-sun-100) 35%, transparent)
+    var(--color-hero-soft),
+    color-mix(in srgb, var(--color-hero-soft) 35%, transparent)
   );
 }
 
 .calendar-callout > svg {
   flex: none;
   margin-top: 2px;
-  color: var(--color-sun-600);
+  color: var(--color-amber-deep);
 }
 
 .calendar-callout-body {
@@ -1911,7 +1829,7 @@
 
 .calendar-callout-body p {
   font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .calendar-row {
@@ -1927,7 +1845,7 @@
 .calendar-row > svg {
   flex: none;
   margin-top: 3px;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 .calendar-row-text {
@@ -1946,7 +1864,7 @@
 
 /* Sun-accented day/count suffix shared by the holiday and weekend rows. */
 .calendar-tag-day {
-  color: var(--color-sun-700);
+  color: var(--color-amber-text);
   font-weight: 700;
 }
 
@@ -1974,7 +1892,7 @@
 .calendar-row-hint {
   margin-left: 4px;
   font-weight: 500;
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
 .calendar-weekend {
@@ -1999,20 +1917,18 @@
 .calendar-weekend-reason {
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--color-ink-soft);
+  color: var(--color-ink-2);
 }
 
 /* Inline flag on a trip stop whose planned day is a public holiday. */
 .trip-stop-holiday {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: 3px;
-  margin-top: 2px;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
-  background: var(--color-sun-100);
-  color: var(--color-sun-700);
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
   font-size: var(--text-xs);
   font-weight: 650;
 }
@@ -2028,98 +1944,19 @@
   gap: var(--space-2);
 }
 
-.poi-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 650;
-  color: var(--color-ink);
-}
-
-.poi-head svg {
-  color: var(--color-ink-soft);
-}
-
 .poi-note {
   font-size: var(--text-sm);
-  color: var(--color-ink-faint);
+  color: var(--color-ink-2);
 }
 
+/* Design wraps this into two columns instead of scrolling. Wikipedia titles
+   vary too much in length for a strict grid, so flex-wrap lets each chip keep
+   its own width and fall back to one per row on narrow widths on its own -
+   unlike .day-strip/.outlook-strip/.date-preset-row, which stay a horizontal
+   scroll on purpose because their items are a fixed-count, evenly-sized set. */
 .poi-row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  overflow-x: auto;
-  padding-bottom: var(--space-1);
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
 }
 
-.poi-row::-webkit-scrollbar {
-  display: none;
-}
-
-.poi-card {
-  flex: 0 0 auto;
-  width: 132px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-decoration: none;
-  color: var(--color-ink);
-  scroll-snap-align: start;
-}
-
-.poi-thumb {
-  display: block;
-  width: 132px;
-  height: 88px;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--color-sun-100);
-  border: 1px solid var(--color-line);
-  transition: border-color var(--dur-fast) var(--ease-standard);
-}
-
-/* Surface control (ANIMATION §4a): the card sits in the panel, so hover warms
-   the thumbnail's border and the title instead of lifting the card. */
-.poi-card:hover .poi-thumb {
-  border-color: var(--color-sun-500);
-}
-
-.poi-thumb img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-
-.poi-thumb-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-ink-faint);
-}
-
-.poi-title {
-  font-size: var(--text-xs);
-  font-weight: 650;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.poi-card:hover .poi-title {
-  color: var(--color-sun-700);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.poi-dist {
-  font-size: var(--text-xs);
-  color: var(--color-ink-faint);
-}

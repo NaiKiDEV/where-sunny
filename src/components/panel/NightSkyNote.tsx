@@ -4,6 +4,7 @@ import { meteorNote } from '../../core/night/meteors';
 import { moonPhaseLabel, nightSkyOutlook } from '../../core/night/nightSky';
 import type { LatLon } from '../../core/types';
 import type { HourPoint } from '../../core/weather/hourly';
+import { InsetNote } from '../ui/InsetNote';
 
 interface NightSkyNoteProps {
   /** Hourly forecast grouped by date, straight from usePlaceInsight. */
@@ -44,21 +45,18 @@ export function NightSkyNote({ hoursByDate, date, coords }: NightSkyNoteProps) {
   const Icon = isClear ? MoonStar : CloudMoon;
 
   return (
-    <p className='inset-note night-sky-note'>
-      <Icon size={16} strokeWidth={2} aria-hidden />
-      <span>
-        {outlook.clearWindow ? (
-          <>
-            {outlook.band === 'great' ? 'Clear night sky' : 'Fairly clear night'}{' '}
-            {formatHour(outlook.clearWindow.from)}–{formatHour(outlook.clearWindow.to)} · {moon}
-            {meteor !== null && <> · {meteor}</>}
-          </>
-        ) : (
-          <>
-            {outlook.avgCloudCover >= 80 ? 'Overcast night' : 'Cloudy night'} · {moon}
-          </>
-        )}
-      </span>
-    </p>
+    <InsetNote icon={Icon} className="night-sky-note">
+      {outlook.clearWindow ? (
+        <>
+          {outlook.band === 'great' ? 'Clear night sky' : 'Fairly clear night'}{' '}
+          {formatHour(outlook.clearWindow.from)}–{formatHour(outlook.clearWindow.to)} · {moon}
+          {meteor !== null && <> · {meteor}</>}
+        </>
+      ) : (
+        <>
+          {outlook.avgCloudCover >= 80 ? 'Overcast night' : 'Cloudy night'} · {moon}
+        </>
+      )}
+    </InsetNote>
   );
 }
