@@ -18,7 +18,6 @@ const BREMEN = { lat: 53.0793, lon: 8.8017 };
 const ROME = { lat: 41.9028, lon: 12.4964 };
 const NEW_YORK = { lat: 40.7128, lon: -74.006 };
 
-// Verified live 2026-07-16: Berlin→Hamburg ≈ 181 min / 291 km, one leg.
 const berlinHamburg = {
   code: 'Ok',
   routes: [
@@ -96,7 +95,6 @@ describe('isWithinDriveRange', () => {
   });
 
   it('sums the whole chain, not just the endpoints', () => {
-    // Berlin→Rome→Berlin: endpoints are 0 km apart but the chain is ~2,360 km.
     expect(isWithinDriveRange([BERLIN, ROME])).toBe(true);
     expect(isWithinDriveRange([BERLIN, ROME, BERLIN])).toBe(false);
   });
@@ -166,8 +164,6 @@ describe('parseDriveRoute', () => {
     ]);
   });
 
-  // Geometry is decoration over the legs: losing it must not cost the panel its
-  // distances and drive times, which is all most surfaces render.
   it('keeps the legs when the geometry is malformed, nulling only the geometry', () => {
     const route = parseDriveRoute(
       {

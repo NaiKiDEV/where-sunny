@@ -4,22 +4,13 @@ import { ChevronRight, ChevronUp } from 'lucide-react';
 interface DisclosureRowProps {
   icon: LucideIcon;
   label: string;
-  /** Collapsed summary line. Omitted on 8 of 24 instances. */
   preview?: string;
-  /** Drives the chevron direction and aria-expanded. */
   expanded?: boolean;
   onClick?: () => void;
-  /** 'accent' paints the icon --color-amber-text, for rows the design highlights. */
   iconTone?: 'default' | 'accent';
   className?: string;
 }
 
-/**
- * Tappable header row for an expandable detail section (v2 design node wBtrA,
- * "Disclosure Row") - icon, label/preview stack, chevron. The whole row is the
- * toggle button (DESIGN-LANGUAGE Shape C), so `DetailSection` renders its
- * expand/collapse state through this rather than wrapping it in another button.
- */
 export function DisclosureRow({
   icon: Icon,
   label,
@@ -32,8 +23,6 @@ export function DisclosureRow({
   const classes = ['disclosure-row', 'touch-target', className].filter(Boolean).join(' ');
   const iconClasses =
     iconTone === 'accent' ? 'disclosure-row-icon is-accent' : 'disclosure-row-icon';
-  // The design swaps the chevron artwork rather than rotating one glyph, so an
-  // unset `expanded` (no disclosure state yet) reads as the collapsed glyph.
   const Chevron = expanded ? ChevronUp : ChevronRight;
 
   return (

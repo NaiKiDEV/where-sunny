@@ -5,7 +5,6 @@ import { seasonNote } from './season';
 const NORTH_LAT = 48.2;
 const SOUTH_LAT = -33.9;
 
-/** A dreary baseline month (score ~0.26) that never competes with a peak. */
 function normal(overrides: Partial<MonthlyNormal> & { month: number }): MonthlyNormal {
   return { avgTmax: 12, rainDays: 10, sunshineHoursPerDay: 4, ...overrides };
 }
@@ -14,7 +13,6 @@ function year(overrides: Record<number, Partial<MonthlyNormal>> = {}): MonthlyNo
   return Array.from({ length: 12 }, (_, idx) => normal({ month: idx + 1, ...overrides[idx + 1] }));
 }
 
-/** Mediterranean-style summer: Jul/Aug best, Jun/Sep close behind, May not quite. */
 const SUMMER_PEAK: Record<number, Partial<MonthlyNormal>> = {
   5: { avgTmax: 19, sunshineHoursPerDay: 7.5, rainDays: 6 },
   6: { avgTmax: 23, sunshineHoursPerDay: 9, rainDays: 4 },

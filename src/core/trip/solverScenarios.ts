@@ -1,55 +1,15 @@
-/**
- * Frozen Open-Meteo forecasts for three real regional candidate sets, so the
- * trip solver can be judged against weather that actually occurred instead of
- * weather we invented. Real cities, real coordinates, real spatial structure -
- * a grey north and a sunny south on the same day, neighbouring places that
- * agree with each other, and genuine day-to-day drift.
- *
- * Dev/test support only. No application code imports this module, so it is
- * tree-shaken out of the bundle; it exists purely to give solver tests and the
- * phase-1 itinerary-dump gate a realistic playground.
- *
- * Captured 2026-08-02 from the Open-Meteo forecast API (no API key), one
- * request per scenario, batched exactly the way `fetchDailyForecasts` batches:
- *
- *   https://api.open-meteo.com/v1/forecast
- *     ?latitude=<lat,lat,...>&longitude=<lon,lon,...>
- *     &daily=sunshine_duration,daylight_duration,cloud_cover_mean,precipitation_probability_max,precipitation_sum,precipitation_hours,temperature_2m_max,temperature_2m_min,weather_code,apparent_temperature_max,apparent_temperature_min,uv_index_max,wind_speed_10m_max
- *     &forecast_days=15&past_days=1&timezone=<scenario tz>
- *
- * Coordinates are sent origin-first at three decimals and the response is run
- * through the same mapping as `mapDaily`, so what the solver sees here is what
- * production would hand it.
- *
- * `past_days=1` is deliberate, not a mistake. A plain `forecast_days=16`
- * capture came back with the 16th day unpublished for 29 of the 35 northwest
- * locations, and `mapDaily` papers those nulls over with its defaults (cloud 50,
- * tempMax 15, precipProb 0) - a day of invented weather in exactly the module
- * whose job is to keep the gate honest. Shifting the window one day back yields
- * 16 consecutive days with no null in any variable at any of the 105 locations,
- * so every optional field below is populated and no `mapDaily` fallback fired.
- *
- * To regenerate: re-issue the three URLs above, re-run the response through
- * `mapDaily`, and replace the literals below plus the capture date and each
- * scenario's `description` - the descriptions state what the weather actually
- * looks like, so they go stale with the data. Check for nulls before freezing.
- */
 import type { DayForecast, Origin, Place } from '../types';
 
 export interface ScenarioPlace {
   place: Place;
-  /** 16 consecutive days, index 0 = `dates[0]`. */
   days: DayForecast[];
 }
 
 export interface SolverScenario {
   id: string;
-  /** One line on what this scenario is for and what the weather actually looks like. */
   description: string;
   origin: Origin;
-  /** The origin's own forecast - the staying-home control. */
   originDays: DayForecast[];
-  /** ISO YYYY-MM-DD, consecutive, ascending. Same length as every `days` array. */
   dates: string[];
   places: ScenarioPlace[];
 }

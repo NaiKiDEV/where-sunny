@@ -6,7 +6,7 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const NOW = Date.UTC(2026, 6, 20, 12, 0, 0);
 
-/** Only the fields pruneClient reads; the rest of QueryState is irrelevant here. */
+
 function query(queryKey: unknown[], ageMs: number) {
   return {
     queryKey,
@@ -35,7 +35,7 @@ describe('pruneClient', () => {
   });
 
   it('keeps climate normals across the six-hour forecast bound', () => {
-    // The whole point of M4: a global maxAge tied to forecasts threw these away.
+    
     const kept = keptKeys([
       query(['climate-normals', '38.7', '-9.1'], 60 * DAY_MS),
       query(['forecasts', 'day', 1, 2, '20:x'], 60 * DAY_MS),
@@ -72,7 +72,7 @@ describe('pruneClient', () => {
     );
     const kept = keptKeys(normals);
     expect(kept).toHaveLength(30);
-    // Oldest five (highest index = largest age) are the ones dropped.
+    
     expect(kept).not.toContain(JSON.stringify(['climate-normals', '34', '0.0']));
     expect(kept).toContain(JSON.stringify(['climate-normals', '0', '0.0']));
   });

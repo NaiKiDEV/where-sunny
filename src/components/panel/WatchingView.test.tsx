@@ -39,8 +39,8 @@ function scoredPlace(): ScoredPlace {
   return { place: PLACE, distanceKm: 12, days: [day], windowDays: [day], best: day, score: 82 };
 }
 
-// usePinnedPlaces hits react-query + a real fetch; WatchingView only needs its
-// return shape, so the network layer is mocked out rather than wired up.
+
+
 let pinnedPlacesResult: { pinnedScored: ScoredPlace[]; isLoading: boolean } = {
   pinnedScored: [],
   isLoading: false,
@@ -72,8 +72,8 @@ describe('WatchingView header', () => {
 
     expect(document.querySelector('.screen-header--large')).not.toBeNull();
 
-    // Scoped to the header - the empty state below also renders a "Watch a
-    // place" control, so a page-wide role query would be ambiguous.
+    
+    
     const action = document.querySelector('.screen-header .screen-header-action');
     expect(action?.getAttribute('aria-label')).toBe('Watch a place');
     expect(action?.textContent).toBe('Add');
@@ -105,9 +105,9 @@ describe('WatchingView header', () => {
 });
 
 describe('WatchingView hero', () => {
-  // The hero used to render a bare HeroCard, which has no onClick of its own -
-  // so the one place this screen leads with was the only unreachable entry on
-  // it, while every "Also watching" row below opened fine.
+  
+  
+  
   it('opens the lead place, the same way the rows below it do', () => {
     useAppStore.setState({ pinned: [PLACE] });
     pinnedPlacesResult = { pinnedScored: [scoredPlace()], isLoading: false };

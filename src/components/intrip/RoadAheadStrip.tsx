@@ -18,7 +18,7 @@ import { useAppStore } from '../../state/store';
 interface FlagVisual {
   Icon: LucideIcon;
   label: string;
-  /** True for genuine hazards, which get the danger tone (§Design: --color-danger for real warnings only). */
+  
   hazard: boolean;
 }
 
@@ -32,24 +32,15 @@ const FLAG_VISUALS: Record<RoadFlagKind, FlagVisual> = {
 
 interface RoadAheadStripProps {
   flags: RoadFlag[];
-  /** Driving into a low sun along the heading. */
+  
   glare: boolean;
-  /** Getting colder/warmer ahead. */
+  
   tempTrend: TempTrend | null;
-  /** Look-ahead data still loading - "clear" would be a guess, not a reading. */
+  
   pending: boolean;
 }
 
-/**
- * The road-ahead heads-up: driving conditions coming up along the heading, plus a
- * temperature trend and a sun-glare warning.
- *
- * The section is always present (design node CsRck, "Road Ahead"), including
- * when there is nothing to flag: a block that disappears on a clear road is
- * indistinguishable from one that broke, and a driver who cannot tell the
- * difference has to look longer to find out. The quiet state says which it is -
- * "checking" while the fetch is in flight, "clear" only once data has landed.
- */
+
 export function RoadAheadStrip({ flags, glare, tempTrend, pending }: RoadAheadStripProps) {
   const system = useAppStore((s) => s.unitSystem);
   const unit = useAppStore((s) => s.unit);
@@ -57,11 +48,11 @@ export function RoadAheadStrip({ flags, glare, tempTrend, pending }: RoadAheadSt
   const nothingToFlag = flags.length === 0 && !glare && !tempTrend;
   const TrendIcon = tempTrend?.direction === 'cooling' ? ThermometerSnowflake : ThermometerSun;
 
-  // No role="status" on the flags row: every chip carries a distance that
-  // changes with each GPS fix, so a live region re-announced the whole strip
-  // every few hundred metres of driving. It is a glanceable channel, not a
-  // notification one. The section itself still carries the label, both
-  // visibly (design node p504IL, "Road Label") and via aria-label.
+  
+  
+  
+  
+  
   return (
     <section className="intrip-road-ahead" aria-label="Conditions on the road ahead">
       <p className="intrip-section-label">Road ahead</p>

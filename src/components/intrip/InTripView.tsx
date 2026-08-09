@@ -19,48 +19,33 @@ import { RecenterChip } from './RecenterChip';
 import { RoadAheadStrip } from './RoadAheadStrip';
 import { TripProgressHeader } from './TripProgressHeader';
 
-/** Below this speed (m/s ~ 3.6 km/h) we don't trust a moving ETA. */
+
 const MIN_ETA_SPEED_MPS = 1;
 const MINUTES_PER_DAY = 24 * 60;
 
-/**
- * One drive through the trip. Deliberately component state and never persisted:
- * it is a live session, and a stale cursor rehydrated a week later would be
- * worse than no cursor at all.
- */
+
 interface RunSession {
   tripId: string;
   run: TripRun;
-  /**
-   * The fix already folded in. The stop list can change mid-drive (a ban
-   * toggled), and re-folding the same fix would double-count toward the
-   * arrival confirm streak.
-   */
+  
   fix: LatLon;
 }
 
-/** "HH:MM" -> minutes past local midnight, or null when unparseable. */
+
 function clockToMinutes(hhmm: string): number | null {
   const match = /^(\d{2}):(\d{2})$/.exec(hhmm);
   if (!match) return null;
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
-/** Local clock `mins` minutes from now, as "HH:MM". */
+
 function addMinutesToClock(mins: number): string {
   const d = new Date();
   d.setMinutes(d.getMinutes() + mins);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/**
- * The In-Trip ("follow-me") surface. Owns the live-location stream, the wake
- * lock, and the run state that decides which stop is next, derives progress
- * along the planned route, and lays the heads-up chrome over the follow map
- * (which MapView drives from the nav frame this pushes to the store). The
- * container itself is click-through; only the chrome takes pointer events, so
- * the map stays draggable underneath.
- */
+
 export function InTripView() {
   const trips = useAppStore((s) => s.trips);
   const inTripTripId = useAppStore((s) => s.inTripTripId);
@@ -76,16 +61,16 @@ export function InTripView() {
   const live = useLiveLocation(true);
   useWakeLock(true);
 
-  // Feed each fix to the store so MapView's follow camera and heading puck track it.
+  
   useEffect(() => {
     if (live.coord) {
       setNavFrame({ coord: live.coord, headingDeg: live.headingDeg, speedMps: live.speedMps });
     }
   }, [live.coord, live.headingDeg, live.speedMps, setNavFrame]);
 
-  // The overlay has one exit button; a keyboard user needs Escape too
-  // (DESIGN-LANGUAGE §7.1). No focus trap: the map underneath is deliberately
-  // live, so claiming aria-modal would be a lie.
+  
+  
+  
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') exitTripView();
@@ -96,9 +81,9 @@ export function InTripView() {
 
   const plan = useTripPlan(trip);
 
-  // Same ban filter TripsView and the map's route chain apply. Without it the
-  // header counted stops the itinerary does not show ("Stop 3 of 5" against a
-  // visible list of 4) and the run could drive toward a hidden place.
+  
+  
+  
   const orderedStopList = useMemo(
     () => (trip ? orderedStops(trip).filter((s) => !isBanned(s.place)) : []),
     [trip, isBanned],
@@ -111,15 +96,15 @@ export function InTripView() {
     if (tripId === null || coord === null || orderedStopList.length === 0) return;
     setSession((prev) => {
       if (prev === null || prev.tripId !== tripId) {
-        // Seeded from the first real fix, never from null: with no fix the
-        // departure guard starts closed and a driver who begins the trip
-        // already parked at stop 0 could never latch it.
+        
+        
+        
         return { tripId, run: startRun(orderedStopList, coord), fix: coord };
       }
       if (prev.fix === coord) return prev;
       const run = applyFix(prev.run, orderedStopList, { coord, accuracyM: live.accuracyM });
-      // applyFix returns the same object when the fix changed nothing, and a
-      // fix that changed nothing is safe to fold again, so keep the old session.
+      
+      
       return run === prev.run ? prev : { tripId, run, fix: coord };
     });
   }, [tripId, orderedStopList, live.coord, live.accuracyM]);
@@ -130,10 +115,10 @@ export function InTripView() {
 
   const run = session !== null && session.tripId === tripId ? session.run : null;
 
-  // Progress anchor = vertex 0 of the chain: the trip's origin if it has one,
-  // otherwise the live position. Without an anchor a leg always points at a
-  // *later* vertex, so the first stop could never be the "next stop" and the
-  // whole drive to it got mis-attributed to stop 2 (origin-less trips).
+  
+  
+  
+  
   const anchor: LatLon | null = trip?.origin
     ? { lat: trip.origin.lat, lon: trip.origin.lon }
     : live.coord;
@@ -141,11 +126,11 @@ export function InTripView() {
     ? [anchor, ...orderedStopList.map((s) => ({ lat: s.place.lat, lon: s.place.lon }))]
     : [];
 
-  // Every geometry-and-cursor derivation lives in core/trip/hud, where the
-  // latched-arrival and cursor-stop invariants are pinned by tests. Arrival is
-  // latched write-once by the run, so it cannot chatter as GPS drifts - the old
-  // unlatched distance test declared the trip finished from 35 of 120 realistic
-  // fixes on a loop.
+  
+  
+  
+  
+  
   const {
     cursor,
     stopCount,
@@ -164,7 +149,7 @@ export function InTripView() {
   const insight = nextStop ? plan.byKey.get(nextStop.placeKey) ?? null : null;
   const headingForAhead = live.headingDeg ?? progress?.bearingToNextDeg ?? null;
 
-  // Rough ETA from recent speed; deliberately approximate (no routing).
+  
   const etaMinutes =
     distanceToNextKm !== null && live.speedMps && live.speedMps > MIN_ETA_SPEED_MPS
       ? Math.round((distanceToNextKm * 1000) / live.speedMps / 60)
@@ -182,14 +167,14 @@ export function InTripView() {
     enabled: true,
   });
 
-  // Driving into a low rising/setting sun roughly along the heading = glare risk.
+  
   const sunGlare =
     live.coord !== null && headingForAhead !== null
       ? sunGlareAhead(live.coord, headingForAhead, new Date())
       : false;
 
-  // "Arriving after dark": prefer the hourly day/night flag at arrival, else the
-  // daily sunset clock vs the rough arrival time.
+  
+  
   const sunsetMinutes = insight?.sunset ? clockToMinutes(insight.sunset) : null;
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
   const arrivalMinutes = etaMinutes !== null ? nowMinutes + etaMinutes : null;
@@ -203,9 +188,9 @@ export function InTripView() {
   const arrivalClock = etaMinutes !== null ? addMinutesToClock(etaMinutes) : null;
 
   const locating = live.coord === null && (live.status === 'locating' || live.status === 'idle');
-  // Why the sheet cannot show a drive yet, or null when it can. Every branch
-  // ends in a message: an unexplained placeholder is worse than a slow one, and
-  // `live.error` is null on some failure paths, so it cannot be the last word.
+  
+  
+  
   const blockedMessage =
     live.coord === null
       ? locating
@@ -213,15 +198,15 @@ export function InTripView() {
         : (live.error ?? 'Location unavailable')
       : stopCount === 0
         ? // Every stop is hidden by the banned-country filter, so there is
-          // nothing to drive to. Saying so beats an empty card (§8).
+          
           'No stops to drive to on this trip.'
         : null;
 
-  // Design node nMBod ("Trip Progress"): one segment per leg of the chain
-  // (anchor -> stop 1 -> ... -> last stop, so stopCount legs total), the first
-  // `completedLegs` of them filled. Clamped because a cursor that has run past
-  // the last stop (trip complete, or every remaining stop skipped) must still
-  // read as a full bar, not one short.
+  
+  
+  
+  
+  
   const completedLegs = Math.min(cursor, stopCount);
   const progressText =
     stopCount > 0
@@ -297,8 +282,8 @@ export function InTripView() {
                 pending={roadPending}
               />
               {nextStop && (
-                // A closed road or a changed plan traps a purely monotonic
-                // cursor, so the override is part of the surface.
+                
+                
                 <div className="intrip-nav">
                   <ButtonGhost
                     icon={ChevronLeft}

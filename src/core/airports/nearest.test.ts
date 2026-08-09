@@ -15,7 +15,6 @@ function airport(overrides: Partial<Airport> & Pick<Airport, 'key' | 'lat' | 'lo
   };
 }
 
-// Roughly Berlin city centre; BER is ~20 km away, Leipzig ~150 km.
 const BERLIN = { lat: 52.52, lon: 13.405 };
 
 const BER = airport({ key: 'aBER', iata: 'BER', lat: 52.3667, lon: 13.5033, name: 'Berlin Brandenburg' });
@@ -24,13 +23,10 @@ const NO_IATA = airport({ key: 'aEDDI', iata: '', icao: 'EDDI', lat: 52.51, lon:
 
 describe('nearestFlightAirport', () => {
   test('returns the closest airport with an IATA code and its distance', () => {
-    // Arrange
     const airports = [LEJ, BER];
 
-    // Act
     const nearest = nearestFlightAirport(BERLIN, airports);
 
-    // Assert
     expect(nearest?.airport.iata).toBe('BER');
     expect(nearest?.distanceKm).toBeGreaterThan(10);
     expect(nearest?.distanceKm).toBeLessThan(30);

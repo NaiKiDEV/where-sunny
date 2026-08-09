@@ -27,11 +27,7 @@ import { RankedWindowsEntry } from './RankedWindowsView';
 import { WatchlistNote } from './WatchlistNote';
 
 const DIM_RANGE_SCORE = 35;
-// Show a focused shortlist first; the long tail is one tap away. A 220-item
-// list is overwhelming and, in the mobile drawer, near-impossible to scroll.
 const SHORTLIST_LIMIT = 20;
-// Below this the "which days" half of the question has no answer to give: the
-// shortest window the ranker searches is two days.
 const MIN_RANKABLE_DAYS = 2;
 
 interface ResultsListProps {
@@ -41,15 +37,6 @@ interface ResultsListProps {
   isLoading: boolean;
   error: Error | null;
   onOpenRanking: () => void;
-  /**
-   * True once the mobile sheet is dragged to its top snap point - tall enough
-   * to cover the floating LocationBar above the map (--z-panel sits over
-   * --z-controls), which is otherwise the only way to change the origin.
-   * Mirrors the design's two Explore mockups (node WCtJP "at rest" vs K0mMI
-   * "expanded"): at rest the header states the result count; expanded, it
-   * restates tier + origin and offers a "Change" action in the covered
-   * chip's place. Always false on desktop, which never covers that chip.
-   */
   isExpanded: boolean;
 }
 
@@ -63,9 +50,6 @@ function LoadingSkeleton() {
   );
 }
 
-/** Jumps the travel span to the next 7 days - the escape hatch from a dim or
- *  unforecastable range. setTimeWindow drops any explicit span on its way, so
- *  this moves what is on screen and not just the rolling fallback behind it. */
 function NextWeekAction({ label }: { label: string }) {
   const setTimeWindow = useAppStore((s) => s.setTimeWindow);
   return (
@@ -96,19 +80,11 @@ function DimRangeHint({ tier }: { tier: string }) {
   );
 }
 
-/**
- * Dates the forecast cannot reach score nothing, so every list below would come
- * back empty with no way to tell that from a broken app. The user asked for
- * these dates, so the answer resolves visibly (DESIGN-LANGUAGE §8) - and it
- * says which dates a forecast does reach rather than apologising.
- */
 function OutOfHorizonMessage({ range, todayIso }: { range: DateRange; todayIso: string }) {
   const isPast = range.end < todayIso;
   const horizonEnd = formatWeekendDate(forecastHorizon(todayIso).end);
   const startsIn = daysUntilRangeStart(range, todayIso);
   return (
-    // One paragraph, not two: at the drawer's resting snap only the first few
-    // lines are on screen, and the way out has to be one of them.
     <div className="panel-message">
       <strong>{isPast ? 'Those dates have passed.' : 'Too far out to forecast.'}</strong>
       {isPast ? (
@@ -127,8 +103,6 @@ function OutOfHorizonMessage({ range, todayIso }: { range: DateRange; todayIso: 
   );
 }
 
-/** Honest hedging when only part of the trip is forecastable - the list below
- *  is ranked on that part alone, which is worth saying out loud. */
 function PartialHorizonHint({
   range,
   todayIso,
@@ -155,39 +129,25 @@ function PartialHorizonHint({
   );
 }
 
-/** Day + sun + temp - the hero card's own kicker already carries distance, so
- *  the sub line does not repeat it (mirrors WatchingView's heroSub). */
 function heroSub(scored: ScoredPlace, unit: TempUnit): string {
   const { best } = scored;
   return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)}`;
 }
 
-/** Day, sun, temp and distance - the same four facts the old place card row
- *  showed, now folded into PlaceRow's single meta line. */
 function rowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
   const { best, distanceKm } = scored;
   return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)} · ${formatDistance(distanceKm, system)}`;
 }
 
-/** ScreenHeader's title (design node u6MFh, "Header Title") - the travel span
- *  this list is ranked for. The default window is a single day ("today"), the
- *  common case the design's own placeholder ("Saturday 12 April") shows; a
- *  wider window reads as a span instead of repeating one end twice. */
 function exploreTitle(range: DateRange): string {
   if (range.start === range.end) return formatWeekendDate(range.start);
   return `${formatWeekendDate(range.start)} - ${formatWeekendDate(range.end)}`;
 }
 
-/** ScreenHeader's kicker on the expanded sheet (node K0mMI) - tier + origin,
- *  restated because the sheet has covered the floating chip that normally
- *  shows it. Reach comes from the same tier table TopControls' Range Ladder
- *  already reads, so this never invents a number the app does not have. */
 function exploreKicker(tier: TierId, origin: Origin, system: UnitSystem): string {
   return `Within ${formatDistance(TRAVEL_TIERS[tier].radiusKm, system)} of ${origin.label}`;
 }
 
-/** ScreenHeader's meta on the at-rest sheet (node WCtJP) - how many places are
- *  in range right now. */
 function placeCountMeta(count: number): string {
   return `${count} ${count === 1 ? 'place' : 'places'}`;
 }
@@ -215,14 +175,8 @@ export function ResultsList({
 
   const visibleResults = showAll ? results : results.slice(0, SHORTLIST_LIMIT);
   const hiddenCount = results.length - visibleResults.length;
-  // Design node k93KT's own pattern (mirrored by RankedWindowsView and
-  // WatchingView): rank 1 gets the Hero Card treatment, the rest resume as
-  // Place Row entries at rank 2.
   const [heroResult, ...restVisible] = visibleResults;
 
-  // Design nodes WCtJP/K0mMI (u6MFh, "Screen Header"): compact size throughout
-  // (Explore never opts into the 'large' title tier), kicker+action swapping
-  // with meta as the sheet expands (see the isExpanded prop doc above).
   const header = (
     <ScreenHeader
       title={exploreTitle(range)}
@@ -253,8 +207,6 @@ export function ResultsList({
 
   if (isLoading) return <LoadingSkeleton />;
 
-  // Nothing in the span is forecastable, so home and results are both empty
-  // for one reason. Say it once instead of letting both read as bugs.
   if (status === 'past' || status === 'beyond') {
     return (
       <div className="results-list reveal-group">
@@ -268,13 +220,10 @@ export function ResultsList({
   }
 
   const isDimRange = results.length > 0 && results[0].score < DIM_RANGE_SCORE;
-  // The ranking compares places, so one place cannot be compared with itself.
   const canRank =
     rangeLengthDays(range) >= MIN_RANKABLE_DAYS && pinnedScored.length + results.length >= 2;
 
   return (
-    // reveal-group: the list blocks (header, hero card, place rows, home
-    // anchor last) settle in with the capped stagger on first paint.
     <div className="results-list reveal-group">
       {header}
 

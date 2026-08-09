@@ -1,12 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/**
- * zustand's persist middleware reads `window.localStorage` while the store
- * module is being evaluated, so the fake has to exist before the import below
- * runs - hence vi.hoisted, which runs ahead of every import in this file.
- * Without it persist silently disables itself and `useAppStore.persist` is
- * undefined, so the rehydration cases could not be tested at all.
- */
 const saved = vi.hoisted(() => {
   const items = new Map<string, string>();
   (globalThis as { window?: unknown }).window = {
@@ -34,8 +27,6 @@ import { useAppStore } from './store';
 
 const STORAGE_KEY = 'where-sunny-state';
 
-// 2026-07-10 is a Friday; the day after and a week after are what a saved
-// rolling window has to survive.
 const FRIDAY = new Date(2026, 6, 10, 9, 0);
 const SATURDAY = new Date(2026, 6, 11, 9, 0);
 const FRIDAY_ISO = '2026-07-10';
@@ -62,7 +53,6 @@ const PORTO: Place = {
   population: 231_000,
 };
 
-/** A solver suggestion carrying just the fields acceptSuggestion reads. */
 function suggestionOf(places: Place[]): Suggestion {
   return {
     kind: 'best-sun',
@@ -84,12 +74,10 @@ function suggestionOf(places: Place[]): Suggestion {
 
 const INITIAL = useAppStore.getInitialState();
 
-/** Write a v1 blob straight into storage, as a previous session would have. */
 function seedSavedState(state: Record<string, unknown>): void {
   saved.set(STORAGE_KEY, JSON.stringify({ state, version: 1 }));
 }
 
-/** The effective span for the current store state, evaluated on a given day. */
 function resolvedOn(now: Date): DateRange {
   const { dateRange, timeWindow } = useAppStore.getState();
   return resolveTravelRange(dateRange, timeWindow, now);
@@ -118,8 +106,6 @@ describe('setTimeWindow', () => {
     useAppStore.getState().setTimeWindow('week');
 
     expect(horizonStatus(resolvedOn(SATURDAY), SATURDAY_ISO)).toBe('within');
-    // What the old preset shortcut wrote instead: Friday's concrete week, which
-    // reads as partly covered a day later and gone entirely a week later.
     const frozen = windowRange('week', FRIDAY);
     expect(horizonStatus(frozen, SATURDAY_ISO)).toBe('partial');
     expect(horizonStatus(frozen, NEXT_FRIDAY_ISO)).toBe('past');
@@ -162,8 +148,6 @@ describe('setDateRange', () => {
     useAppStore.getState().setTimeWindow('today');
     useAppStore.getState().setDateRange(windowRange('week', FRIDAY));
 
-    // The window the user last chose to come back to survives, and the frozen
-    // span keeps winning while it is set.
     expect(useAppStore.getState().timeWindow).toBe('today');
     expect(resolvedOn(SATURDAY)).toEqual(windowRange('week', FRIDAY));
   });
@@ -199,7 +183,6 @@ describe('rehydration', () => {
     seedSavedState({ timeWindow: 'week', dateRange: frozen, pinned: [LISBON] });
     await useAppStore.persist.rehydrate();
 
-    // It rehydrates as what it is now indistinguishable from: an explicit span.
     expect(useAppStore.getState().dateRange).toEqual(frozen);
     expect(useAppStore.getState().pinned).toEqual([LISBON]);
 
@@ -250,7 +233,6 @@ describe('rehydration', () => {
     const { trips, activeTripId, suggestOpen } = useAppStore.getState();
     expect(trips).toHaveLength(1);
     expect(trips[0].id).toBe('t1');
-    // The trip keeps its own name - filling it out is not renaming it.
     expect(trips[0].name).toBe('Coast run');
     expect(trips[0].stops.map((s) => s.placeKey)).toEqual([LISBON.key, PORTO.key]);
     expect(activeTripId).toBe('t1');
@@ -269,9 +251,6 @@ describe('rehydration', () => {
   });
 
   it('never writes back over a hand-built stop the suggestion dropped', () => {
-    // Reachable when the trip holds more stops than the solver will pin, so the
-    // solve is unconstrained and need not include them. Overwriting there would
-    // silently discard places the user chose.
     const trip: Trip = {
       id: 't1',
       name: 'Coast run',
@@ -289,10 +268,6 @@ describe('rehydration', () => {
   });
 
   it('stays on persist version 1 with no migrate - a bump would wipe saved state', () => {
-    // With no `migrate`, zustand hands merge() an undefined blob on a version
-    // mismatch, so the store resets to defaults and overwrites the user's real
-    // trips and pins on the next write. Making `dateRange` mean "rolling" only
-    // ever removes a persisted value, which needs no migration.
     expect(useAppStore.persist.getOptions().version).toBe(1);
     expect(useAppStore.persist.getOptions().migrate).toBeUndefined();
   });
@@ -378,12 +353,6 @@ describe('setSwUpdatedAt', () => {
 });
 
 describe('enterTripView', () => {
-  // Regression: the only reachable call site is the "Start trip view" button
-  // inside TripItinerary, so itineraryOpen (and often suggestOpen) is true the
-  // moment this fires. It used to leave both set while flipping `tab` to
-  // 'explore' - AppNav hides the dock for either flag, and once exitTripView
-  // drops back to 'explore', nothing on screen ever reads them again to clear
-  // them. The dock would stay hidden with no way back short of a reload.
   it('clears itineraryOpen, suggestOpen and youDetail so leaving does not orphan a pushed-surface flag', () => {
     useAppStore.setState({
       tab: 'trips',

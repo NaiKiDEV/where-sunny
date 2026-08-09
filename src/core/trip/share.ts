@@ -1,22 +1,7 @@
 import type { Origin } from '../types';
 import { orderedStops, stopDay, stopSeq, type Trip, type TripStop } from './trip';
 
-/**
- * Compact, URL-safe trip codec. A trip is base64url-encoded JSON with short
- * keys - small enough to live in a query string and text to a friend. Stops
- * carry their own snapshot (name/coords/elevation), so a shared trip renders
- * and forecasts on any device without the recipient's city dataset.
- *
- * v2 adds the itinerary itself: day and within-day sequence. v1 carried neither,
- * so a five-day plan arrived as one undifferentiated pile of day-1 stops. v1
- * payloads still decode - day defaults to 1 and sequence to the array index,
- * which is exactly how a v1 link behaved when it was written.
- *
- * v2 also once carried a per-stop note (`nt`). Nothing in the app ever wrote one,
- * so it was removed rather than kept as a hand-crafted-URL-only feature. Both
- * directions simply ignore the key now: an old link carrying `nt` still decodes,
- * it just drops the note, so the version stays at 2.
- */
+
 const COORD_DECIMALS = 3;
 const PAYLOAD_VERSION = 2;
 
@@ -24,14 +9,14 @@ interface SharePlace {
   k: string;
   n: string;
   c: string;
-  /** ISO alpha-2 code, so a shared stop's country ban matches on any device. */
+  
   cc?: string;
   la: number;
   lo: number;
   e?: number;
-  /** 1-based day (v2+). Omitted when 1, the overwhelmingly common case. */
+  
   d?: number;
-  /** Within-day sequence (v2+). Omitted when it equals the array index. */
+  
   q?: number;
 }
 
@@ -66,8 +51,8 @@ function fromBase64Url(param: string): string {
 }
 
 export function encodeTrip(trip: Trip): string {
-  // Emit in visiting order so an older client, which ignores `d`/`q` and reads
-  // array position, still lays the trip out in the sequence it was planned in.
+  
+  
   const ordered = orderedStops(trip);
   const payload: ShareTrip = {
     v: PAYLOAD_VERSION,
@@ -104,7 +89,7 @@ export function decodeSharedTrip(param: string): SharedTripData | null {
       .filter((p) => typeof p.n === 'string' && Number.isFinite(p.la) && Number.isFinite(p.lo))
       .map((p, index) => {
         const key = typeof p.k === 'string' && p.k ? p.k : `s${p.la}_${p.lo}`;
-        // v1 has no d/q: day 1 and array index reproduce how that link read then.
+        
         const day = typeof p.d === 'number' && p.d >= 1 ? Math.floor(p.d) : 1;
         const seq = typeof p.q === 'number' && Number.isFinite(p.q) ? Math.floor(p.q) : index;
         return {

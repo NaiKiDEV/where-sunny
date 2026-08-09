@@ -11,7 +11,6 @@ const UTRECHT = { lat: 52.0907, lon: 5.1214 };
 const VIENNA = { lat: 48.2082, lon: 16.3738 };
 const ZAGREB = { lat: 45.815, lon: 15.9819 };
 
-/** Road km and drive minutes from the OSRM calibration run recorded in estimate.ts. */
 const MEASURED = {
   milanGeneva: { km: 318, minutes: 239 },
   berlinVienna: { km: 678, minutes: 447 },
@@ -50,7 +49,6 @@ describe('estimatedDriveKm', () => {
     for (const [a, b] of pairs) {
       expect(estimatedDriveKm(a, b)).toBeGreaterThanOrEqual(haversineKm(a, b));
     }
-    // The property above holds only while the detour index stays at or above 1.
     expect(ROAD_FACTOR).toBeGreaterThanOrEqual(1);
   });
 });
@@ -78,15 +76,8 @@ describe('estimatedDriveMinutes', () => {
   });
 });
 
-/**
- * Guards the two constants against casual edits. Bands come from the measured
- * spread in estimate.ts (drive-minute error -36% to +29%, median +2%), so each
- * pair gets the tolerance its terrain earned rather than one blanket number.
- */
 describe('calibration against measured OSRM routes', () => {
   it('lands within 12% on Milan→Geneva, the best-behaved measured pair', () => {
-    // Measured error is 2% on both distance and time, so 12% is headroom for OSRM
-    // re-routing, not slack: either constant moving ~10% trips this.
     expect(relativeError(estimatedDriveKm(MILAN, GENEVA), MEASURED.milanGeneva.km)).toBeLessThan(
       0.12,
     );
@@ -96,8 +87,6 @@ describe('calibration against measured OSRM routes', () => {
   });
 
   it('lands within 20% on the long motorway leg Berlin→Vienna', () => {
-    // Distance is near-exact here; the wider band is for time, where the
-    // documented long-motorway over-estimate already spends 14% of it.
     expect(relativeError(estimatedDriveKm(BERLIN, VIENNA), MEASURED.berlinVienna.km)).toBeLessThan(
       0.2,
     );
@@ -107,8 +96,6 @@ describe('calibration against measured OSRM routes', () => {
   });
 
   it('under-states the indented coast on Zagreb→Split, the known blind spot', () => {
-    // Asserted rather than tolerated: a straight line across the Adriatic hinterland
-    // misses ~18% of the real road, and downstream copy is written around that.
     expect(estimatedDriveKm(ZAGREB, SPLIT)).toBeLessThan(MEASURED.zagrebSplit.km);
     expect(relativeError(estimatedDriveKm(ZAGREB, SPLIT), MEASURED.zagrebSplit.km)).toBeLessThan(
       0.25,

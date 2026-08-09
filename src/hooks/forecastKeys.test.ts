@@ -13,9 +13,6 @@ describe('forecastQueryKey', () => {
     ]);
   });
 
-  // The silent-vanishing-place bug: without the horizon in the key, widening the
-  // travel range serves the cached 7-day response, the day 8-16 dates match
-  // nothing, and the place drops out of the results with no error to explain it.
   it('separates two horizons over otherwise identical inputs', () => {
     const parts = ['road', 54.687, 25.28, '220:1a2b'];
     expect(forecastQueryKey('forecasts', parts, 7)).not.toEqual(
@@ -36,7 +33,6 @@ describe('forecastQueryKey', () => {
   });
 
   it('keeps an absent part positional so two queries cannot collapse onto one key', () => {
-    // An unset preview place must not produce the same key as a place named "7".
     expect(forecastQueryKey('forecast-preview', [undefined], 7)).toEqual([
       'forecast-preview',
       undefined,

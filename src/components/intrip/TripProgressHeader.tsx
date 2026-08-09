@@ -7,13 +7,6 @@ interface TripProgressHeaderProps {
   onExit: () => void;
 }
 
-/**
- * Top overlay for the In-Trip view: which trip, an off-route flag when it
- * matters, and the way out (design node a5pjR, "Exit Trip"). Stop-by-stop
- * progress lives in the drive sheet's own Trip Progress block (see
- * InTripView) - the design keeps this bar to identity text plus one floating
- * pill, not a second progress readout.
- */
 export function TripProgressHeader({ tripName, offRoute, onExit }: TripProgressHeaderProps) {
   return (
     <header className="intrip-header">

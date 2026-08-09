@@ -30,7 +30,7 @@ const DEST_TABS: { id: DestMode; label: string }[] = [
   { id: 'flights', label: 'Flights' },
 ];
 
-/** Hint under the tabs (design nodes i2j49U / eJ13q / k4Gy8R), one per mode. */
+
 const HINTS: Record<DestMode, string> = {
   explore: 'Any town, beach or trailhead · we score it the same way we score home.',
   airport:
@@ -53,7 +53,7 @@ function matchToPlace(match: GeoMatch): Place {
   };
 }
 
-/** Pins cloned from an airport preview share the detail view's `p:`-prefixed key. */
+
 function airportPinKey(airport: Airport): string {
   return `p:${airport.key}`;
 }
@@ -61,7 +61,7 @@ function airportPinKey(airport: Airport): string {
 interface ResultRowProps {
   icon: LucideIcon;
   name: string;
-  /** Airport IATA code, badged before the name. Places have none. */
+  
   code?: string;
   meta: string;
   isWatched: boolean;
@@ -71,14 +71,7 @@ interface ResultRowProps {
   pinLabel: string;
 }
 
-/**
- * One place/airport result: SearchMatchRow rendered scoreless (GeoMatch and
- * Airport carry no score before a forecast loads - docs/V2-MIGRATION-STATE.md
- * §4a) plus a watch toggle alongside it. The design draws the toggle on its
- * airport row (node nY4wL) and a score pill in its place row's slot; with no
- * score to put there, the toggle stands in for both so watching a place never
- * requires opening it first.
- */
+
 function ResultRow({
   icon,
   name,
@@ -106,20 +99,7 @@ function ResultRow({
   );
 }
 
-/**
- * Search: places, airports, or a flight route (v2 design nodes tBiTU, a7xUsh,
- * w4cMq - "05 Search", "05b · airports", "05c · flights").
- *
- * A FullscreenView, not a dialog. The design draws all three as whole screens
- * with the tab dock still on its perch, and the reason shows up the moment a
- * query returns more than a handful of rows: a card capped at 70dvh left the
- * results a scroll region a few rows tall inside a page that could not scroll.
- *
- * The screens have no heading of their own - the tabs and the hint say what you
- * are doing. Only the two modes without tabs need a title: flights puts one
- * where the query field would be (node wEXLl), and origin - which the design
- * never drew - keeps one because nothing else on it explains the ask.
- */
+
 export function SearchScreen() {
   const searchMode = useAppStore((s) => s.searchMode);
   const openSearch = useAppStore((s) => s.openSearch);
@@ -154,19 +134,19 @@ export function SearchScreen() {
     () => (isAirport && trimmed.length >= MIN_QUERY ? searchAirports(trimmed, airports) : []),
     [isAirport, trimmed, airports],
   );
-  // Geocoding already drops built-in bans; this also hides the user's own picks.
+  
   const visibleMatches = matches.filter(
     (m) => !isBanned({ country: m.country, countryCode: m.countryCode }),
   );
 
-  // Escape backs out, and focus returns to the chip that opened the screen.
-  // No focus trap: the dock stays visible and tappable here (FullscreenView
-  // explains why), so Tab has to be able to reach it.
+  
+  
+  
   useEscapeKey(isOpen, closeSearch);
   useReturnFocus(isOpen);
 
-  // Geocoding only backs the place modes; airports search a bundled list
-  // locally and the flights tab has its own pickers.
+  
+  
   useEffect(() => {
     if (!isOpen || isAirport || isFlights) return;
     if (trimmed.length < MIN_QUERY) {
@@ -176,8 +156,8 @@ export function SearchScreen() {
     }
     setSearching(true);
     setSearchError(null);
-    // `cancelled` also discards responses that resolve out of order after
-    // further keystrokes, not just pending timeouts
+    
+    
     let cancelled = false;
     const handle = setTimeout(async () => {
       try {
@@ -212,8 +192,8 @@ export function SearchScreen() {
       setOrigin({ lat: match.lat, lon: match.lon, label: match.name });
     } else {
       const place = matchToPlace(match);
-      // A watched place already has a cached forecast - jump straight to it.
-      // Anything else opens as a preview: full details, nothing committed yet.
+      
+      
       pushRecentPlace(place);
       if (pinnedKeys.has(place.key)) selectPlace(place.key);
       else setPreviewPlace(place);
@@ -231,7 +211,7 @@ export function SearchScreen() {
 
   const pickAirport = (airport: Airport) => {
     const watchKey = airportPinKey(airport);
-    // Store the standalone airport Place so recents re-open it as a preview.
+    
     pushRecentPlace(airportToPlace(airport));
     if (pinnedKeys.has(watchKey)) selectPlace(watchKey);
     else setPreviewPlace(airportToPlace(airport));
@@ -245,14 +225,14 @@ export function SearchScreen() {
     else addPin({ ...airportToPlace(airport), kind: 'pin', key });
   };
 
-  // A search the user typed always resolves visibly (§8): an empty <ul> left the
-  // query sitting above blank space, with no way to tell a typo from a stall.
+  
+  
   const hasQuery = trimmed.length >= MIN_QUERY;
   const showAirportEmpty = isAirport && hasQuery && !airportsLoading && airportMatches.length === 0;
   const showPlaceEmpty =
     !isAirport && !isFlights && hasQuery && !isSearching && !searchError && visibleMatches.length === 0;
-  // Geocoding found places but the ban list hid every one - saying "no matches"
-  // there would be untrue and would point at the wrong fix.
+  
+  
   const isAllBanned = showPlaceEmpty && matches.length > 0;
 
   return (

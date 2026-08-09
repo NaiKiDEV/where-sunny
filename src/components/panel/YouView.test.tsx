@@ -13,14 +13,10 @@ beforeEach(() => {
   useAppStore.setState(initial, true);
 });
 
-/** The "Works offline" row, keyed off its visible label. */
 function offlineRow(): HTMLElement | null {
   return screen.getByText('Works offline').closest('.setting-row');
 }
 
-/** YouPassportPicker uses useCountryList (TanStack Query) - retries off so a
- *  failed fetch in the test environment resolves once, quietly, rather than
- *  retrying with backoff. */
 function renderYouView() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -71,7 +67,6 @@ describe('YouView - warmth pushed surface', () => {
     fireEvent.click(screen.getByText('Warmth you enjoy'));
     fireEvent.click(screen.getByRole('radio', { name: /^Hot/ }));
 
-    // Picking a preset both writes the store and returns to You in one tap.
     expect(useAppStore.getState().youDetail).toBeNull();
     expect(useAppStore.getState().comfort).toEqual({ idealMin: 24, idealMax: 32 });
     expect(screen.getByText(/^Hot, /)).toBeTruthy();
@@ -119,7 +114,6 @@ describe('YouView - currency pushed surface', () => {
 
     expect(useAppStore.getState().youDetail).toBeNull();
     expect(useAppStore.getState().currency).toBe('EUR');
-    // Back on the main screen, the row's own value reflects the new pick.
     expect(screen.getByText('EUR', { selector: '.setting-row-value' })).toBeTruthy();
   });
 });
@@ -163,8 +157,6 @@ describe('YouView - data sources pushed surface', () => {
 
     fireEvent.click(screen.getByText('Where the data comes from'));
 
-    // Spot-check a representative sample rather than every row: weather/search
-    // (Open-Meteo), the bundled datasets (GeoNames, OurAirports), and the map.
     expect(screen.getByText('Open-Meteo')).toBeTruthy();
     expect(screen.getByText('GeoNames')).toBeTruthy();
     expect(screen.getByText('OurAirports')).toBeTruthy();
@@ -186,9 +178,6 @@ describe('YouView - every row is either wired or reads as informational', () => 
   it('"Works offline" has no chevron - it never claims a destination it does not have', () => {
     renderYouView();
 
-    // A row with no onClick renders as a plain <div>, not a <button> - see
-    // ui/SettingRow. This is the "does not look tappable" half of the fix:
-    // the row still shows no destination, but it no longer implies one either.
     expect(offlineRow()?.tagName).toBe('DIV');
   });
 });

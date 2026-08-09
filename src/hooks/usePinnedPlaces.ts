@@ -14,10 +14,7 @@ export interface PinnedPlacesResult {
   isLoading: boolean;
 }
 
-/**
- * Forecasts + scores for the user's places of interest. Pins are independent
- * of tier/radius - they always get data, no matter how niche or far away.
- */
+
 export function usePinnedPlaces(): PinnedPlacesResult {
   const pinned = useAppStore((s) => s.pinned);
   const origin = useAppStore((s) => s.origin);
@@ -27,10 +24,10 @@ export function usePinnedPlaces(): PinnedPlacesResult {
 
   const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  // Mounted but focus-frozen during the In-Trip drive view, same as the main
-  // finder query - the pins list is not on screen there either. Also gated on
-  // having dates: an unforecastable span asks for the full 16 days and then has
-  // nothing to score the response against.
+  
+  
+  
+  
   const pinKeys = pinned.map((p) => p.key).join(',');
   const forecastQuery = useQuery({
     queryKey: forecastQueryKey('forecasts-pins', [pinKeys], forecastDays),
@@ -41,8 +38,8 @@ export function usePinnedPlaces(): PinnedPlacesResult {
 
   const { codes, isBanned } = useBannedFilter();
 
-  // Banning HIDES a pin's forecast reactively; the saved pin itself is never
-  // removed, so un-banning brings it straight back.
+  
+  
   const pinnedScored = useMemo(() => {
     if (!forecastQuery.data) return [];
     const scored: ScoredPlace[] = [];

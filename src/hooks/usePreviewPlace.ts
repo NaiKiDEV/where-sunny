@@ -14,12 +14,6 @@ export interface PreviewPlaceResult {
   error: Error | null;
 }
 
-/**
- * Forecast + score for a destination the user is previewing from search, before
- * they commit to watching it or starting there. One lazy fetch covering the
- * travel span, scored against it so it re-ranks with filter changes like any
- * place.
- */
 export function usePreviewPlace(): PreviewPlaceResult {
   const previewPlace = useAppStore((s) => s.previewPlace);
   const origin = useAppStore((s) => s.origin);
@@ -28,8 +22,6 @@ export function usePreviewPlace(): PreviewPlaceResult {
 
   const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  // No dates means the span is outside the forecast horizon entirely: the fetch
-  // would come back at its full 16-day size with nothing to score it against.
   const forecastQuery = useQuery({
     queryKey: forecastQueryKey('forecast-preview', [previewPlace?.key], forecastDays),
     enabled: !!previewPlace && dates.length > 0,

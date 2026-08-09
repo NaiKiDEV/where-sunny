@@ -7,18 +7,10 @@ import { formatWeekendDate } from '../../lib/format';
 export interface StayLinksProps {
   placeName: string;
   countryName?: string;
-  /** The travel span; a single-day range still books the one night (stayWindow). */
   range: DateRange;
   currency?: string; // ISO 4217
 }
 
-/**
- * "Where to sleep" deep-links (Booking.com / Airbnb / Google Hotels) with the
- * user's real travel dates pre-filled - the lodging counterpart to FlightLinks,
- * same provider-row visual language. Props-only by design: no store access, no
- * fetching. The builders throw on malformed input (boundary validation); here
- * that surfaces as silence, never a crashed panel.
- */
 export function StayLinks({ placeName, countryName, range, currency }: StayLinksProps) {
   const { checkIn, checkOut } = stayWindow(range);
   let links: StayLink[];

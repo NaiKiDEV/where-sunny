@@ -12,7 +12,6 @@ describe('buildPointPlace', () => {
   it('derives a stable key from coords rounded to ~100 m', () => {
     const a = buildPointPlace(43.5089, 16.4392);
     const b = buildPointPlace(43.5091, 16.4388);
-    // Same 3-decimal bucket -> same key, so nearby presses reuse one preview.
     expect(a.key).toBe('pt:43.509,16.439');
     expect(b.key).toBe(a.key);
   });

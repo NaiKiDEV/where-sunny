@@ -6,13 +6,7 @@ import { dayOfMonth, shortDayLabel } from '../../lib/format';
 import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
 
-/**
- * The line itself: sunrise glyph, a caller-written span, and the average in
- * the app's score colours. Shared with the cross-place ranking, which writes a
- * different span (no "best" prefix, and full dates because a ranked window can
- * cross a month) but must not drift on the badge - that is the part carrying
- * the score model.
- */
+
 export function BestWindowLine({
   avg,
   className,
@@ -20,9 +14,9 @@ export function BestWindowLine({
   children,
 }: {
   avg: number;
-  /** Extra class on the line; the ranking uses it to indent under the card. */
+  
   className?: string;
-  /** Makes the line a button rather than a paragraph. */
+  
   onClick?: () => void;
   children: ReactNode;
 }) {
@@ -50,21 +44,14 @@ export function BestWindowLine({
   );
 }
 
-/**
- * One glanceable line answering "which stretch of days is the trip": the
- * highest-scoring 2-3 day window across the full extended forecast, scored
- * with the user's comfort profile - the exact model behind the day strip and
- * outlook dots. Bonus-tier: renders nothing while the forecast loads, on
- * error, or when no window is worth recommending (suppression rules live in
- * core/outlook/bestWindow).
- */
+
 export function BestWindowChip({
   forecast,
   onSelectDay,
 }: {
-  /** Full extended forecast from usePlaceForecast (null until loaded). */
+  
   forecast: PlaceForecast | null;
-  /** Called with the window's first date (YYYY-MM-DD) so a tap selects that day chip. */
+  
   onSelectDay?: (date: string) => void;
 }) {
   const comfort = useAppStore((s) => s.comfort);

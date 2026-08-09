@@ -1,12 +1,5 @@
 import type { Place } from '../types';
 
-/**
- * Compact, URL-safe single-place codec. Mirrors the trip codec
- * (src/core/trip/share.ts): base64url-encoded JSON with short keys, small
- * enough to live in a query string and text to a friend. The place carries its
- * own snapshot (name/country/countryCode/coords/elevation), so a shared link
- * renders and forecasts on any device without the recipient's city dataset.
- */
 const COORD_DECIMALS = 3;
 
 interface SharePlacePayload {
@@ -14,7 +7,6 @@ interface SharePlacePayload {
   k?: string;
   n: string;
   c: string;
-  /** ISO alpha-2 code, so a shared place's country ban matches on any device. */
   cc?: string;
   la: number;
   lo: number;

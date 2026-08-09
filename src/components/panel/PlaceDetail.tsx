@@ -69,11 +69,7 @@ import { StayLinks } from './StayLinks';
 import { SunTimeline } from './SunTimeline';
 import { WatchDatesButton } from './WatchDatesButton';
 
-/**
- * Cuts a real string down to a one-line disclosure preview rather than
- * letting it wrap - breaks on a word boundary and marks the cut with an
- * ellipsis so it never reads as the whole sentence.
- */
+
 function truncatePreview(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;
   const cut = text.slice(0, maxLength);
@@ -81,40 +77,19 @@ function truncatePreview(text: string, maxLength: number): string {
   return `${cut.slice(0, lastSpace > 0 ? lastSpace : maxLength)}…`;
 }
 
-/** Static - it names what's structurally inside "Getting there & staying" for
- *  every place, not a per-place figure, so unlike the other three previews it
- *  needs no real-time data to stay honest. */
+
 const LOGISTICS_PREVIEW = 'Local time, sockets, visa · flight and stay links';
 
-/**
- * Feels-like overnight low at which a night stops being restful without air
- * conditioning - the classic Mediterranean-August trip-killer, and the one
- * number a sunshine score cannot express. Below it the line stays silent.
- */
+
 const WARM_NIGHT_MIN_C = 22;
 
-/**
- * Accessible name for one day cell in the merged 16-day strip - weekday,
- * weather, temperature and score spelled out, since the visible chip only
- * shows the bar's colour and a bare temperature. `lowerConfidence` marks the
- * days-8-16 tail so a screen-reader user gets the same honesty a sighted user
- * reads off the dashed border.
- */
+
 interface GlanceStat {
   label: string;
   value: string;
 }
 
-/**
- * Two per row - the shape design node Nkzc0 draws as three "Glance Row" frames
- * of two Stat Pairs each.
- *
- * The rows are real elements rather than a six-cell grid because the divider
- * belongs to the row: painted on the cells instead, the column gap punches a
- * hole through the middle of every rule and the list reads as broken. It also
- * means an odd trailing stat (sea and wind are both conditional) sits in the
- * left column under a full-width rule, rather than stretched across.
- */
+
 function inPairs(stats: readonly GlanceStat[]): GlanceStat[][] {
   const rows: GlanceStat[][] = [];
   for (let i = 0; i < stats.length; i += 2) rows.push(stats.slice(i, i + 2));
@@ -146,9 +121,9 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const [activeDate, setActiveDate] = useState(scored.best.date);
   const dayStripRef = useRef<HTMLDivElement>(null);
   const day = scored.days.find((d) => d.date === activeDate) ?? scored.best;
-  // One travel span drives every dated section below: which chips read as
-  // "in your window", which holidays land on the trip, and the dates baked into
-  // the flight and lodging links.
+  
+  
+  
   const travel = useTravelDates(timeWindow);
   const windowDates = new Set(travel.dates);
 
@@ -157,19 +132,19 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const consensus = insight.consensusByDate.get(day.date);
   const hours = insight.hoursByDate.get(day.date) ?? [];
 
-  // Days 8-16 of the merged strip (B8 "one continuous scale"): the same score
-  // model as the interactive week, scored from the forecast usePlaceForecast
-  // already fetches for the outlook/practical-info/snow sections. Empty until
-  // that extra fetch resolves - bonus-tier, so it just appears (DESIGN-LANGUAGE
-  // §8), never a loading placeholder.
+  
+  
+  
+  
+  
   const outlookTail = extended.forecast
     ? outlookDays(extended.forecast.days, scored.days[scored.days.length - 1]?.date, comfort)
     : [];
 
-  // Sun times ride on PLACE_DAILY_VARS only - the bulk request that ranked
-  // this place leaves them off - so the hero's sub-line reads from the extra
-  // fetch above, not from `day`. Bonus-tier like the outlook tail: it simply
-  // appears once that resolves (DESIGN-LANGUAGE §8), never a placeholder.
+  
+  
+  
+  
   const extendedDay = extended.forecast?.days.find((d) => d.date === day.date) ?? null;
 
   const { place } = scored;
@@ -183,19 +158,19 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const isPinned = pinned.some((p) => p.key === pinKey);
   const countryName = countryDisplayName(place);
 
-  // Same coastal query SeaConditions runs below (shared react-query cache, so
-  // this never costs a second request) - the glance row wants just today's
-  // headline temperature, the accordion still owns the full forecast + tides.
+  
+  
+  
   const { days: seaDays } = useMarine(isHome ? null : place);
   const activeSeaTemp =
     (seaDays?.find((d) => d.date === day.date && d.seaTempMax !== null) ??
       seaDays?.find((d) => d.seaTempMax !== null))?.seaTempMax ?? null;
 
-  // Same guide + nearby-POI queries AboutPlace and NearbyPoi make themselves
-  // below (identical query keys - see useDestinationGuide/useNearbyPoi - so
-  // this shares their cache rather than firing a second fetch); read here
-  // too so the "About this place" disclosure row can preview real content
-  // while the section is still collapsed.
+  
+  
+  
+  
+  
   const isAirport = place.kind === 'airport';
   const { guide: aboutGuide } = useDestinationGuide(isAirport ? null : place);
   const { poi: nearbyPoi } = useNearbyPoi(isAirport ? null : place);
@@ -214,10 +189,10 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       : `about ${formatDriveTime(driveRoute.totalMinutes)} by car`
     : null;
 
-  // B8's always-visible set for the hero's meta line: distance, drive time,
-  // best day, elevation and terrain. The country closes it (design node
-  // y4FO7g ends "…, Spain"); the two-letter code beside the name is the
-  // glanceable form, this is the readable one.
+  
+  
+  
+  
   const metaLine = [
     isHome ? 'Your starting point' : `${formatDistance(scored.distanceKm, system)} away`,
     driveText,
@@ -242,9 +217,9 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
 
   const startFromHere = () => setOrigin({ lat: place.lat, lon: place.lon, label: place.name });
 
-  // Declaring role="tablist" buys the arrow-key contract too (DESIGN-LANGUAGE
-  // §7.1): left/right wrap through the days, Home/End jump to the ends, and
-  // selection follows focus - there is no cost to landing on a day here.
+  
+  
+  
   const onDayStripKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const dates = scored.days.map((d) => d.date);
     const last = dates.length - 1;
@@ -262,14 +237,14 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     dayStripRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
-  // Collapsed-state previews for the four DetailSection groups below (v2
-  // Disclosure Row's "Preview" node) - a one-line hint at what each group
-  // holds, built only from data already fetched here. A group with nothing
-  // real to show (no sea/consensus reading, no guide or nearby POI) simply
-  // gets no preview rather than an invented one.
-  // Node Nkzc0's six stats in the design's own order. Built as one list so the
-  // conditional ones simply drop out and the pairing below re-flows, instead of
-  // leaving a hole where a missing reading used to sit.
+  
+  
+  
+  
+  
+  
+  
+  
   const glanceStats: GlanceStat[] = [
     { label: 'Sunshine', value: formatSunHours(day.sunshineDuration) },
     { label: 'Rain chance', value: `${Math.round(day.precipProbMax)}%` },
@@ -309,9 +284,9 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       .join(' · ') || undefined;
 
   return (
-    // reveal-group: the container owns the section entrances - each direct child
-    // (header + verdict + accordion groups) rises in with the capped stagger
-    // when a place opens. Section components add no entrance of their own.
+    
+    
+    
     <div className="place-detail reveal-group">
       <DetailHero
         name={place.name}
@@ -453,7 +428,7 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       <BestWindowChip
         forecast={extended.forecast}
         onSelectDay={(d) => {
-          // The window can slide past the 7-day strip; only select real chips.
+          
           if (scored.days.some((x) => x.date === d)) setActiveDate(d);
         }}
       />

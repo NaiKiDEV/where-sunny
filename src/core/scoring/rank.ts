@@ -12,12 +12,10 @@ export function scorePlace(
   const days = scoreDays(forecast ?? [], prefs);
   const windowDays = days.filter((day) => wanted.has(day.date));
   if (windowDays.length === 0) return null;
-  // best day wins; on ties the earlier date (reduce keeps the first max)
   const best = windowDays.reduce((a, b) => (b.score > a.score ? b : a));
   return { ...candidate, days, windowDays, best, score: best.score };
 }
 
-/** `forecasts[i]` must correspond to `candidates[i]`. */
 export function rankPlaces(
   candidates: Candidate[],
   forecasts: DayForecast[][],

@@ -8,56 +8,41 @@ import {
   toDayNumber,
 } from './windowSearch';
 
-/**
- * "Where should I go, and which days?" across several places at once.
- *
- * bestWindow answers that for one place over its whole forecast. This ranks
- * the same answer across a shortlist, constrained to the dates the user
- * actually has free, so a leave window like 10-24 Aug resolves to one ordered
- * list instead of six detail panels.
- *
- * Pure and score-model agnostic: it consumes days that are already scored, so
- * a change to how a day is scored flows through without touching this file.
- */
 
-/** Inclusive user-chosen date range, YYYY-MM-DD on both ends. */
+
+
 export interface DateRange {
   startDate: string;
   endDate: string;
 }
 
-/** A place plus its already-scored days; `score: null` = unscoreable, as in bestWindow. */
+
 export interface RankablePlace<TPlace> {
-  /** Stable identity, and the final tiebreak - so equal entries never shuffle between renders. */
+  
   key: string;
   place: TPlace;
   days: BestWindowEntry[];
 }
 
-/** Same, carrying raw forecast days for the scoreDays convenience path. */
+
 export interface RankableForecastPlace<TPlace> {
   key: string;
   place: TPlace;
   days: DayForecast[];
 }
 
-/** How much of the requested range the data actually reaches. */
+
 export interface RangeCoverage {
-  /** Inclusive day count of the requested range; 0 when the range is unusable. */
+  
   requestedDays: number;
-  /** Distinct days inside the range carrying a usable score. */
+  
   coveredDays: number;
-  /** Bounds of the covered days; null when nothing inside the range is covered. */
+  
   firstCoveredDate: string | null;
   lastCoveredDate: string | null;
 }
 
-/**
- * Why the range is or is not answerable. `before-forecast` and
- * `beyond-forecast` are derived from the data itself, not a clock: a range
- * ending before every known day has passed, one starting after the last known
- * day is past the horizon and simply not forecast yet.
- */
+
 export type RangeCoverageStatus =
   | 'covered'
   | 'partial'
@@ -65,17 +50,13 @@ export type RangeCoverageStatus =
   | 'beyond-forecast'
   | 'uncovered';
 
-/**
- * `no-data` = nothing scoreable in the range (check back later),
- * `no-window` = some days but no consecutive run long enough,
- * `below-floor` = windows exist but none is worth recommending.
- */
+
 export type UnrankedReason = 'no-data' | 'no-window' | 'below-floor';
 
 export interface RankedWindow<TPlace> {
   key: string;
   place: TPlace;
-  /** The recommendation, in the exact shape the single-place chip already renders. */
+  
   window: BestWindowResult;
   coverage: RangeCoverage;
 }
@@ -88,21 +69,21 @@ export interface UnrankedPlace<TPlace> {
 }
 
 export interface WindowRanking<TPlace> {
-  /** The range as used - ends swapped into order. Echoed so the UI labels what it answered. */
+  
   range: DateRange;
-  /** Best first. Empty when nothing clears the floor - never a consolation pick. */
+  
   entries: RankedWindow<TPlace>[];
-  /** Every other input place, in input order, with why it is missing. */
+  
   unranked: UnrankedPlace<TPlace>[];
-  /** Union across places: how far any forecast reaches into the range. */
+  
   coverage: RangeCoverage;
   status: RangeCoverageStatus;
 }
 
-// bestWindow additionally suppresses below 5 scoreable days. That floor guards
-// against judging a whole forecast on thin data and does not transfer here:
-// when the user asks about three specific days, three scoreable days is full
-// coverage, not thin data. Coverage is reported explicitly instead.
+
+
+
+
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -114,7 +95,7 @@ function isScoreable(entry: BestWindowEntry): boolean {
   return entry.score !== null && Number.isFinite(entry.score) && isIsoDate(entry.date);
 }
 
-/** Ends swapped into order; null when either end is not a usable ISO date. */
+
 function normalizeRange(range: DateRange): DateRange | null {
   if (!isIsoDate(range.startDate) || !isIsoDate(range.endDate)) return null;
   return range.startDate <= range.endDate
@@ -122,10 +103,7 @@ function normalizeRange(range: DateRange): DateRange | null {
     : { startDate: range.endDate, endDate: range.startDate };
 }
 
-/**
- * Scoreable days inside the range, chronological. Duplicate dates collapse to
- * the first: counting one calendar day twice would inflate a window average.
- */
+
 function scoreableInRange(entries: BestWindowEntry[], range: DateRange): ScoreableDay[] {
   const sorted = entries
     .filter(
@@ -136,7 +114,7 @@ function scoreableInRange(entries: BestWindowEntry[], range: DateRange): Scoreab
   return sorted.filter((day, index) => index === 0 || day.date !== sorted[index - 1].date);
 }
 
-/** Earliest and latest scoreable date across every place, ignoring the range. */
+
 function forecastBounds<TPlace>(places: RankablePlace<TPlace>[]): {
   first: string | null;
   last: string | null;
@@ -175,20 +153,7 @@ function coverageStatus(
   return 'uncovered';
 }
 
-/**
- * Ranking key, best first: highest average, then the longer trip, then the
- * earlier start, then place key.
- *
- * The average leads because it is the number the UI shows - a list sorted by
- * anything else reads as broken next to its own labels. Length only breaks
- * exact ties. The longer-vs-sunnier trade lives one level down, inside each
- * place's own window search (bestWindow's CLOSE_AVG_MARGIN rule), so a place
- * with a genuinely good long stretch already presents it as such before any
- * cross-place comparison happens.
- *
- * Every step compares concrete values, so the order is total and transitive -
- * no banded comparison, no dependence on which other places are in the list.
- */
+
 export function compareRankedWindows(a: RankedWindow<unknown>, b: RankedWindow<unknown>): number {
   if (a.window.avgScore !== b.window.avgScore) return b.window.avgScore - a.window.avgScore;
   if (a.window.length !== b.window.length) return b.window.length - a.window.length;
@@ -196,24 +161,7 @@ export function compareRankedWindows(a: RankedWindow<unknown>, b: RankedWindow<u
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
 
-/**
- * The best window for each place inside the user's range, ranked best first.
- *
- * Windows are built only from scoreable days that fall inside the range, and
- * never bridge a missing or null-scored day - so a returned window is always
- * genuinely bookable. A place appears in `entries` only when its window clears
- * the shared average floor searchWindows applies; everything else lands in
- * `unranked` with a reason rather than being quietly dropped.
- *
- * Coverage is reported, never assumed: a range reaching past the forecast
- * horizon, starting in the past, or only partly covered for one place still
- * ranks whatever is genuinely covered and says so through `coverage` and
- * `status`. Places with fewer covered days are neither boosted nor penalised -
- * the ranking key is a mean, so it is length-neutral, and every place searches
- * the same lengths over the same range. Thin coverage does make a high average
- * easier to hit by chance, which is why `coverage` sits on every entry: that
- * is a fact for the UI to show, not a number to secretly discount.
- */
+
 export function rankWindows<TPlace>(
   places: RankablePlace<TPlace>[],
   range: DateRange,
@@ -274,11 +222,7 @@ export function rankWindows<TPlace>(
   };
 }
 
-/**
- * Ranking over raw forecast days, scored with the exact same model as the day
- * strip and the single-place best-window chip (scoreDays + the user's comfort
- * profile). Convenience for callers holding PlaceForecast days.
- */
+
 export function rankForecastWindows<TPlace>(
   places: RankableForecastPlace<TPlace>[],
   range: DateRange,

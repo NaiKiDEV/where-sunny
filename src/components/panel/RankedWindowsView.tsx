@@ -29,24 +29,8 @@ import { ScreenHeader } from '../ui/ScreenHeader';
 import { SectionLabel } from '../ui/SectionLabel';
 import { WeekDayColumn } from '../ui/WeekDayColumn';
 
-/**
- * "I have leave booked 10-24 August - where do I go, and which days?"
- *
- * The single-place best-window chip answers that one place at a time, so
- * comparing six candidates means opening six panels and remembering six chips.
- * This runs the same window search across the whole shortlist at once and
- * orders the answers. It is deliberately a ranked list, not a comparison grid:
- * the ranking IS the comparison, scored by the one model the rest of the app
- * already agrees with. (v2 design node k93KT, "04 Best days".)
- */
-
-/** The candidate grid runs to hundreds of places; only the visible shortlist is ranked. */
 const RANKED_RESULT_LIMIT = 20;
 
-/**
- * A pin is a clone of its city carrying a `p:` prefix (see PlaceDetail's
- * pinKey), so the two must collapse to one entry rather than rank twice.
- */
 function baseKey(place: Place): string {
   return place.key.startsWith('p:') ? place.key.slice(2) : place.key;
 }
@@ -62,10 +46,6 @@ interface EmptyMessage {
   body: string;
 }
 
-/**
- * An empty ranking is a legitimate answer, not a failure - but which answer
- * depends on why, and the module already distinguishes the cases.
- */
 function emptyMessage(
   status: WindowRanking<ScoredPlace>['status'],
   hasShortlist: boolean,
@@ -102,7 +82,6 @@ function emptyMessage(
   };
 }
 
-/** Union coverage across the shortlist; only worth a line when it falls short. */
 function coverageLine(ranking: WindowRanking<ScoredPlace>): string | null {
   if (ranking.status !== 'partial') return null;
   const { coverage } = ranking;
@@ -112,12 +91,6 @@ function coverageLine(ranking: WindowRanking<ScoredPlace>): string | null {
   return `Forecasts reach ${reach} - ranked on ${coveredDays} of your ${requestedDays} days.`;
 }
 
-/**
- * The ranking key is a mean, so a window built from fewer days than the
- * shortlist's own union coverage clears a high bar more easily - the module
- * reports coverage rather than secretly discounting it, and this is the line
- * that gets it on screen.
- */
 function thinCaveat(entry: RankedWindow<ScoredPlace>, shortlistCoveredDays: number): string | null {
   const { coveredDays, requestedDays } = entry.coverage;
   if (coveredDays >= shortlistCoveredDays) return null;
@@ -135,11 +108,6 @@ interface DayPeak {
   bestPlaceName: string;
 }
 
-/**
- * Best score any shortlisted place reaches on each in-range day - the data
- * behind the week rail and the softest-day callout. A day nobody covers is
- * left out rather than drawn as a fabricated zero.
- */
 function peaksByDay(shortlist: ScoredPlace[], range: DateRange): DayPeak[] {
   const byDate = new Map<string, DayPeak>();
   for (const scored of shortlist) {
@@ -155,8 +123,6 @@ function peaksByDay(shortlist: ScoredPlace[], range: DateRange): DayPeak[] {
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
-/** Total (day, place) pairs with a real score inside the range - the count
- *  behind "N pairs", now that the screen ranks pairs rather than places alone. */
 function countScoredPairs(shortlist: ScoredPlace[], range: DateRange): number {
   let count = 0;
   for (const scored of shortlist) {
@@ -167,9 +133,6 @@ function countScoredPairs(shortlist: ScoredPlace[], range: DateRange): number {
   return count;
 }
 
-/** The single sunniest day inside a place's own recommended window - the
- *  specific (day, place) pair the hero card spotlights, rather than the
- *  window's average. */
 function peakDayInWindow(scored: ScoredPlace, startDate: string, endDate: string): ScoredDay | null {
   let best: ScoredDay | null = null;
   for (const day of scored.days) {
@@ -204,18 +167,6 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
   const unit = useAppStore((s) => s.unit);
   const todayIso = useLocalDate();
 
-  /*
-   * Pins and the visible results are already scored over the whole fetched
-   * horizon by the two grid requests the list makes, so the entire ranking
-   * costs zero extra requests - well inside the "one batched call, never one
-   * per place" budget.
-   *
-   * That also fixes the shortlist at places the app can open: tapping a ranked
-   * card calls selectPlace, which ResultsPanel resolves against exactly these
-   * arrays. A place fetched only for this view would rank fine and then swallow
-   * the tap, so trip stops enter here through their pin or their results row,
-   * not through a fetch of their own.
-   */
   const shortlist = useMemo(() => {
     const seen = new Set<string>();
     const list: ScoredPlace[] = [];
@@ -247,19 +198,12 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
   const coverage = coverageLine(ranking);
   const empty = emptyMessage(ranking.status, shortlist.length > 0);
 
-  // Design node k93KT stands the rank-1 pair up as the Hero Card and resumes
-  // the Place Row list at rank 2 - the hero is not a duplicate of the list's
-  // own top entry, it IS that entry, shown by its single sunniest day rather
-  // than its window average.
   const [heroEntry, ...restEntries] = ranking.entries;
   const heroPeakDay = heroEntry
     ? peakDayInWindow(heroEntry.place, heroEntry.window.startDate, heroEntry.window.endDate)
     : null;
   const heroThinNote = heroEntry ? thinCaveat(heroEntry, ranking.coverage.coveredDays) : null;
 
-  // A real, derivable echo of the design's "Wednesday is the week's write-off"
-  // line: the day where even the best available place-day pair still trails
-  // every other day, named alongside whichever place gets closest to saving it.
   const softestDay = useMemo(() => {
     if (dayPeaks.length < 2) return null;
     const worst = dayPeaks.reduce((min, day) => (day.bestScore < min.bestScore ? day : min));
@@ -386,7 +330,6 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
   );
 }
 
-/** The way in, from the results list. Shows the span it will answer for. */
 export function RankedWindowsEntry({ range, onOpen }: { range: DateRange; onOpen: () => void }) {
   const days = rangeLengthDays(range);
   return (

@@ -13,7 +13,6 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-/** Two local days x three hours, in the shape the API returns. */
 const TWO_DAYS = {
   time: [
     '2026-07-15T00:00',
@@ -89,16 +88,13 @@ describe('summarizeDaily', () => {
 
   it('picks the day-peak dominant pollen at moderate or above only', () => {
     const days = summarizeDaily(TWO_DAYS);
-    // Day 1: grass peaks at 55 (high), ragweed at 4 (low).
     expect(days[0].dominantPollen).toEqual({ kind: 'grass', level: 'high' });
-    // Day 2: grass peaks at 12 (low), ragweed at 3 (low) - nothing noteworthy.
     expect(days[1].dominantPollen).toBeUndefined();
   });
 
   it('ranks competing species by severity relative to their own high mark', () => {
     const days = summarizeDaily({
       time: ['2026-07-15T00:00'],
-      // Birch 60/100 of high vs ragweed 18/20 of high: ragweed dominates.
       birch_pollen: [60],
       ragweed_pollen: [18],
     });
@@ -120,7 +116,6 @@ describe('summarizeDaily', () => {
   });
 
   it('skips null hours inside a series but keeps the non-null maxima', () => {
-    // The live API pads the final hours of the horizon with nulls.
     const days = summarizeDaily({
       time: ['2026-07-15T00:00', '2026-07-15T12:00', '2026-07-15T23:00'],
       european_aqi: [24, 31, null],

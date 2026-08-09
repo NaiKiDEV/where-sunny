@@ -13,20 +13,6 @@ interface YouDataSourcesProps {
   onBack: () => void;
 }
 
-/**
- * Every source is a real, currently-called provider - cross-checked against
- * the code, not the welcome screen's short attribution line or the map's
- * `customAttribution` string (both correct but partial subsets of this list):
- * `core/weather/openMeteo.ts` + `hourly.ts`, `core/air/airQuality.ts`,
- * `core/marine/marine.ts`, `core/climate/normals.ts`, and
- * `core/weather/geocoding.ts` (Open-Meteo); `scripts/build-cities.mjs`
- * (GeoNames); `core/airports/` (OurAirports, via docs/AIRPORTS.md); the
- * `MAP_STYLE_URL` in `components/map/MapView.tsx` (OpenStreetMap, served via
- * OpenFreeMap tiles); `core/radar/rainviewer.ts` (RainViewer);
- * `core/routing/osrm.ts` (OSRM); `core/poi/wikipedia.ts` +
- * `core/guide/destinationGuide.ts` (Wikipedia/Wikivoyage, shared MediaWiki
- * plumbing in `core/mediawiki.ts`); `core/calendar/holidays.ts` (Nager.Date).
- */
 const DATA_SOURCES: DataSource[] = [
   {
     icon: CloudSun,
@@ -70,15 +56,6 @@ const DATA_SOURCES: DataSource[] = [
   },
 ];
 
-/**
- * You's data-sources pushed surface - the fourth `youDetail` value alongside
- * passport/currency/warmth (docs/V2-MIGRATION-STATE.md §4c pattern). A fixed,
- * non-interactive list: nothing here is a choice to make, so rows are plain
- * text, not buttons - the row that opens this screen used to render with no
- * destination at all, which is the defect this surface fixes. Every provider
- * listed is one the app genuinely calls today; none is invented (see
- * `DATA_SOURCES` above for exactly where each is verified in the code).
- */
 export function YouDataSources({ onBack }: YouDataSourcesProps) {
   return (
     <div className="you-detail">

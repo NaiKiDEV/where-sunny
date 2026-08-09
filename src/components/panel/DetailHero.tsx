@@ -4,54 +4,34 @@ import type { ScoredDay } from '../../core/types';
 import { scoreBand } from '../../lib/scoreColor';
 import { IconButton } from '../ui/IconButton';
 
-/**
- * Height of the pinned bar, in px. Duplicated as `--detail-bar-height` in
- * detail-hero.css because the observer below needs it as a number: the swap
- * boundary is the bar's own bottom edge, and rootMargin takes no CSS
- * variables.
- */
+
 const DETAIL_BAR_HEIGHT = 56;
 
 export interface DetailHeroProps {
-  /** Place name, e.g. "Cádiz". */
+  
   name: string;
-  /** ISO country code shown beside the name, e.g. "ES". Omitted when unknown. */
+  
   countryCode?: string;
-  /** Distance, drive time, best day, elevation and terrain (B8's always-visible set). */
+  
   meta: string;
-  /** The selected day - drives the numeral, the band word and the compact sub-line. */
+  
   day: ScoredDay;
-  /** The one-line reason (see lib/verdict.ts). */
+  
   verdict: string;
-  /** "Sunrise 07:24 · Sunset 21:06", or null when the forecast carried neither. */
+  
   sunTimes: string | null;
-  /** Dated summary under the compact name, e.g. "Sat, 9 Aug · glorious". */
+  
   compactSub: string;
   onBack: () => void;
-  /** Watch/share are hidden for home, which can be neither watched nor shared. */
+  
   showActions: boolean;
   isWatched: boolean;
   onToggleWatch: () => void;
-  /** The share control, passed in so this component owns no share logic. */
+  
   share: ReactNode;
 }
 
-/**
- * The place detail's header, both of its states (v2 nodes QSDA5 "Detail Hero"
- * and zzgRa "Compact Header").
- *
- * The design draws them as two screens: a full hero at rest, and a compact bar
- * once the page has scrolled. They are one sticky bar here whose *contents*
- * swap, rather than two elements that appear and disappear - a bar of fixed
- * height never shifts the content beneath it at the swap threshold, and the
- * back control is the same button in both states rather than two that happen
- * to look alike. The bar's own surface and rule do not change across the swap
- * either (see detail-hero.css) - only what sits in it does.
- *
- * Watch and share are the design's own casualty of the swap: node zzgRa draws
- * only back, name, sub and score, so those two controls belong to the resting
- * state alone. Scrolling back up is what returns them.
- */
+
 export function DetailHero({
   name,
   countryCode,
@@ -73,8 +53,8 @@ export function DetailHero({
 
   useEffect(() => {
     const node = sentinelRef.current;
-    // jsdom ships no IntersectionObserver, and the resting state is the honest
-    // fallback anywhere else it is missing: the hero simply never collapses.
+    
+    
     if (!node || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => setIsCompact(!entry.isIntersecting),

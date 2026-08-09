@@ -6,7 +6,6 @@ import { removeTripRoute, updateTripRoute } from './tripRouteLayer';
 const BERLIN = { lat: 52.52, lon: 13.405 };
 const HAMBURG = { lat: 53.5511, lon: 9.9937 };
 
-/** Just enough of the MapLibre surface these two functions touch. */
 function fakeMap() {
   const sources = new Map<string, { data: Feature }>();
   const layers: string[] = [];
@@ -40,8 +39,6 @@ describe('updateTripRoute', () => {
     expect(drawn()).toEqual(road);
   });
 
-  // Routing is best-effort (demo server, 2,000 km cap, offline), so no geometry
-  // has to mean the old straight line, never a blank map.
   it('falls back to the straight chain when there is no usable geometry', () => {
     const straight = [
       [13.405, 52.52],

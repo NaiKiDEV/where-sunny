@@ -12,16 +12,8 @@ import { formatDistance, formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { AirportPicker, FlightProviderLinks, RouteEnd, type Endpoint } from './RouteControls';
 
-/** Which end of the route the picker is editing. */
 type PickerTarget = 'origin' | 'destination';
 
-/**
- * "Check live prices" deep-links (docs/FLIGHT-LINKS.md) from the user's
- * departure airport to this place, over their travel span: out on its first
- * day and, when the span covers more than one, back on its last. Both ends
- * default to the nearest IATA airport but can be overridden by search - the
- * closest airport isn't always the one you'd fly from.
- */
 export function FlightLinks({ place, range }: { place: Place; range: DateRange }) {
   const origin = useAppStore((s) => s.origin);
   const flightOriginAirport = useAppStore((s) => s.flightOriginAirport);
@@ -31,7 +23,6 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
   const { airports } = useAirports();
 
   const [picking, setPicking] = useState<PickerTarget | null>(null);
-  // Keyed by place so a stale override can't leak onto the next place viewed.
   const [destChoice, setDestChoice] = useState<{ placeKey: string; airport: Airport } | null>(null);
 
   if (!origin) return null;
@@ -68,7 +59,6 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
   }
 
   const sameAirport = originEnd.code !== undefined && originEnd.code === destEnd.code;
-  // A span of more than a day implies a return leg; a single day stays one-way.
   const returnDate = range.end > range.start ? range.end : null;
   let links: FlightLink[] = [];
   if (!sameAirport) {
@@ -81,19 +71,15 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
         ...(returnDate ? { returnDate } : {}),
       });
     } catch {
-      // Only reachable when a label is somehow blank; an empty row beats a crash.
       links = [];
     }
   }
 
-  // Ground transport only competes with flying on short hops. Rome2Rio wants
-  // place names, not IATA codes, so the link routes city-to-city.
   let groundUrl: string | null = null;
   if (haversineKm(origin, place) < GROUND_LINK_MAX_KM) {
     try {
       groundUrl = buildRome2RioLink(origin.label, place.name);
     } catch {
-      // Only reachable when a name is somehow blank; no link beats a crash.
       groundUrl = null;
     }
   }
@@ -166,11 +152,6 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
   );
 }
 
-/**
- * Quieter Rome2Rio link for trains, buses, and ferries - a secondary option
- * beside the provider links, not a fourth equal provider. Shared with
- * FlightSearch so the label and anatomy stay in one place.
- */
 export function GroundTransportLink({ url }: { url: string }) {
   return (
     <a

@@ -3,18 +3,11 @@ import { scoreWord } from '../../lib/scoreLabel';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useAppStore } from '../../state/store';
 
-/**
- * Colour bands taken straight from the shared score stops, so the key can never
- * drift from the pin colours it explains. Each band's plain word comes from the
- * same score->word table the cards use.
- */
 const LEGEND_BANDS = SCORE_STOPS.map((stop) => ({
   color: stop.color,
   word: scoreWord(stop.min),
 }));
 
-/** Hard-stepped gradient (no blending) so the bar reads as the same discrete
- *  bands the map paints, not a smooth ramp that implies in-between colours. */
 const SCALE_GRADIENT = `linear-gradient(90deg, ${LEGEND_BANDS.map((band, i) => {
   const from = Math.round((i / LEGEND_BANDS.length) * 100);
   const to = Math.round(((i + 1) / LEGEND_BANDS.length) * 100);
@@ -24,19 +17,9 @@ const SCALE_GRADIENT = `linear-gradient(90deg, ${LEGEND_BANDS.map((band, i) => {
 const LOW_WORD = LEGEND_BANDS[0].word;
 const HIGH_WORD = LEGEND_BANDS[LEGEND_BANDS.length - 1].word;
 
-/**
- * Approximation of RainViewer's "Universal Blue" ramp (the scheme the radar
- * tiles use), light drizzle blue through violet downpour. Smooth-blended on
- * purpose: radar reflectivity is continuous, unlike the discrete score bands.
- */
 const RADAR_COLORS = ['#8fd7f0', '#4aa5e0', '#2a63c4', '#7a2fa3'];
 const RADAR_GRADIENT = `linear-gradient(90deg, ${RADAR_COLORS.join(', ')})`;
 
-/**
- * Unobtrusive key for the map's score colours, shown at the bottom of the map
- * next to the results panel. Desktop only: on mobile the results drawer covers
- * the bottom of the screen and there is no clean spot to float it, so it hides.
- */
 export function MapLegend() {
   const isMobile = useIsMobile();
   const overlay = useAppStore((s) => s.overlay);

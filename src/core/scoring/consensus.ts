@@ -20,12 +20,6 @@ export interface DayConsensus {
   max: number;
   spread: number;
   level: AgreementLevel;
-  /**
-   * Total independent models with any forecast data this call - the
-   * denominator for "X of Y models agree". `scores.length` is the numerator
-   * (how many specifically voted for THIS date): a model can have data
-   * overall and still miss one date, per the docstring below.
-   */
   modelCount: number;
 }
 
@@ -35,11 +29,6 @@ function levelForSpread(spread: number): AgreementLevel {
   return 'low';
 }
 
-/**
- * Per-date sun-score agreement across independent forecast models. Dates are
- * taken from the first model and matched by string in the others, so a model
- * with missing days simply doesn't vote for those dates.
- */
 export function modelConsensus(
   models: ModelForecast[],
   prefs: ComfortPrefs = DEFAULT_COMFORT,

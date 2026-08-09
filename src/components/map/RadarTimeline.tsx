@@ -1,14 +1,6 @@
 import { Pause, Play } from 'lucide-react';
 import { useAppStore } from '../../state/store';
 
-/**
- * Playback control for the live radar: play/pause plus a scrubber over the
- * observed-then-nowcast frames, with a label reading the current frame's clock
- * time and its offset from "now". Shown only in radar mode once frames have
- * loaded; the actual frame swapping happens in MapView, driven by the shared
- * radarFrameIndex. Scrubbing pauses playback so the timer does not fight the
- * dragged handle.
- */
 function frameLabel(frameTimeSec: number, nowTimeSec: number): { clock: string; tag: string } {
   const clock = new Date(frameTimeSec * 1000).toLocaleTimeString([], {
     hour: '2-digit',
@@ -19,7 +11,6 @@ function frameLabel(frameTimeSec: number, nowTimeSec: number): { clock: string; 
   return { clock, tag: `${deltaMin > 0 ? '+' : ''}${deltaMin} min` };
 }
 
-/** Index of the latest observed frame - the "now" the offsets are measured from. */
 function nowIndex(frames: { kind: 'past' | 'forecast' }[]): number {
   const lastPast = frames.map((f) => f.kind).lastIndexOf('past');
   return lastPast === -1 ? 0 : lastPast;

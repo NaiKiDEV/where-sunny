@@ -55,9 +55,7 @@ describe('encodePlace / decodeSharedPlace', () => {
   });
 
   it('returns null for a non-finite coordinate payload', () => {
-    // A payload with a NaN latitude must be rejected.
     const bad = encodePlace(place());
-    // Hand-craft a payload with a non-finite coord by encoding invalid JSON shape.
     const encoded = btoa(JSON.stringify({ v: 1, n: 'X', c: 'FR', la: 'nope', lo: 7 }))
       .replace(/\+/g, '-')
       .replace(/\//g, '_')

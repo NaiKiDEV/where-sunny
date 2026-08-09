@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-// Self-hosted so the PWA keeps its type offline - workbox precaches woff2, and a
-// font CDN would put a third-party round trip in front of first paint. The wght
-// cut only: the app sets no italics, and the other Fraunces axes would double
-// the payload for nothing.
+
+
+
+
 import '@fontsource-variable/fraunces/wght.css';
 import '@fontsource-variable/inter-tight/wght.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -32,8 +32,8 @@ import './styles/trip-suggestions.css';
 import './styles/watching-view.css';
 import './styles/watchlist.css';
 import './styles/you-view.css';
-// v2 design-system primitives (src/components/ui). Imported after the legacy
-// sheets so a v2 rule wins wherever the two deliberately share a class.
+
+
 import './styles/ui/button-ghost.css';
 import './styles/ui/calendar-date-row.css';
 import './styles/ui/chip.css';
@@ -73,13 +73,13 @@ import { applyAppearance, watchSystemAppearance } from './lib/appearance';
 import { registerServiceWorker } from './lib/pwa';
 import { useAppStore } from './state/store';
 
-// Paint the chosen theme before React mounts. zustand's persist middleware
-// rehydrates from localStorage synchronously, so the saved choice is already
-// here and a dark-mode user never sees a light flash on the way in.
+
+
+
 applyAppearance(useAppStore.getState().appearance);
 
-// No subscribeWithSelector middleware on this store, so compare by hand rather
-// than re-applying on every unrelated state change.
+
+
 let lastAppearance = useAppStore.getState().appearance;
 useAppStore.subscribe((state) => {
   if (state.appearance === lastAppearance) return;

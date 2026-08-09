@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DayForecast } from '../types';
 import { isSnowSeason, snowNote, type SnowPlace } from './snowNote';
 
-/** Zermatt-ish: alpine northern hemisphere. */
 const ALPINE_NORTH: SnowPlace = { lat: 46.02, elevation: 1620 };
-/** Southern Alps (NZ): alpine southern hemisphere. */
 const ALPINE_SOUTH: SnowPlace = { lat: -43.59, elevation: 1650 };
 
 const JANUARY = '2026-01-15';
@@ -52,7 +50,6 @@ describe('snowNote gating', () => {
   const snowyDays = [day('2026-01-15', { fallCm: 12, depthM: 0.8 })];
 
   it('flags fresh forecast snowfall at any elevation - ski towns are valley cities', () => {
-    // Bariloche-like: heavy snow at 768 m must not be hidden by a terrain gate.
     const note = snowNote(snowyDays, { lat: -41.13, elevation: 768 }, JULY);
     expect(note?.freshSnow).toEqual({ day: '2026-01-15', totalCm: 12 });
     expect(note?.show).toBe(true);
@@ -72,7 +69,6 @@ describe('snowNote gating', () => {
     const depthOnly = [day('2026-07-15', { fallCm: 0, depthM: 0.8 })];
     expect(snowNote(depthOnly, ALPINE_NORTH, JULY)?.show).toBe(false);
     expect(snowNote(depthOnly, ALPINE_NORTH, JULY)?.baseDepthCm).toBeUndefined();
-    // Same data in the matching hemisphere's season: shows.
     expect(snowNote(depthOnly, ALPINE_SOUTH, JULY)?.baseDepthCm).toBe(80);
     expect(snowNote(depthOnly, ALPINE_SOUTH, JANUARY)?.show).toBe(false);
   });
@@ -132,7 +128,6 @@ describe('snowNote banding', () => {
   });
 
   it('treats days with partial fields as data and missing fields as 0 within them', () => {
-    // Depth known but snowfall never reported: still a valid base note.
     const days = [day('2026-01-15', { depthM: 0.5 })];
     expect(snowNote(days, ALPINE_NORTH, JANUARY)).toEqual({
       freshSnow: undefined,

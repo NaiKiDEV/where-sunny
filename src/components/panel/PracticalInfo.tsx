@@ -17,21 +17,13 @@ import type { Place } from "../../core/types";
 import { useExchangeRate } from "../../hooks/useExchangeRate";
 import { useAppStore } from "../../state/store";
 
-// Same cadence as useLocalDate: re-check twice a minute so the displayed
-// minute never lags, and refresh immediately when the tab becomes visible.
 const CLOCK_TICK_MS = 30_000;
 
 export interface PracticalInfoProps {
-  /** The destination shown in the detail panel (its country drives currency). */
   place: Place;
-  /**
-   * Destination IANA timezone from the forecast (PlaceForecast.timezone via
-   * usePlaceForecast). Omit while loading/unknown - the clock simply hides.
-   */
   timezone?: string;
 }
 
-/** "14:32" in the destination zone, or null when the zone is missing/invalid. */
 function formatZonedTime(
   now: Date,
   timeZone: string | undefined,
@@ -48,7 +40,6 @@ function formatZonedTime(
   }
 }
 
-/** A zone's UTC offset in minutes at an instant, via its formatted wall clock. */
 function zoneOffsetMinutes(now: Date, timeZone: string): number | null {
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
@@ -62,7 +53,6 @@ function zoneOffsetMinutes(now: Date, timeZone: string): number | null {
     }).formatToParts(now);
     const get = (type: string) =>
       Number(parts.find((p) => p.type === type)?.value ?? NaN);
-    // hour % 24: some runtimes render midnight as "24" in hour12:false mode.
     const wallClockUtc = Date.UTC(
       get("year"),
       get("month") - 1,
@@ -71,7 +61,6 @@ function zoneOffsetMinutes(now: Date, timeZone: string): number | null {
       get("minute"),
     );
     if (Number.isNaN(wallClockUtc)) return null;
-    // The formatted parts truncate to the minute, so compare like with like.
     const nowToMinute = Math.floor(now.getTime() / 60_000) * 60_000;
     return Math.round((wallClockUtc - nowToMinute) / 60_000);
   } catch {
@@ -79,13 +68,6 @@ function zoneOffsetMinutes(now: Date, timeZone: string): number | null {
   }
 }
 
-/**
- * "2 h ahead" / "3.5 h behind" between the destination zone and the device
- * zone right now (DST-correct), or null when they share an offset or the
- * zone is unknown. Fractional hours keep half- and quarter-hour zones honest
- * (5.5 h ahead for India, 5.75 h for Nepal); across the date line the delta
- * simply exceeds 12.
- */
 function offsetDeltaLabel(
   now: Date,
   timeZone: string | undefined,
@@ -102,11 +84,6 @@ function offsetDeltaLabel(
   return `${magnitude} h ${deltaMinutes > 0 ? "ahead" : "behind"}`;
 }
 
-/**
- * The destination's current wall-clock time, ticking while mounted (same
- * subscription shape as useLocalDate) - re-renders only when the formatted
- * minute actually changes.
- */
 function useZonedTime(timeZone: string | undefined): string | null {
   const subscribe = useCallback((onChange: () => void) => {
     const interval = setInterval(onChange, CLOCK_TICK_MS);
@@ -124,7 +101,6 @@ function useZonedTime(timeZone: string | undefined): string | null {
   );
 }
 
-/** One icon + label + right-aligned value row, e.g. "Local time  14:32  2 h ahead". */
 function PracticalRow({
   icon: Icon,
   label,
@@ -148,18 +124,6 @@ function PracticalRow({
   );
 }
 
-/**
- * A quiet list of practical rows for a destination: local time, exchange
- * rate, sockets, driving side, emergency number, visa - each its own
- * label-left/value-right line. Every row earns its place - the clock only
- * when the destination's offset differs from the device's, the rate only
- * when the currencies differ and Frankfurter quotes the pair, plugs only
- * when home's don't fit (or the voltage band differs), driving side only
- * when opposite, the visa row only when a passport is set and an answer
- * exists. Nothing interesting renders nothing; silence is the default. The
- * country facts and visa data are bundled datasets loaded bonus-tier: no
- * loading or error state, the rows simply appear.
- */
 export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
   const userCurrency = useAppStore((s) => s.currency);
   const origin = useAppStore((s) => s.origin);
@@ -171,8 +135,6 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
   const offsetLabel = offsetDeltaLabel(new Date(), timezone);
   const homeCode = homeCountryCode(origin);
 
-  // Bundled dataset - cached forever like country-names; renders nothing while
-  // loading or on error (bonus tier).
   const factsQuery = useQuery({
     queryKey: ["country-facts"],
     queryFn: () => fetchCountryFacts(),
@@ -190,8 +152,6 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
       )
     : null;
 
-  // One ~1 KB file per passport, fetched only once a passport is set and the
-  // destination could actually need a visa. Unset passport = feature invisible.
   const visaEnabled =
     passportCountry !== null && destCode !== "" && destCode !== passportCountry;
   const visaQuery = useQuery({

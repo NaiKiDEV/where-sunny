@@ -4,33 +4,14 @@ import { formatTemp } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { SunBar } from '../ui/SunBar';
 
-/** Above this the hour is wet enough that the bar alone would understate it. */
 const RAIN_THRESHOLD = 40;
 
-/** Track height in px - the design's own value for the hour strip (node ibxA4). */
 const HOUR_BAR_HEIGHT = 60;
 
 function formatHour(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`;
 }
 
-/**
- * The day as 24 bars (design node ibxA4 "Hour Bars"): each hour is a `Sun Bar`
- * whose height and colour both track how bright that hour is, over an axis
- * marking 00/06/12/18/24.
- *
- * This replaced a flat heat-strip that painted the same 24 cells full-height
- * in a hardcoded grey-to-gold blend. Two things were wrong with it: the shape
- * carried no information, so a brilliant noon and a black midnight were the
- * same size; and its colours were literal hex, so the one place in the app
- * showing sunshine hour by hour was the one place not speaking the score ramp.
- * `SunBar`'s `xs` radius variant already existed for exactly this node.
- *
- * The scrub readout is kept, though the design draws none. The bars answer
- * "when is the sun out"; cloud, rain and temperature for a given hour have
- * nowhere else on this screen to live, and on touch a hover tooltip would have
- * left them unreachable entirely.
- */
 export function SunTimeline({ hours }: { hours: HourPoint[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const unit = useAppStore((s) => s.unit);
@@ -72,7 +53,6 @@ export function SunTimeline({ hours }: { hours: HourPoint[] }) {
         onPointerDown={(e) => scrubToClientX(e.clientX)}
         onPointerMove={(e) => scrubToClientX(e.clientX)}
         onPointerLeave={(e) => {
-          // Clear on mouse-out for desktop, but keep the tapped hour on touch.
           if (e.pointerType === 'mouse') setActiveHour(null);
         }}
       >

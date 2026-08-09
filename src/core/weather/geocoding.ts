@@ -7,7 +7,6 @@ export interface GeoMatch {
   id: number;
   name: string;
   country: string;
-  /** ISO 3166-1 alpha-2 code, uppercased (undefined if the API omits it). */
   countryCode?: string;
   admin1?: string;
   lat: number;
@@ -55,6 +54,5 @@ export async function searchPlaces(
         elevation: Number.isFinite(r.elevation) ? r.elevation : undefined,
       }),
     )
-    // Never surface a banned country, whatever the upstream API returns.
     .filter((m) => !isBannedCountryCode(m.countryCode) && !isBannedCountryName(m.country));
 }

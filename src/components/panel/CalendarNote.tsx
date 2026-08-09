@@ -18,25 +18,14 @@ const MAX_LONG_WEEKENDS = 2;
 
 interface CalendarNoteProps {
   place: Place;
-  /**
-   * The user's whole travel span, not just the forecastable part of it: a
-   * holiday closing everything on their tenth day is worth knowing even when
-   * the forecast cannot reach that far.
-   */
   range: DateRange;
 }
 
-/** Nager's own distinction: a holiday only some subdivisions observe. */
 function holidayMeta(holiday: PublicHoliday): string {
   const kind = holiday.global ? 'Public holiday' : 'Regional holiday';
   return `${kind} · falls in your dates`;
 }
 
-/**
- * "3 days off for Asunción de la Virgen", naming the holiday the run is built
- * around when one of the fetched holidays sits inside it, and flagging the runs
- * that only work if the user burns a bridge day.
- */
 function weekendMeta(weekend: LongWeekend, holidays: PublicHoliday[]): string {
   const days =
     weekend.dayCount > 0
@@ -49,12 +38,6 @@ function weekendMeta(weekend: LongWeekend, holidays: PublicHoliday[]): string {
   return parts.join(' · ');
 }
 
-/**
- * Turns a destination's country calendar into travel context: the holidays that
- * land inside the travel span, then the next long weekends - one dated row each,
- * per design node `ruoDG`. Renders nothing when the country is unknown,
- * unsupported, or has no relevant dates; it degrades silently.
- */
 export function CalendarNote({ place, range }: CalendarNoteProps) {
   const { holidaysByDate, longWeekends, isUnsupported } = useCountryCalendar(place);
   const todayIso = useLocalDate();

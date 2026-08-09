@@ -58,9 +58,6 @@ interface ListOverrides {
   isExpanded?: boolean;
 }
 
-// ResultsList always renders WatchlistNote, which calls useQuery even while
-// its own early-return keeps the request disabled - a QueryClientProvider is
-// required regardless (mirrors ResultsPanel.test.tsx's own wrapper).
 function renderList(overrides: ListOverrides = {}) {
   const results = overrides.results ?? [scoredPlace('c1', 'Trakai', 78)];
   const queryClient = new QueryClient();

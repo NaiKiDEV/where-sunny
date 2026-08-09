@@ -17,29 +17,25 @@ export type ScorePartId = 'sun' | 'warmth' | 'cloud' | 'rain' | 'rainAmount' | '
 
 export interface ScorePart {
   id: ScorePartId;
-  /** Display integer. All parts sum exactly to `score` unless `isCapped`. */
+  
   points: number;
-  /** Theoretical extent of this factor (negative for penalties). */
+  
   maxPoints: number;
 }
 
 export interface ScoreBreakdown {
   parts: ScorePart[];
-  /** Same value scoreDay returns. */
+  
   score: number;
-  /** Unclamped float sum - negative on truly miserable days. */
+  
   raw: number;
-  /** True when raw < 0: the score bottomed out at 0 and parts exceed it. */
+  
   isCapped: boolean;
   sunshineRatio: number;
   comfort: number;
 }
 
-/**
- * Decompose scoreDay's exact formula into user-facing point contributions.
- * Rounding uses the largest-remainder method so the displayed parts always
- * add up to the displayed score - a receipt that doesn't sum reads as broken.
- */
+
 export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COMFORT): ScoreBreakdown {
   const sunshineRatio =
     day.daylightDuration > 0 ? clamp(day.sunshineDuration / day.daylightDuration, 0, 1) : 0;
@@ -60,8 +56,8 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
     },
   ];
 
-  // Rain amount sits next to rain risk so the pair reads as one story, and
-  // like wind it only appears when the forecast carries the readings.
+  
+  
   if (day.precipSum !== undefined || day.precipHours !== undefined) {
     floats.push({
       id: 'rainAmount',
@@ -72,8 +68,8 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
     });
   }
 
-  // Wind only appears in the receipt when the forecast actually supplies it,
-  // so pre-enrichment data keeps its original four-part breakdown.
+  
+  
   if (day.windMax !== undefined) {
     floats.push({
       id: 'wind',
@@ -88,14 +84,14 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
 
   const parts: ScorePart[] = floats.map((f) => ({
     id: f.id,
-    // `|| 0` folds -0 (any penalty that came out to nothing) back to 0, so a
-    // costless factor never reads as a negative one.
+    
+    
     points: Math.round(f.value) || 0,
     maxPoints: Math.round(f.max),
   }));
 
   if (!isCapped) {
-    // nudge the parts with the largest rounding remainders until they sum to the score
+    
     let diff = score - parts.reduce((sum, p) => sum + p.points, 0);
     const byRemainder = floats
       .map((f, i) => ({ i, remainder: f.value - Math.round(f.value) }))

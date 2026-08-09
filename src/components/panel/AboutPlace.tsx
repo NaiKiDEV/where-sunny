@@ -11,14 +11,6 @@ interface AboutPlaceProps {
   place: Place;
 }
 
-/**
- * A short traveler intro + photo for the selected place (Wikivoyage lead,
- * Wikipedia fallback) - identity before surroundings. No head row of its own:
- * it renders inside the "About this place" DetailSection, which already
- * carries that label. Shows a loading hint while fetching, then renders
- * nothing on empty or error so it degrades silently. Airports are skipped:
- * the blurb describes destinations, not infrastructure.
- */
 export function AboutPlace({ place }: AboutPlaceProps) {
   const isAirport = place.kind === 'airport';
   const { guide, isLoading } = useDestinationGuide(isAirport ? null : place);

@@ -20,10 +20,6 @@ function verdict(home: ScoredPlace, best: ScoredPlace | null): string {
 }
 
 export function HomeAnchor({ home, best }: { home: ScoredPlace; best: ScoredPlace | null }) {
-  // A genuine second point to plot - skipped when best IS home (the "sunniest
-  // spot around" case), since a chart comparing a score with itself says
-  // nothing the badge above hasn't already. CompareBarRow (ui/CompareBarRow.tsx)
-  // was built for exactly this pairing and had no call site until now.
   const showCompare = best !== null && best.place.key !== home.place.key;
 
   return (

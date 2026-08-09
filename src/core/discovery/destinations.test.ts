@@ -58,8 +58,6 @@ describe('visibleDestinations', () => {
   });
 
   it('accepts a raw user-code set and still drops built-in bans', () => {
-    // A lone user set (no built-ins merged in) must still exclude built-in bans,
-    // because isEffectivelyBanned re-checks them by name/code internally.
     const visible = visibleDestinations(new Set(['ES']));
     expect(visible.some((d) => d.countryCode === 'ES')).toBe(false);
   });

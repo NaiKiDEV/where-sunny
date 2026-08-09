@@ -46,7 +46,6 @@ describe('HomeAnchor - quiet treatment (design node LCFwk, "Home Verdict")', () 
     expect(container.querySelector('.score-badge')).toBeNull();
     const score = container.querySelector('.home-anchor-score');
     expect(score?.textContent).toBe('41');
-    // No inline background/color - the old score-coded pill set both via style.
     expect(score?.getAttribute('style')).toBeNull();
   });
 

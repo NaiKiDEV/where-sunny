@@ -9,12 +9,6 @@ interface PlaceFeatureRowProps {
   className?: string;
 }
 
-/**
- * "What you get" explainer row (v2 design node iXi2f, "Place Feature Row") on
- * the first-run screen - a well-backed icon beside a title/description pair.
- * Static copy, not a control, so the well stays decorative (IconWell hides its
- * own glyph) and the row carries no interactive semantics.
- */
 export function PlaceFeatureRow({ icon, title, description, className }: PlaceFeatureRowProps) {
   const classes = className ? `place-feature-row ${className}` : 'place-feature-row';
 

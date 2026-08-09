@@ -52,14 +52,12 @@ describe('searchAirports', () => {
 
   it('puts an exact code above name matches for the same letters', () => {
     const result = searchAirports('Frankfurt', AIRPORTS).map((a) => a.iata);
-    // Both Frankfurt airports match by name; the large one comes first.
     expect(result.slice(0, 2)).toEqual(['FRA', 'HHN']);
   });
 
   it('breaks ties by large-airport first', () => {
     const result = searchAirports('Airport', AIRPORTS);
     expect(result.every((a) => a.name.includes('Airport'))).toBe(true);
-    // large airports (FRA, LHR, LGW) rank ahead of medium (HHN)
     expect(result[result.length - 1]).toBe(HHN);
   });
 

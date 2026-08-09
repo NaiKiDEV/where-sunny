@@ -2,17 +2,13 @@ import { ScoreHeadline } from './ScoreHeadline';
 import { SunHourStrip } from './SunHourStrip';
 
 interface HeroCardProps {
-  /** Upper-case context, left of the kicker row. Rendered uppercase by CSS - pass natural case. */
   kickerLeft: string;
-  /** Upper-case context, right of the kicker row. Rendered uppercase by CSS - pass natural case. */
   kickerRight: string;
-  /** Forwarded to ScoreHeadline. */
   score: number;
   word?: string;
   name: string;
   sub: string;
   note?: string;
-  /** Hourly scores. Omit entirely to hide the strip - absent on 5 of 9 design instances. */
   hours?: number[];
   hourStart?: string;
   hourEnd?: string;
@@ -20,12 +16,6 @@ interface HeroCardProps {
   className?: string;
 }
 
-/**
- * Top-of-screen summary card (v2 design node E7YOeT, "Hero Card"). Composes
- * `ScoreHeadline` with a kicker row above it and an optional `SunHourStrip`
- * below - the strip is disabled in 5 of 9 design instances, so it only
- * renders when the caller actually has hourly data.
- */
 export function HeroCard({
   kickerLeft,
   kickerRight,

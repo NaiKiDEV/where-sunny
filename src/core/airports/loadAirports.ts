@@ -1,9 +1,6 @@
 import { isBannedCountryCode } from '../bannedCountries';
 import type { Airport } from './types';
 
-// Row format from scripts/build-airports.mjs (v2):
-// [iata, icao, name, lat, lon, countryCode, region, municipality, home, wiki,
-//  size, elevationM, runwayCount, longestRunwayM]
 type AirportRow = [
   iata: string,
   icao: string,
@@ -44,8 +41,6 @@ export function parseAirportDataset(json: unknown): Airport[] {
     if (typeof name !== 'string' || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const id = icao || iata;
     if (!id) continue;
-    // Same belt-and-suspenders as candidate selection: a banned airport never
-    // reaches the map, search, or a preview even if it survived the build.
     if (isBannedCountryCode(country)) continue;
     const airport: Airport = {
       key: `a${id}`,

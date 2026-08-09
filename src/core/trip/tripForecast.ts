@@ -9,8 +9,8 @@ import {
 
 const API_BASE = 'https://api.open-meteo.com/v1/forecast';
 
-// Marine probing lives in core/marine/marine.ts (shared with the place-detail
-// sea conditions section); re-exported so trip consumers keep this import path.
+
+
 export {
   buildMarineUrl,
   fetchSeaTemps,
@@ -19,7 +19,7 @@ export {
   type SeaTempProbe,
 } from '../marine/marine';
 
-/** Per-stop daily forecast plus sun-up/sun-down clock times (the trip "timings"). */
+
 export interface TripStopForecast {
   days: DayForecast[];
   sunrise: string[]; // ISO local datetime per forecast day
@@ -56,7 +56,7 @@ function parseLocation(daily: TripDaily): TripStopForecast {
   };
 }
 
-/** Pads/truncates to `count` so a location-count mismatch still renders the trip. */
+
 export function parseTripForecasts(json: unknown, count: number): TripStopForecast[] {
   const locations = (Array.isArray(json) ? json : [json]) as { daily?: TripDaily }[];
   return Array.from({ length: count }, (_, i) => parseLocation(locations[i]?.daily ?? {}));

@@ -26,7 +26,7 @@ function fix(coord: LatLon, accuracyM: number | null = 12): RunFix {
   return { coord, accuracyM };
 }
 
-/** Deterministic ~40 m wobble around a parked position. */
+
 function jitter(center: LatLon, count: number, accuracyM: number | null = 12): RunFix[] {
   return Array.from({ length: count }, (_, i) =>
     fix(
@@ -39,7 +39,7 @@ function jitter(center: LatLon, count: number, accuracyM: number | null = 12): R
   );
 }
 
-/** Fixes along the way from one point to another, ending parked at `to`. */
+
 function travel(from: LatLon, to: LatLon, accuracyM: number | null = 12): RunFix[] {
   const steps = 6;
   const enRoute = Array.from({ length: steps }, (_, i) =>
@@ -65,8 +65,8 @@ const HOME_STOP = stop('home', HOME.lat, HOME.lon);
 
 describe('startRun cursor seeding', () => {
   it('does not seed past the final stop of a loop just because you are standing on it', () => {
-    // Home -> A -> B -> Home. The driver is on the driveway; the last stop is
-    // underfoot but the first two have not been visited.
+    
+    
     const stops = [A, B, HOME_STOP];
     const run = startRun(stops, HOME);
 
@@ -115,7 +115,7 @@ describe('startRun cursor seeding', () => {
     const run = startRun(stops, null);
 
     expect(run.departed).toBe(false);
-    // Parked at stop A the whole time: the guard never opens, nothing latches.
+    
     const after = drive(run, stops, jitter({ lat: 0, lon: 0 }, 30));
     expect(after.departed).toBe(false);
     expect(after.arrivals).toEqual({});
@@ -155,7 +155,7 @@ describe('departure guard and latched arrival', () => {
     const latched = run.arrivals.a;
     expect(latched).toBeDefined();
 
-    // Cursor is on B now; go back to A and sit on it. The record must not move.
+    
     run = goBack(run);
     run = drive(run, stops, jitter({ lat: 0, lon: 0 }, 40));
     expect(run.arrivals.a).toBe(latched);
@@ -210,8 +210,8 @@ describe('GPS accuracy gate', () => {
 });
 
 describe('collinear out-and-back', () => {
-  // Origin (0,0) -> MID -> FAR -> back to the origin: legs 1 and 2 run along the
-  // same line, so projection-based progress cannot tell outbound from return.
+  
+  
   const MID = stop('mid', 0.5, 0);
   const FAR = stop('far', 1, 0);
   const BACK = stop('back', 0, 0);
@@ -233,7 +233,7 @@ describe('collinear out-and-back', () => {
     expect(run.cursor).toBe(2);
     expect(isTripComplete(run, stops)).toBe(false);
 
-    // Retrace: passing back through MID must not re-latch it or finish the trip.
+    
     const beforeRetrace = run.arrivals;
     run = drive(run, stops, travel(AT_FAR, AT_MID));
     expect(run.arrivals).toEqual(beforeRetrace);
@@ -288,8 +288,8 @@ describe('manual overrides', () => {
   });
 
   it('latches a stop the driver skips straight onto', () => {
-    // Standing at B, decide to drop A. Re-arming the departure guard here would
-    // wait forever for a departure from a stop already underfoot.
+    
+    
     const atB: LatLon = { lat: 1, lon: 0 };
     let run = startRun(stops, atB);
     expect(run.cursor).toBe(0);
@@ -320,7 +320,7 @@ describe('manual overrides', () => {
     expect(run.departed).toBe(true);
     expect(skipToNext(run).departed).toBe(true);
     expect(goBack(skipToNext(run)).departed).toBe(true);
-    // Only an automatic arrival re-arms it - the case the guard exists for.
+    
     expect(skipToNext(run).nearFixes).toBe(0);
   });
 

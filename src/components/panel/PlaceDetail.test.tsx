@@ -5,10 +5,6 @@ import type { DayForecast, Place, ScoredDay, ScoredPlace } from '../../core/type
 import { useAppStore } from '../../state/store';
 import { PlaceDetail } from './PlaceDetail';
 
-// Every hook PlaceDetail calls that reaches the network is stubbed, so this
-// test never needs a QueryClientProvider or a fetch mock - only the merged
-// day strip, the pinned score and the personalised "About" label are under
-// test here, not the async sections behind them (those have their own tests).
 vi.mock('../../hooks/usePlaceForecast', () => ({
   usePlaceForecast: () => ({ forecast: mockExtendedForecast(), isLoading: false, isError: false }),
 }));
@@ -27,10 +23,6 @@ vi.mock('../../hooks/useMarine', () => ({
 vi.mock('../../hooks/useDriveRoute', () => ({
   useDriveRoute: () => ({ route: null, geometry: null, isLoading: false, isError: false }),
 }));
-// PlaceDetail reads these two directly now, to build the "About this place"
-// disclosure row's collapsed preview from the same data AboutPlace/NearbyPoi
-// fetch (identical query keys, shared cache) - stubbed for the same reason
-// as the four hooks above.
 vi.mock('../../hooks/useDestinationGuide', () => ({
   useDestinationGuide: () => ({ guide: null, isLoading: false }),
 }));
@@ -46,7 +38,6 @@ beforeEach(() => {
   useAppStore.setState(initialState, true);
 });
 
-/** Deterministic YYYY-MM-DD, independent of whatever day the test runs on. */
 function isoDate(offsetDays: number): string {
   const d = new Date(2026, 5, 1); // 2026-06-01, local time - no DST/UTC edge nearby
   d.setDate(d.getDate() + offsetDays);
@@ -70,7 +61,6 @@ function scoredDay(offsetDays: number, score: number): ScoredDay {
   return { ...forecastDay(offsetDays), score };
 }
 
-/** The 16-day forecast usePlaceForecast would have fetched - mocked above. */
 function mockExtendedForecast() {
   return {
     days: Array.from({ length: 16 }, (_, i) => forecastDay(i)),
@@ -131,8 +121,6 @@ describe('PlaceDetail - merged day strip', () => {
 });
 
 describe('PlaceDetail - detail hero', () => {
-  // jsdom ships no IntersectionObserver, so DetailHero never leaves its resting
-  // state here - which is exactly the state these assertions are about.
   it('renders the verdict as a bare numeral and band word, not a score tile', () => {
     const scored = scoredPlaceFixture();
     render(<PlaceDetail scored={scored} />);
@@ -140,8 +128,6 @@ describe('PlaceDetail - detail hero', () => {
     expect(numeral).not.toBeNull();
     expect(numeral!.textContent).toBe(String(Math.round(scored.best.score)));
     expect(document.querySelector('.detail-hero-word')).not.toBeNull();
-    // ScoreSeal belongs to Hero Card (node k2IF3z); the detail's verdict is a
-    // plain numeral column on the hero wash (node VuawZ).
     expect(document.querySelector('.score-seal')).toBeNull();
   });
 
@@ -168,9 +154,6 @@ describe('PlaceDetail - at a glance', () => {
   });
 
   it('pairs the stats into rows, so the divider can span the full width', () => {
-    // The fixture carries no apparentTempMax/uvIndexMax/windMax and no sea
-    // reading, so only the unconditional pair survives - one row, not one row
-    // per stat, and no empty trailing row.
     render(<PlaceDetail scored={scoredPlaceFixture()} />);
     const rows = document.querySelectorAll('.glance-row');
     expect(rows).toHaveLength(1);

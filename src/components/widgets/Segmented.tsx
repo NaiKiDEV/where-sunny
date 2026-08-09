@@ -3,11 +3,6 @@ interface SegmentedOption<T extends string> {
   label: string;
 }
 
-/**
- * `floating` (default) is the translucent, blurred, drop-shadowed chip meant to
- * hover over the map. `inset` is a flat, recessed track for use inside solid
- * surfaces (menus, panels) where the floating cues look out of place.
- */
 type SegmentedVariant = 'floating' | 'inset';
 
 interface SegmentedProps<T extends string> {

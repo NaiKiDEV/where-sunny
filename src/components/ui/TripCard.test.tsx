@@ -3,9 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { TripCard } from './TripCard';
 
-// This project does not run vitest with `globals: true`, so testing-library
-// never registers its own afterEach - without this, renders pile up in the
-// document and role queries find several matches.
 afterEach(cleanup);
 
 const base = {

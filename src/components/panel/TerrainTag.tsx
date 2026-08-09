@@ -3,7 +3,6 @@ import { isNotableTerrain, TERRAIN_LABEL, terrainOf } from '../../core/candidate
 import { formatElevation } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 
-/** Compact elevation pill - rendered only for alpine/highland places. */
 export function TerrainTag({ elevation }: { elevation?: number }) {
   const system = useAppStore((s) => s.unitSystem);
   const terrain = terrainOf(elevation);

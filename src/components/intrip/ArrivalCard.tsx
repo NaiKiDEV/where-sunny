@@ -11,27 +11,13 @@ import { useAppStore } from '../../state/store';
 interface ArrivalCardProps {
   stop: TripStop;
   insight: StopInsight | null;
-  /** Hourly weather at the stop, at the estimated arrival hour. When present it
-   * drives the condition and temperature stats instead of the day's aggregate. */
   arrivalHour: AheadHour | null;
   distanceKm: number | null;
-  /** Rough ETA in minutes from recent speed; deliberately approximate, never a
-   * routed figure - always rendered with a leading "~" (see InTripView). */
   etaMinutes: number | null;
-  /** Rough local clock time of arrival ("19:40"); null when ETA is unknown. */
   arrivalClock: string | null;
   afterSunset: boolean;
 }
 
-/**
- * The primary glance: what you are driving into (design node Tt1xe's "Next
- * Stop" + "Arrival Conditions"). Condition, temperature and feels-like reflect
- * the estimated arrival hour when available, falling back to the day's
- * summary; the seal stays the day's Sunny Score. "Arriving after dark" is kept
- * as its own note below the stats - it doesn't have a stat of its own in the
- * design, but it is safety-relevant and was already surfaced before this
- * migration.
- */
 export function ArrivalCard({
   stop,
   insight,

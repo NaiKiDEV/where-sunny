@@ -24,24 +24,19 @@ import { PlaceRow } from '../ui/PlaceRow';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SectionLabel } from '../ui/SectionLabel';
 
-/** Matches PlaceCard's day+sun+temp triple, minus distance - the hero already
- *  carries distance in its kicker row, so repeating it here would be the same
- *  fact twice in one card. */
+
 function heroSub(scored: ScoredPlace, unit: TempUnit): string {
   const { best } = scored;
   return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)}`;
 }
 
-/** Shorter than PlaceCard's meta - day is dropped since a watched place's "day"
- *  is always "the best one coming up", which the row doesn't rank by. */
+
 function rowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
   const { best, distanceKm } = scored;
   return `${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)} · ${formatDistance(distanceKm, system)}`;
 }
 
-/** One honest line about the followed date spans - no forecast verdict, since
- *  that needs its own fetch (WatchlistNote's job) and this screen only states
- *  what is already known: which place, which dates, how many more. */
+
 function watchlistFootnote(entries: WatchEntry[]): string | null {
   if (entries.length === 0) return null;
   const [next] = entries;
@@ -50,13 +45,7 @@ function watchlistFootnote(entries: WatchEntry[]): string | null {
   return `Also following ${entries.length} date spans - next is ${next.place.name}, ${span}`;
 }
 
-/** Design node M5vGsZ folds the saved-place count and "last opened" into one
- *  kicker line ("5 saved places · Last opened Tuesday"), not the separate sub
- *  paragraph the code used to render this in. The relative-time half is
- *  honest about what `watchOpenedAt` actually knows (see `formatRelativeTime`)
- *  rather than the design's day-name phrasing - a place watched but never
- *  opened has no entry there, so `openedLabel` is null and that half is
- *  dropped rather than fabricated. */
+
 export function watchingKicker(pinnedCount: number, openedLabel: string | null): string | undefined {
   if (pinnedCount === 0) return undefined;
   const count = `${pinnedCount} saved place${pinnedCount === 1 ? '' : 's'}`;
@@ -75,9 +64,9 @@ export function WatchingView() {
   const todayIso = useLocalDate();
   const { pinnedScored, isLoading } = usePinnedPlaces();
 
-  // Mirrors WatchlistNote's own effect - this screen can be the only one
-  // mounted in a session, so it cannot rely on that component's mount to keep
-  // finished spans from piling up against MAX_WATCHLIST.
+  
+  
+  
   useEffect(() => {
     pruneWatchlist();
   }, [pruneWatchlist, todayIso]);
@@ -96,10 +85,10 @@ export function WatchingView() {
   const hasPins = pinnedScored.length > 0;
   const footnote = watchlistFootnote(activeWatches);
 
-  // "Last opened" for the place this screen leads with. Selecting a place's
-  // detail (from anywhere in the app, not just this screen) is what records
-  // it - a place watched but never opened simply has no entry, and stays
-  // silent here rather than falling back to when it was pinned.
+  
+  
+  
+  
   const heroOpenedIso = hero ? watchOpenedAt[hero.place.key] : undefined;
   const heroOpenedLabel = heroOpenedIso ? formatRelativeTime(heroOpenedIso) : null;
 
@@ -135,9 +124,9 @@ export function WatchingView() {
       )}
 
       {!isLoading && hero && (
-        // HeroCard has no onClick of its own, so this wraps it the way
-        // PlaceRow wraps its content internally - one composed control, one
-        // accessible name (mirrors ResultsList/RankedWindowsView's hero button).
+        
+        
+        
         <button
           type="button"
           className="watching-hero-button"

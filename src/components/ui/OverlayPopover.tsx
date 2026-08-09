@@ -2,11 +2,6 @@ import { useId } from 'react';
 import { Navigation, type LucideIcon } from 'lucide-react';
 import { Segmented } from '../widgets/Segmented';
 
-// Generic over the id type - default is `string` so existing bare usages
-// (tests, ad-hoc callers) keep working, but the real call site
-// (WeatherLayerControl) instantiates with its own OverlayMode/OverlayStyle
-// unions and gets typed onChange/onStyleChange with no cast, the same way
-// widgets/Segmented.tsx is generic over its option ids.
 export interface OverlayOption<T extends string = string> {
   id: T;
   label: string;
@@ -23,11 +18,9 @@ export interface OverlayPopoverProps<T extends string = string, S extends string
   options: OverlayOption<T>[];
   value: T;
   onChange: (id: T) => void;
-  /** STYLE row. Omit the whole row when not provided. */
   styleOptions?: SegmentedOption<S>[];
   styleValue?: S;
   onStyleChange?: (id: S) => void;
-  /** Wind toggle row. Omit the whole row when onWindChange is not provided. */
   windLabel?: string;
   windHint?: string;
   windOn?: boolean;
@@ -36,13 +29,6 @@ export interface OverlayPopoverProps<T extends string = string, S extends string
   className?: string;
 }
 
-/**
- * Weather overlay popover (v2 design node eH4J8) - overlay mode list, optional
- * wash-style segmented control, optional wind-arrows switch.
- *
- * Call site: WeatherLayerControl, which owns the `overlay` / `overlayStyle` /
- * `windArrows` state this API mirrors.
- */
 export function OverlayPopover<T extends string = string, S extends string = string>({
   options,
   value,

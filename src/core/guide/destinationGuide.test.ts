@@ -84,7 +84,6 @@ describe('isUsableGuidePage', () => {
         pageprops: { disambiguation: '' },
       }),
     ).toBe(false);
-    // en.wikipedia.org "Gols" is a disambiguation page *without* the pageprop.
     expect(isUsableGuidePage({ pageid: 2, extract: 'Gols may refer to:' })).toBe(false);
     expect(isUsableGuidePage({ pageid: 3, extract: 'Gol may also refer to:' })).toBe(false);
   });
@@ -130,7 +129,6 @@ describe('fetchGuide', () => {
   it('rejects a geosearch hit that is suspiciously far (a different town) and falls back', async () => {
     const fetchImpl = vi
       .fn()
-      // Neusiedl am See, 7.5 km from Gols - a different town, must not be used.
       .mockResolvedValueOnce(
         jsonResponse(geoBody([{ pageid: 24168, title: 'Neusiedl am See', dist: 7488.3 }])),
       )
@@ -215,7 +213,6 @@ describe('fetchGuide', () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse(geoBody([])))
-      // A fresh Response per call - a body can only be consumed once.
       .mockImplementation(() =>
         Promise.resolve(jsonResponse(pageBody({ title: 'Nowhere', missing: '' }))),
       );

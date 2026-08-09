@@ -6,7 +6,6 @@ import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { countryFlag } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 
-/** Preserve first-seen region order so groups render in the curated sequence. */
 function groupByRegion(items: CuratedDestination[]): [string, CuratedDestination[]][] {
   const groups = new Map<string, CuratedDestination[]>();
   for (const item of items) {
@@ -17,12 +16,6 @@ function groupByRegion(items: CuratedDestination[]): [string, CuratedDestination
   return [...groups.entries()];
 }
 
-/**
- * Curated, ban-filtered sunny destinations for first-run users with no obvious
- * origin. Tapping a chip sets it as the map origin (labelled with the place
- * name), so the whole scoring pipeline populates from there. Reused on the
- * welcome screen and inside the explore empty state.
- */
 export function SuggestedDestinations() {
   const setOrigin = useAppStore((s) => s.setOrigin);
   const { codes } = useBannedFilter();

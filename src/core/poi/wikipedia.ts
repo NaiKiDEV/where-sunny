@@ -1,10 +1,3 @@
-/**
- * Nearby points of interest from the Wikipedia GeoSearch API (free, no key,
- * CORS-enabled - `origin=*` is required). A geosearch locates articles around
- * a coordinate; one batched enrich call adds a thumbnail and intro extract.
- * Fetch injects `fetchImpl` for tests; parse/merge is a pure helper.
- * MediaWiki plumbing shared with core/guide lives in core/mediawiki.
- */
 import {
   buildGeoSearchUrl as buildMediaWikiGeoSearchUrl,
   mediaWikiApiUrl,
@@ -46,7 +39,6 @@ function wikipediaHost(lang: string): string {
   return `${lang}.wikipedia.org`;
 }
 
-/** A stable article URL that does not depend on the (mutable) title. */
 export function articleUrl(pageId: number, lang: string): string {
   return pageUrl(wikipediaHost(lang), pageId);
 }
@@ -71,10 +63,6 @@ export function buildEnrichUrl(pageIds: number[], lang: string): string {
   });
 }
 
-/**
- * Merge geosearch hits with enrichment keyed by pageid, drop malformed rows,
- * and sort nearest-first. Pure - the network layer feeds it parsed JSON.
- */
 export function mergePoi(
   items: GeoSearchHit[],
   pages: Record<string, EnrichPage>,
@@ -117,8 +105,6 @@ export async function fetchNearbyPoi(
   const items = parseGeoSearch(await geoRes.json());
   if (items.length === 0) return [];
 
-  // Enrichment is best-effort: a failure here degrades to titles + distances
-  // rather than losing the whole block.
   let pages: Record<string, EnrichPage> = {};
   try {
     const ids = items.map((i) => i.pageid).filter((id): id is number => typeof id === 'number');
@@ -132,7 +118,6 @@ export async function fetchNearbyPoi(
       }
     }
   } catch {
-    // keep the geosearch results; enrichment is optional
   }
 
   return mergePoi(items, pages, lang);

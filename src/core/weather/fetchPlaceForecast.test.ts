@@ -93,8 +93,6 @@ describe('fetchPlaceForecast', () => {
   });
 
   it('drops a trailing day the API dated but has not published', async () => {
-    // Same trim as the batch/grid path - both go through mapDaily - and this is
-    // the path that requests the full 16 days, where the gap actually shows up.
     const fetchImpl = vi.fn().mockResolvedValue(
       jsonResponse(
         apiResponse({
@@ -105,7 +103,6 @@ describe('fetchPlaceForecast', () => {
           temperature_2m_max: [24, 18, null],
           temperature_2m_min: [14, 11, null],
           weather_code: [1, 61, null],
-          // Astronomical, so the API supplies it for the unpublished day too.
           daylight_duration: [60_000, 60_000, 60_000],
         }),
       ),

@@ -42,37 +42,26 @@ import type { LatLon } from '../../core/types';
 
 const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const EUROPE_CENTER: [number, number] = [15, 50];
-/** How long to wait after a pan/zoom settles before refetching arrow data. */
+
 const ARROW_MOVE_DEBOUNCE_MS = 400;
-/** Above this zoom the whole 6×4 grid falls inside one forecast cell, so every
- *  arrow would read the same steering wind. MIN_ARROW_ZOOM guards the other end. */
+
 const MAX_ARROW_ZOOM = 10;
-/** Radar playback cadence: one frame step per this interval while playing. */
+
 const RADAR_PLAY_INTERVAL_MS = 600;
-/** Hold this long (ms) on touch without moving to open a point. We time the hold
-    ourselves because the browser's contextmenu-on-hold never fires in the touch
-    emulator and is unreliable on real phones (iOS shows a text callout instead). */
+
 const LONG_PRESS_MS = 500;
-/** A touch that drifts more than this many px is a pan, and cancels the press. */
+
 const LONG_PRESS_MOVE_TOLERANCE = 10;
-/** In-Trip follow camera: a driving-scale zoom, a forward tilt, and an ease that
- * roughly matches the GPS fix cadence so the map glides rather than jumps. */
+
 const NAV_ZOOM = 15;
 const NAV_PITCH = 55;
 const NAV_EASE_MS = 900;
-/** Below this much movement a fix is GPS jitter, not travel: a parked car would
- *  otherwise ease the camera every second for as long as it sits there. */
+
 const NAV_DEADBAND_KM = 0.01;
-/** Heading noise under this many degrees counts as the same direction of travel. */
+
 const NAV_DEADBAND_HEADING_DEG = 3;
 
-/**
- * queryRenderedFeatures can throw "Out of bounds..." from MapLibre when a
- * queried GeoJSON source currently holds an empty tile - results not loaded
- * yet, or a layer's source sitting empty between updates (the wind-arrow source
- * when arrows are off or zoomed out). A failed hit-test just means "nothing
- * here", so treat a throw as no features rather than letting it surface.
- */
+
 function safeQueryRenderedFeatures(
   map: maplibregl.Map,
   geometry: maplibregl.PointLike | [maplibregl.PointLike, maplibregl.PointLike],
@@ -85,7 +74,7 @@ function safeQueryRenderedFeatures(
   }
 }
 
-/** map.getLayer reads through the style, which is gone after map.remove(). */
+
 function hasLayer(map: maplibregl.Map, id: string): boolean {
   try {
     return map.getLayer(id) !== undefined;
@@ -101,9 +90,9 @@ function makeUserMarkerElement(): HTMLElement {
   return el;
 }
 
-// The live-position puck for the In-Trip follow view: a directional arrow that
-// rotates to the driver's heading (rotationAlignment 'map', so it turns with the
-// world, not the screen). Fill/shadow come from intrip.css.
+
+
+
 function makeNavPuckElement(): HTMLElement {
   const el = document.createElement('div');
   el.className = 'nav-puck';
@@ -122,11 +111,11 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-// The DOM marker for whatever detail is open: a filled teardrop (lucide
-// "map-pin" path) with a cream eye. Sun-toned and clearly distinct from the
-// user's ink dot + sun pulse; fills/rim/shadow come from map.css so it stays
-// token-driven. The tip sits at the bottom of the box (marker anchor 'bottom'),
-// so it points at the exact coordinate.
+
+
+
+
+
 function makeOpenPlaceMarkerElement(): HTMLElement {
   const el = document.createElement('div');
   el.className = 'open-place-marker';
@@ -138,11 +127,11 @@ function makeOpenPlaceMarkerElement(): HTMLElement {
   return el;
 }
 
-// Basemap (OpenMapTiles) settlement label layers, richest first. A long-press
-// borrows a name straight from these already-rendered symbols so a tapped town
-// keeps its real name with no extra request. `label_other` catches
-// hamlet/suburb/locality/etc.; state/country labels are excluded as too broad
-// to name a single point.
+
+
+
+
+
 const SETTLEMENT_LABEL_LAYERS = [
   'label_city_capital',
   'label_city',
@@ -150,9 +139,9 @@ const SETTLEMENT_LABEL_LAYERS = [
   'label_village',
   'label_other',
 ];
-// px around the press to catch a nearby label (roughly a touch target).
+
 const LABEL_HIT_RADIUS = 34;
-// Localized name first (matches what's drawn on the map), then Latin/English.
+
 const LABEL_NAME_KEYS = ['name', 'name:latin', 'name:en'];
 
 interface NearbyLabel {
@@ -169,11 +158,7 @@ function labelName(props: Record<string, unknown>): string | null {
   return null;
 }
 
-/**
- * Nearest basemap settlement label to a press, with its own point coords so the
- * pin snaps to the labeled place rather than the raw tap. Returns null when no
- * named place symbol sits within {@link LABEL_HIT_RADIUS} of the press.
- */
+
 function nearbyPlaceLabel(map: maplibregl.Map, point: maplibregl.Point): NearbyLabel | null {
   const present = SETTLEMENT_LABEL_LAYERS.filter((id) => map.getLayer(id));
   if (present.length === 0) return null;
@@ -193,7 +178,7 @@ function nearbyPlaceLabel(map: maplibregl.Map, point: maplibregl.Point): NearbyL
     const dist = (p.x - point.x) ** 2 + (p.y - point.y) ** 2;
     if (dist >= bestDist) continue;
     bestDist = dist;
-    // place labels rarely carry country data, but pass it through when present.
+    
     const info: PointLabel = { name };
     const country = props['country'];
     if (typeof country === 'string' && country.trim() !== '') info.country = country;
@@ -204,13 +189,13 @@ function nearbyPlaceLabel(map: maplibregl.Map, point: maplibregl.Point): NearbyL
   return best;
 }
 
-// Shared "open a point" action for the touch long-press and desktop right-click:
-// a ranked circle under the press wins (reuse that entry, no duplicate pin);
-// otherwise open the point itself, borrowing a name from the basemap's own
-// rendered labels when one sits nearby.
+
+
+
+
 function openMapPoint(map: maplibregl.Map, point: maplibregl.Point, lngLat: maplibregl.LngLat): void {
-  // getLayer throws once the map has been removed, which a long-press timer that
-  // outlives the map would otherwise walk straight into.
+  
+  
   if (!hasLayer(map, PLACE_CIRCLES_LAYER)) return; // style still loading or gone
   const store = useAppStore.getState();
   const placeHits = safeQueryRenderedFeatures(map, point, [PLACE_CIRCLES_LAYER]);
@@ -226,10 +211,10 @@ function openMapPoint(map: maplibregl.Map, point: maplibregl.Point, lngLat: mapl
 
 const EMPTY_COUNTRIES: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-// The FULL country collection is fetched once and cached so remounts and ban
-// changes reuse it - only the (cheap) subset filter re-runs when the effective
-// ban set changes. The overlay is non-critical, so a fetch failure resolves to
-// an empty collection rather than throwing.
+
+
+
+
 let allCountriesPromise: Promise<FeatureCollection> | null = null;
 
 function loadAllCountries(): Promise<FeatureCollection> {
@@ -264,15 +249,15 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
-  // The single reused pin marking whatever detail is open (preview or selected);
-  // mirrors userMarkerRef's lifecycle. Cleared when no detail is showing.
+  
+  
   const openMarkerRef = useRef<maplibregl.Marker | null>(null);
-  // In-Trip follow view: the live-position heading puck, and the finder camera
-  // snapshot taken on entry so exiting restores exactly where the map was.
+  
+  
   const navPuckRef = useRef<maplibregl.Marker | null>(null);
-  // Where the follow camera was last sent, so a stream of near-identical fixes
-  // from a stationary phone doesn't restart the ease every second. Cleared
-  // whenever follow is off, so resuming it always moves the camera.
+  
+  
+  
   const followTargetRef = useRef<{ coord: LatLon; bearing: number } | null>(null);
   const cameraSnapshotRef = useRef<{
     center: maplibregl.LngLat;
@@ -280,12 +265,12 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     pitch: number;
     bearing: number;
   } | null>(null);
-  // Keyed lookup so the (once-registered) click handler can resolve an airport
-  // hit to its full record without re-subscribing to the airports array.
+  
+  
   const airportsByKey = useRef<Map<string, Airport>>(new Map());
   const overlayFrameRef = useRef<number | null>(null);
-  // Radar tile templates by frame index; kept out of the store (which holds only
-  // frame times/kind) so the playback effects can swap tiles without re-renders.
+  
+  
   const radarFrameUrlsRef = useRef<string[]>([]);
   const [isMapReady, setMapReady] = useState(false);
 
@@ -307,10 +292,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   const isMobile = useIsMobile();
   const pageVisible = usePageVisible();
 
-  // The planned route drawn in follow mode: origin then ordered stops. Banned
-  // stops are filtered out to match TripsView's drive chain exactly - a differing
-  // chain would route through a stop the panel hides and would also miss the
-  // cached OSRM response, costing a second request for a contradictory line.
+  
+  
+  
+  
   const activeTrip = inTripActive ? (trips.find((t) => t.id === inTripTripId) ?? null) : null;
   const tripChain: LatLon[] = activeTrip
     ? [
@@ -321,18 +306,18 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       ]
     : [];
   const chainKey = tripChain.map((c) => `${c.lat.toFixed(3)},${c.lon.toFixed(3)}`).join(';');
-  // Real road geometry for the same chain. Arrives after the first paint, so the
-  // draw effect below depends on it and swaps the straight line for the road.
+  
+  
   const { geometry: tripRouteLine } = useDriveRoute(tripChain.length >= 2 ? tripChain : null);
 
   const fitPadding: FitPadding = isMobile
     ? { top: 130, bottom: Math.round(window.innerHeight * 0.28), left: 36, right: 36 }
     : { top: 110, bottom: 60, left: 460, right: 70 };
 
-  // The place whose detail is open: a previewed point/search result, or the
-  // ranked place behind selectedPlaceKey (resolved from the current
-  // results/pins). Drives the "open location" pin + centering; null while the
-  // list is showing. previewPlace and selectedPlaceKey are mutually exclusive.
+  
+  
+  
+  
   const selectedScored: ScoredPlace | null =
     selectedPlaceKey !== null
       ? (results.find((r) => r.place.key === selectedPlaceKey) ??
@@ -363,9 +348,9 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       addAirportLayers(map);
       setMapReady(true);
     });
-    // Touch long-press state (handlers below). longPressFired lets the click that
-    // trails a hold's release be swallowed so it doesn't close what the hold just
-    // opened.
+    
+    
+    
     let pressTimer: number | null = null;
     let pressStart: maplibregl.Point | null = null;
     let longPressFired = false;
@@ -381,16 +366,16 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
         return;
       }
       if (!map.getLayer(PLACE_CIRCLES_LAYER)) return; // style still loading
-      // A ranked place wins over an airport sharing the same spot; an airport
-      // opens as a preview (its own forecast + detail), empty space closes.
+      
+      
       const placeHits = safeQueryRenderedFeatures(map, e.point, [PLACE_CIRCLES_LAYER]);
       if (placeHits.length > 0) {
         useAppStore.getState().selectPlace((placeHits[0].properties?.key as string) ?? null);
         return;
       }
       if (map.getLayer(AIRPORT_ICONS_LAYER)) {
-        // Airports render as small plane icons, so query a few px around the click
-        // instead of demanding a pixel-perfect hit, then take the nearest one.
+        
+        
         const pad = 8;
         const airportHits = safeQueryRenderedFeatures(
           map,
@@ -419,13 +404,13 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       }
       useAppStore.getState().selectPlace(null);
     });
-    // Desktop right-click opens the point directly.
+    
     map.on('contextmenu', (e) => openMapPoint(map, e.point, e.lngLat));
 
-    // Touch long-press: a stationary single-finger hold past LONG_PRESS_MS opens
-    // that point. A second finger, a drag past tolerance, or an early lift cancels
-    // it. This is what makes hold-to-open work on phones and in the touch
-    // emulator, where the browser's contextmenu-on-hold can't be relied on.
+    
+    
+    
+    
     map.on('touchstart', (e) => {
       clearPress();
       longPressFired = false;
@@ -475,16 +460,16 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     if (isMapReady && mapRef.current) updatePlaces(mapRef.current, results, pinned);
   }, [isMapReady, results, pinned]);
 
-  // Selection is feature state plus a one-feature label source, so a tap never
-  // rebuilds the place collection. Re-runs as forecasts stream so the emphasized
-  // score stays in step with the circle underneath it.
+  
+  
+  
   useEffect(() => {
     if (isMapReady && mapRef.current) updateSelectedPlace(mapRef.current, selectedScored);
   }, [isMapReady, selectedScored]);
 
-  // airport reference layer: always shown, brought forward (emphasized) in
-  // flight mode - the tier you'd actually fly for. Data and emphasis are separate
-  // effects: switching tier must not re-tile 4,000+ unchanged features.
+  
+  
+  
   useEffect(() => {
     airportsByKey.current = new Map(airports.map((a) => [a.key, a]));
     if (isMapReady && mapRef.current) updateAirports(mapRef.current, airports);
@@ -494,8 +479,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     if (isMapReady && mapRef.current) updateAirportEmphasis(mapRef.current, tier === 'flight');
   }, [isMapReady, tier]);
 
-  // banned-country overlay: fetch all countries once, then repaint the banned
-  // subset whenever the effective ban set changes so user picks shade at once.
+  
+  
   useEffect(() => {
     if (!isMapReady) return;
     let cancelled = false;
@@ -508,16 +493,16 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     };
   }, [isMapReady, bannedCodes]);
 
-  // Coalesce overlay refreshes to one per frame: as forecasts stream in,
-  // results/pinned change in bursts and each field rebuild kicks off an async
-  // image decode. Superseding an in-flight decode makes MapLibre log an aborted
-  // "source image could not be decoded" error, so collapse bursts to the latest.
+  
+  
+  
+  
   useEffect(() => {
     if (!isMapReady || !mapRef.current) return;
     if (overlayFrameRef.current !== null) cancelAnimationFrame(overlayFrameRef.current);
     overlayFrameRef.current = requestAnimationFrame(() => {
       overlayFrameRef.current = null;
-      // Radar mode paints provider tiles instead, so the forecast wash goes dark.
+      
       const washMode = overlay === 'radar' ? 'off' : overlay;
       if (mapRef.current) updateOverlay(mapRef.current, results, pinned, washMode, overlayStyle);
     });
@@ -529,16 +514,16 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     };
   }, [isMapReady, results, pinned, overlay, overlayStyle]);
 
-  // Live rain radar: entering radar mode loads the full past+nowcast frame list
-  // (for the timeline to scrub) and paints "now", refreshing on a fixed cadence;
-  // leaving hides the layer and clears playback. Radar is non-critical, so a
-  // failed load just keeps whatever is already shown. Tile templates live in a
-  // ref; the store carries only frame times/kind + the playhead.
-  //
-  // The refresh stops while the page is hidden or the In-Trip view owns the map:
-  // radar mode is persisted, so a driver who left it on would otherwise pull a
-  // fresh index - and a fresh set of tiles - the whole way. The last painted
-  // frame stays put, and the effect picks its cadence back up on return.
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map) return;
@@ -563,8 +548,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
           const wasEmpty = store.radarFrames.length === 0;
           const lastPast = frames.map((f) => f.kind).lastIndexOf('past');
           const nowIdx = lastPast === -1 ? frames.length - 1 : lastPast;
-          // Home to "now" on first load or while paused; never yank a playing
-          // animation off its current frame.
+          
+          
           const targetIdx =
             wasEmpty || !store.radarPlaying
               ? nowIdx
@@ -583,10 +568,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     };
   }, [isMapReady, overlay, inTripActive, pageVisible]);
 
-  // Radar playback: while playing, step the shared playhead on a fixed cadence.
-  // The render effect below turns each index into a tile swap, so stepping on a
-  // hidden page or behind the In-Trip view would be pure background downloads.
-  // radarPlaying stays true, and the loop resumes where it left off.
+  
+  
+  
+  
   useEffect(() => {
     if (overlay !== 'radar' || !radarPlaying || inTripActive || !pageVisible) return;
     const timer = window.setInterval(() => {
@@ -595,7 +580,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     return () => window.clearInterval(timer);
   }, [overlay, radarPlaying, inTripActive, pageVisible]);
 
-  // Paint the frame the playhead points at (scrubbed or stepped by playback).
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || overlay !== 'radar') return;
@@ -603,15 +588,15 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     if (url) updateRadarLayer(map, url);
   }, [isMapReady, overlay, radarFrameIndex]);
 
-  // Rain-movement arrows: only while enabled AND zoomed to a regional scale, so
-  // a continental view never pulls a wall of wind data. A coarse grid over the
-  // current viewport feeds one Open-Meteo request; pans/zooms refetch after a
-  // debounce. Arrows are non-critical, so a failed fetch keeps the last frame.
-  //
-  // Never in the In-Trip view: its follow camera eases on every GPS fix, and each
-  // ease ends in a moveend, so the debounce would never coalesce and the drive
-  // would fetch a steering grid roughly once a second over cellular - for a
-  // viewport a few hundred metres wide, where the field means nothing anyway.
+  
+  
+  
+  
+  
+  
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map) return;
@@ -666,7 +651,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || !origin) return;
-    // Follow mode owns the camera + markers; don't let the radius fit fight it.
+    
     if (useAppStore.getState().inTripActive) return;
     const radiusKm = TRAVEL_TIERS[tier].radiusKm;
     updateRadius(map, origin, radiusKm);
@@ -680,10 +665,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMapReady, origin, tier]);
 
-  // "Open location" pin: mark whatever detail is open (previewed point OR
-  // selected ranked place) with a single reused marker, always on top of the
-  // score circles. Depends on the resolved coords so it appears/moves as the
-  // open place changes and lifts off when the detail closes (coords -> null).
+  
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map) return;
@@ -705,10 +690,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     }
   }, [isMapReady, openLng, openLat]);
 
-  // Center whatever detail opens into the map area the chrome leaves visible -
-  // the desktop panel covers the left, the mobile drawer the bottom - by reusing
-  // the same fitPadding regions, so the pin never lands behind them. Runs once
-  // per open (keyed on detailKey), not on every forecast-stream update.
+  
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || openLng === null || openLat === null) return;
@@ -717,10 +702,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMapReady, detailKey]);
 
-  // In-Trip follow view: on entry, snapshot the finder camera, hide the origin
-  // marker (the live puck replaces it), and draw the planned route. On exit,
-  // clear the route + puck, restore the origin marker, and ease the camera back
-  // to where the finder left it. chainKey redraws when the itinerary changes.
+  
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map) return;
@@ -730,7 +715,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
         navPuckRef.current.remove();
         navPuckRef.current = null;
       }
-      // The next trip must ease into follow even if it starts where this one ended.
+      
       followTargetRef.current = null;
       if (userMarkerRef.current) userMarkerRef.current.getElement().style.display = '';
       const snapshot = cameraSnapshotRef.current;
@@ -754,9 +739,9 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMapReady, inTripActive, chainKey, tripRouteLine]);
 
-  // Follow camera + heading puck: on each live fix, move the puck (and rotate it
-  // to the heading); while following, ease the camera to the fix, tilted and
-  // turned to face the direction of travel. Reduced motion gets a flat jump.
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || !inTripActive || !navFrame) return;
@@ -772,8 +757,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     }
     if (headingDeg !== null) navPuckRef.current.setRotation(headingDeg);
 
-    // Follow was off, so the camera is wherever the user left it: the next fix
-    // has to move it, however small the step.
+    
+    
     if (!inTripFollowing) {
       followTargetRef.current = null;
       return;
@@ -781,8 +766,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     const bearing = headingDeg ?? map.getBearing();
     const last = followTargetRef.current;
     if (last !== null && haversineKm(last.coord, coord) < NAV_DEADBAND_KM) {
-      // Shortest angular distance, so a heading wobbling across north reads as
-      // the couple of degrees it is and not a near-full turn.
+      
+      
       const turned = Math.abs(((((last.bearing - bearing) % 360) + 540) % 360) - 180);
       if (turned < NAV_DEADBAND_HEADING_DEG) return; // jitter from a standstill
     }
@@ -799,10 +784,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     else map.easeTo({ ...camera, duration: NAV_EASE_MS, essential: true });
   }, [isMapReady, inTripActive, navFrame, inTripFollowing]);
 
-  // A manual pan/zoom/rotate/pitch (a real user gesture carries originalEvent;
-  // our own easeTo does not) drops camera-follow so the user can inspect the map;
-  // the recenter chip restores it. Pinch-zoom counts: without zoomstart the next
-  // fix, about a second later, would haul the map back to NAV_ZOOM.
+  
+  
+  
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || !inTripActive) return;

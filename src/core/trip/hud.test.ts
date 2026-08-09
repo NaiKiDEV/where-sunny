@@ -16,7 +16,6 @@ function fix(coord: LatLon, accuracyM: number | null = 12): RunFix {
   return { coord, accuracyM };
 }
 
-/** Deterministic ~40 m wobble around a parked position. */
 function jitter(center: LatLon, count: number): RunFix[] {
   return Array.from({ length: count }, (_, i) =>
     fix({
@@ -26,7 +25,6 @@ function jitter(center: LatLon, count: number): RunFix[] {
   );
 }
 
-/** Fixes along the way from one point to another, ending parked at `to`. */
 function travel(from: LatLon, to: LatLon): RunFix[] {
   const steps = 6;
   const enRoute = Array.from({ length: steps }, (_, i) =>
@@ -38,9 +36,6 @@ function travel(from: LatLon, to: LatLon): RunFix[] {
   return [...enRoute, fix(to), fix(to)];
 }
 
-// Home -> A -> B -> Home. Home is both the origin anchor and the final stop, so
-// the closing chain leg ends where the drive began - the shape that made the old
-// geometry-only HUD report "finished" before the car had moved.
 const HOME: LatLon = { lat: 0.5, lon: 0.5 };
 const A = stop('a', 0, 0);
 const B = stop('b', 1, 0);
@@ -51,11 +46,6 @@ function loopChain(): LatLon[] {
   return [HOME, ...LOOP_STOPS.map((s) => ({ lat: s.place.lat, lon: s.place.lon }))];
 }
 
-/**
- * Fold every fix in, deriving the HUD after each one. Mirrors the component: one
- * fix in, one frame out, so an assertion can cover a whole session rather than
- * only its final state.
- */
 function replay(
   run: TripRun,
   stops: TripStop[],
@@ -83,14 +73,11 @@ describe('deriveTripHud parked at the home stop of a loop', () => {
       expect(hud.stopNumber).toBe(1);
       expect(hud.stopCount).toBe(3);
       expect(hud.nextStop?.placeKey).toBe('a');
-      // ~78 km to stop A. The bug reported ~0: the closing leg ends underfoot.
       expect(hud.distanceToNextKm).toBeGreaterThan(50);
     }
   });
 
   it('exercises the guard: the projection really does snap to the closing leg here', () => {
-    // Without this the scenario above could pass for the wrong reason - a session
-    // where the projection happened to stay on leg 0 never touches the fallback.
     const chain = loopChain();
     const { frames } = replay(startRun(LOOP_STOPS, HOME), LOOP_STOPS, chain, jitter(HOME, 120));
 
@@ -106,8 +93,6 @@ describe('deriveTripHud parked at the home stop of a loop', () => {
 });
 
 describe('deriveTripHud distance guard', () => {
-  // The exact loop from progress.test.ts: parked 47 m from home, which is both
-  // chain vertex 0 and chain vertex 3.
   const GUARD_A = stop('a', 0, 1);
   const GUARD_B = stop('b', 1, 1);
   const GUARD_HOME = stop('home', 0, 0);
@@ -124,13 +109,10 @@ describe('deriveTripHud distance guard', () => {
     const run = startRun(GUARD_STOPS, PARKED);
     const hud = deriveTripHud({ run, stops: GUARD_STOPS, chain: GUARD_CHAIN, live: PARKED });
 
-    // Precondition: the projection chose the closing leg, so its own "distance to
-    // next" is measuring home - a stop the driver has not driven to yet.
     expect(hud.cursor).toBe(0);
     expect(hud.progress!.nextVertexIndex).toBe(3);
     expect(hud.progress!.directDistanceToNextKm).toBeLessThan(0.1);
 
-    // The guard: the HUD measures the cursor stop, not the projected vertex.
     expect(hud.distanceToNextKm).toBeCloseTo(haversineKm(PARKED, GUARD_A.place), 9);
     expect(hud.distanceToNextKm).toBeGreaterThan(100);
   });
@@ -145,8 +127,6 @@ describe('deriveTripHud distance guard', () => {
   });
 
   it('never reports the projected distance, which clamps to 0 at a segment end', () => {
-    // A degree past stop A along the leg: the projection clamps to t=1 and calls
-    // the remaining leg distance 0, while the driver is 111 km beyond the vertex.
     const overshoot: LatLon = { lat: 0, lon: 2 };
     const run: TripRun = { cursor: 0, arrivals: {}, departed: true, nearFixes: 0 };
     const hud = deriveTripHud({ run, stops: GUARD_STOPS, chain: GUARD_CHAIN, live: overshoot });
@@ -175,7 +155,6 @@ describe('deriveTripHud over a full drive', () => {
       reached.push(played.frames[played.frames.length - 1]);
     }
 
-    // Arrived at A: cursor on B, two of three behind us, still not finished.
     expect(reached[0].cursor).toBe(1);
     expect(reached[0].nextStop?.placeKey).toBe('b');
     expect(reached[0].stopNumber).toBe(2);
@@ -186,7 +165,6 @@ describe('deriveTripHud over a full drive', () => {
     expect(reached[1].afterNextName).toBeNull();
     expect(reached[1].tripComplete).toBe(false);
 
-    // Home again, this time having actually driven the loop.
     expect(reached[2].cursor).toBe(3);
     expect(reached[2].nextStop).toBeNull();
     expect(reached[2].noStopsLeft).toBe(true);
@@ -194,7 +172,6 @@ describe('deriveTripHud over a full drive', () => {
     expect(reached[2].finalStopName).toBe('HOME');
     expect(reached[2].distanceToNextKm).toBeNull();
 
-    // And it was false for every single frame before that one.
     const completeBefore = all.slice(0, -1).filter((hud) => hud.tripComplete);
     expect(completeBefore).toEqual([]);
   });
@@ -207,7 +184,6 @@ describe('deriveTripHud over a full drive', () => {
     for (let i = 1; i < enRoute.length; i++) {
       expect(enRoute[i]).toBeLessThan(enRoute[i - 1]);
     }
-    // Whole loop from the driveway: 78 + 111 + 78 km, give or take the projection.
     expect(frames[0].remainingKm).toBeGreaterThan(250);
   });
 });
@@ -228,7 +204,6 @@ describe('deriveTripHud with the last stop skipped', () => {
     expect(hud.tripComplete).toBe(false);
     expect(hud.distanceToNextKm).toBeNull();
     expect(hud.remainingKm).toBeNull();
-    // The header still reads "Stop 3 of 3" rather than running past the count.
     expect(hud.stopNumber).toBe(3);
   });
 });

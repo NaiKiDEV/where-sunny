@@ -3,7 +3,6 @@ import { windowDates } from '../scoring/window';
 import type { WindowId } from '../types';
 import { matchingWindow, resolveTravelRange, stayWindow, windowRange } from './presets';
 
-// 2026-07-10 is a Friday.
 const FRIDAY = new Date(2026, 6, 10, 15, 30);
 const SUNDAY = new Date(2026, 6, 12);
 const ALL_WINDOWS: WindowId[] = ['today', 'tomorrow', 'weekend', 'week'];

@@ -79,7 +79,6 @@ describe('reduceNormals', () => {
 
   it('counts wet days at the 1 mm threshold, averaged per year', () => {
     const { monthly } = reduceNormals(daily);
-    // Two wet January days (5 mm, 2 mm) across two years; July's 0.5 mm is dry.
     expect(monthly[0].rainDays).toBe(1);
     expect(monthly[6].rainDays).toBe(0);
   });
@@ -175,7 +174,6 @@ describe('monthScore / bestMonths', () => {
     const monthly = Array.from({ length: 12 }, (_, idx) =>
       normal({
         month: idx + 1,
-        // peak appeal in May–July, dreary winter
         avgTmax: 24 - Math.abs(idx + 1 - 6) * 3,
         rainDays: 4 + Math.abs(idx + 1 - 6) * 2,
         sunshineHoursPerDay: 10 - Math.abs(idx + 1 - 6),

@@ -12,18 +12,10 @@ import { useBannedFilter } from './useBannedFilter';
 import { forecastQueryKey } from './forecastKeys';
 import { useTravelDates } from './useTravelDates';
 
-/**
- * Origin is snapped to a ~1 km grid before it enters the query pipeline, so
- * GPS jitter neither refetches forecasts nor shifts distances between renders.
- */
+
 const ORIGIN_GRID_STEP = 0.01;
 
-/**
- * Forecasts are zipped to candidates by array position, so the cache entry
- * must be bound to the exact candidate set it was fetched for - a city
- * dataset update between visits would otherwise misalign persisted forecasts
- * against freshly computed candidates.
- */
+
 function candidateSetKey(candidates: Candidate[]): string {
   let hash = 5381;
   for (const candidate of candidates) {
@@ -71,20 +63,20 @@ export function useSunnyPlaces(): SunnyPlacesResult {
 
   const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  // One fetch per (origin cell, tier, horizon) serves every span that ends
-  // inside it, so the four presets still share a single 7-day response and only
-  // a range reaching past day 7 widens it. Index 0 is always the origin.
-  //
-  // The query stays MOUNTED during the In-Trip drive view (so leaving it is
-  // instant) but stops refetching on focus: coming back from a lock screen
-  // mid-drive would otherwise spend 373-508 kB of cellular data at 7 days (and
-  // ~2.3x that at 16) re-fetching up to 300 candidates for a list nobody can see.
-  //
-  // An empty `dates` means the span sits wholly outside the forecast horizon,
-  // so nothing in the response could be scored - and forecastDaysForRange has
-  // already widened the request to its 16-day maximum, making this the single
-  // most expensive fetch the app can make. Gated, not unmounted: the cached
-  // response is still there the moment the range comes back in reach.
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   const forecastQuery = useQuery({
     queryKey: forecastQueryKey(
       'forecasts',
@@ -102,8 +94,8 @@ export function useSunnyPlaces(): SunnyPlacesResult {
   const comfort = useAppStore((s) => s.comfort);
   const { codes, isBanned } = useBannedFilter();
 
-  // Built-in bans are stripped from the bundled dataset upstream; this drops the
-  // user's own picks reactively (`codes` in the deps repaints on a ban change).
+  
+  
   const results = useMemo(() => {
     if (!forecastQuery.data) return [];
     return rankPlaces(candidates, forecastQuery.data.slice(1), dates, comfort).filter(

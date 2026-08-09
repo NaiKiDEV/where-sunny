@@ -15,7 +15,7 @@ import { scoreWord } from '../../lib/scoreLabel';
 import { useAppStore } from '../../state/store';
 import { SCORE_PART_META } from './scoreParts';
 
-/** "6 h wet · 12 mm" - whichever of the two readings the forecast carries. */
+
 function rainAmountDetail(day: ScoredDay, system: UnitSystem): string {
   const isDry = !day.precipHours && !day.precipSum;
   if (isDry) return 'no rain in the forecast';
@@ -57,18 +57,7 @@ function partDetail(
   }
 }
 
-/**
- * The score receipt: every factor of the exact formula as points with a bar,
- * so the number is never a black box.
- *
- * Bar colour is driven by the sign of the contribution, not by which factor it
- * is (design node qgX4L: every positive part is flat $amber, a negative one
- * switches to $score-0). The per-factor palette this used to draw made five
- * different colours out of one question - "did this help or hurt?" - which the
- * reader then had to decode from the sign anyway. SCORE_PART_META.barClass
- * survives for the "how it works" explainer, where the factors ARE the
- * subject and telling them apart is the point.
- */
+
 export function ScoreBreakdown({ day }: { day: ScoredDay }) {
   const comfort = useAppStore((s) => s.comfort);
   const unit = useAppStore((s) => s.unit);

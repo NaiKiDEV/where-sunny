@@ -9,7 +9,6 @@ import {
   todayIsoDate,
 } from './horizon';
 
-// Everything is anchored on this "today" so the tests never depend on the clock.
 const TODAY = '2026-08-01';
 
 describe('HORIZON_DAYS', () => {

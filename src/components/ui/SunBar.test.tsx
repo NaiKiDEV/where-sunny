@@ -5,7 +5,6 @@ import { SunBar } from './SunBar';
 
 afterEach(cleanup);
 
-/** Reads the inline custom property the fill's height is driven by. */
 function fillHeightPct(container: HTMLElement): string {
   const fill = container.querySelector('.sun-bar-fill') as HTMLElement;
   return fill.style.getPropertyValue('--sun-bar-fill');

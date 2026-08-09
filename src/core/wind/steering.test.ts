@@ -60,7 +60,6 @@ describe('pickHourIndex', () => {
 
 describe('movementBearing', () => {
   it('reverses the from-direction into a toward-bearing', () => {
-    // Wind FROM the west (270°) carries rain TO the east (90°).
     expect(movementBearing(270)).toBe(90);
     expect(movementBearing(0)).toBe(180);
   });

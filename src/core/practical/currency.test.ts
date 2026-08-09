@@ -12,7 +12,6 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
 }
 
-/** Every officially assigned ISO 3166-1 alpha-2 code (249). */
 /* prettier-ignore */
 const ISO_3166_ALPHA2 = (
   'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ ' +

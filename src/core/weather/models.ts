@@ -3,11 +3,6 @@ import { DAILY_VARS, FORECAST_DAYS, mapDaily, systemTimeZone, type OpenMeteoDail
 
 const API_BASE = 'https://api.open-meteo.com/v1/forecast';
 
-/**
- * Independent global forecast models, queried per-place for the detail view.
- * When they agree, the forecast is trustworthy; when they don't, no single
- * provider (including a local one) deserves blind trust.
- */
 export const FORECAST_MODELS = [
   { id: 'ecmwf_ifs025', label: 'ECMWF' },
   { id: 'gfs_seamless', label: 'GFS' },
@@ -40,7 +35,6 @@ export function buildModelsUrl(coord: LatLon, days = FORECAST_DAYS, timezone = '
   return `${API_BASE}?${params}`;
 }
 
-/** Multi-model responses suffix every daily array with the model id. */
 export function parseModelsResponse(json: unknown): ModelForecast[] {
   const daily = (json as { daily?: Record<string, unknown> }).daily ?? {};
   return FORECAST_MODELS.map(({ id, label }) => {

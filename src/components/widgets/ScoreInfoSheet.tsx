@@ -6,16 +6,10 @@ import { SCORE_PART_META } from "../panel/scoreParts";
 import { useAppStore } from "../../state/store";
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
 
-/** Longest lever, so every bar reads as a share of the strongest factor. */
 const MAX_INFLUENCE = Math.max(
   ...SCORE_FACTORS.map((factor) => factor.influence),
 );
 
-/**
- * The "how the Sunny Score works" screen: a transparent, plain-language tour of
- * the exact formula. Everything it shows is derived from the scoring weights
- * (see core/scoring/model), so it always matches the number on every card.
- */
 export function ScoreInfoSheet() {
   const isOpen = useAppStore((s) => s.scoreInfoOpen);
   const close = useAppStore((s) => s.closeScoreInfo);
@@ -26,10 +20,6 @@ export function ScoreInfoSheet() {
 
   if (!isOpen) return null;
 
-  // Portal to <body> so the modal escapes the .app stacking context (.app is
-  // position:fixed, which traps its children's z-index). On mobile the results
-  // panel is a vaul drawer portaled to <body> at --z-panel; only by sharing that
-  // top-level context can this backdrop's --z-overlay actually paint above it.
   return createPortal(
     <div className="score-info-backdrop" onClick={close}>
       <div

@@ -1,18 +1,8 @@
-/**
- * OSRM demo-server routing client (docs/plans/travel-ready.md §5). Free, no
- * key, CORS `*`. Fair use: fetch only from explicit one-shot surfaces (detail
- * open, trips view) and cache aggressively - never per result-grid item. One
- * request returns one leg per consecutive coordinate pair, so a whole trip is
- * a single call. OSRM paths take lon,lat order - the classic trap. Fetching
- * injects `fetchImpl` for tests; URL building and parsing are pure helpers.
- */
 import { haversineKm } from '../geo';
 import type { LatLon } from '../types';
 
 const OSRM_BASE = 'https://router.project-osrm.org/route/v1/driving';
-/** 4 dp ≈ 11 m - ample routing precision, stable cache keys. */
 const COORD_DECIMALS = 4;
-/** Straight-line chain length beyond which it's flight territory - skip the request. */
 const MAX_DRIVE_CHAIN_KM = 2000;
 
 const SECONDS_PER_MINUTE = 60;
@@ -23,25 +13,15 @@ export interface DriveLeg {
   km: number;
 }
 
-/**
- * The driven path as `[lon, lat]` positions - OSRM/GeoJSON order, ready to hand
- * straight to a MapLibre LineString without re-ordering.
- */
 export type RouteGeometry = [number, number][];
 
 export interface DriveRoute {
   legs: DriveLeg[];
   totalMinutes: number;
   totalKm: number;
-  /**
-   * The road the legs were measured along, or null when OSRM sent nothing
-   * usable. Null is not a failure: the legs stay valid and callers fall back to
-   * the straight-line chain rather than drawing nothing.
-   */
   geometry: RouteGeometry | null;
 }
 
-/** Boundary validation for the routed URL: fail fast on malformed input. */
 function assertRoutable(coords: LatLon[]): void {
   if (coords.length < 2) {
     throw new Error(`Drive route needs at least 2 coordinates, got ${coords.length}`);
@@ -53,32 +33,17 @@ function assertRoutable(coords: LatLon[]): void {
   }
 }
 
-/** Stable `lon,lat;lon,lat` path from 4-dp-rounded coords - shared by the URL and cache keys. */
 export function driveCoordKey(coords: LatLon[]): string {
   return coords
     .map((c) => `${c.lon.toFixed(COORD_DECIMALS)},${c.lat.toFixed(COORD_DECIMALS)}`)
     .join(';');
 }
 
-/**
- * Routed URL for the chain. `overview=simplified` returns the driven road at
- * map-drawing detail so the line on the map is the same journey the panel's
- * distance and drive time describe - the two used to contradict each other,
- * with a straight leg cutting across water beside an accurate road distance.
- * `geometries=geojson` costs a few more bytes than polyline and saves shipping
- * a decoder. Same request count either way.
- */
 export function buildDriveRouteUrl(coords: LatLon[]): string {
   assertRoutable(coords);
   return `${OSRM_BASE}/${driveCoordKey(coords)}?overview=simplified&geometries=geojson`;
 }
 
-/**
- * Whether a coordinate chain is plausibly drive-planning territory: at least
- * two finite coords whose summed straight-line distance stays within
- * 2,000 km. A gate, not a validator - malformed input answers false so
- * callers (the hook) simply skip the request.
- */
 export function isWithinDriveRange(coords: LatLon[]): boolean {
   if (coords.length < 2) return false;
   if (coords.some(({ lat, lon }) => !Number.isFinite(lat) || !Number.isFinite(lon))) return false;
@@ -103,12 +68,6 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-/**
- * A GeoJSON LineString from OSRM → `[lon, lat]` positions, or null for anything
- * else. Deliberately tolerant: geometry is decoration over the legs, so a
- * surprising shape degrades to "draw the straight line" instead of discarding
- * a perfectly good set of distances and drive times.
- */
 export function parseRouteGeometry(value: unknown): RouteGeometry | null {
   if (typeof value !== 'object' || value === null) return null;
   const { type, coordinates } = value as { type?: unknown; coordinates?: unknown };
@@ -121,7 +80,6 @@ export function parseRouteGeometry(value: unknown): RouteGeometry | null {
     if (!isFiniteNumber(lon) || !isFiniteNumber(lat)) return null;
     positions.push([lon, lat]);
   }
-  // A single point draws nothing; treat it as no geometry so callers fall back.
   return positions.length >= 2 ? positions : null;
 }
 
@@ -129,18 +87,10 @@ function toMinutes(seconds: number): number {
   return Math.round(seconds / SECONDS_PER_MINUTE);
 }
 
-/** One decimal keeps short hops meaningful ("55.5 km") without false precision. */
 function toKm(meters: number): number {
   return Math.round((meters / METERS_PER_KM) * 10) / 10;
 }
 
-/**
- * Route payload → DriveRoute, or null for anything OSRM-shaped-but-unusable:
- * `code !== "Ok"`, missing/empty routes, a leg count that doesn't match the
- * requested chain, or non-finite numbers. Totals come from the route-level
- * sums, not re-added rounded legs. A missing or malformed geometry only nulls
- * `geometry` - the timings and distances are what callers mostly need.
- */
 export function parseDriveRoute(json: unknown, expectedLegs: number): DriveRoute | null {
   const body = json as OsrmRouteJson;
   if (body.code !== 'Ok') return null;
@@ -161,12 +111,6 @@ export function parseDriveRoute(json: unknown, expectedLegs: number): DriveRoute
   };
 }
 
-/**
- * Driven route across the coordinate chain, or null whenever OSRM can't
- * answer (non-OK HTTP, `code !== "Ok"`, leg-count mismatch, network failure)
- * - callers silently fall back to the existing straight-line display. Throws
- * only on boundary-invalid input (fewer than 2 coords, non-finite numbers).
- */
 export async function fetchDriveRoute(
   coords: LatLon[],
   fetchImpl: typeof fetch = fetch,

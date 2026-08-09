@@ -24,7 +24,7 @@ const BANNED_HATCH_LAYER = 'banned-countries-hatch';
 const BANNED_OUTLINE_LAYER = 'banned-countries-outline';
 const BAN_HATCH_IMAGE = 'ban-hatch';
 
-// Shared red for the "blocked out" country overlay: translucent fill, ✕ hatch, hard border.
+
 const BANNED_RED = '#d1332e';
 const BAN_HATCH_SIZE = 16;
 
@@ -32,23 +32,23 @@ const AIRPORTS_SOURCE = 'airports';
 export const AIRPORT_ICONS_LAYER = 'airport-icons';
 const AIRPORT_LABELS_LAYER = 'airport-labels';
 const AIRPORT_ICON = 'airport-plane';
-// Below this zoom, collision detection thins the icon field so planes don't
-// carpet the continental view; at/above it every icon stays put, so an airport
-// you're zooming toward never vanishes before you arrive.
+
+
+
 const AIRPORT_DECLUTTER_MAX_ZOOM = 6;
-// Cool sky-blue so airports read as a transport reference layer, clearly distinct
-// from the gold sun-score circles. Matches --color-sky in tokens.css.
+
+
 const AIRPORT_BLUE = '#2f6ea6';
-// Quiet (any non-flight mode): only large airports show a code label, and only
-// once zoomed in. Emphasized (flight mode): every airport with a code is labelled.
+
+
 const AIRPORT_LABEL_FILTER_QUIET = ['all', ['get', 'large'], ['!=', ['get', 'iata'], '']];
 const AIRPORT_LABEL_FILTER_EMPHASIZED = ['!=', ['get', 'iata'], ''];
 
-// 1×1 transparent placeholder the image source starts on before a field is
-// computed. Generated via canvas (RGBA) rather than a hand-written base64 blob:
-// MapLibre v5 decodes `image` sources with createImageBitmap(), which throws
-// "The source image could not be decoded" on a minimal grayscale+alpha PNG. A
-// canvas-encoded RGBA PNG decodes cleanly - the same path the field image uses.
+
+
+
+
+
 function transparentPng(): string {
   const canvas = document.createElement('canvas');
   canvas.width = 1;
@@ -62,8 +62,8 @@ const PLACEHOLDER_COORDS: [[number, number], [number, number], [number, number],
   [-1, -1],
 ];
 
-// Density → color ramps for the weather wash. Transparent at the low end so the
-// base map shows through, saturating toward the mode's signature hue.
+
+
 const SUN_RAMP: unknown[] = [
   'interpolate',
   ['linear'],
@@ -83,7 +83,7 @@ const RAIN_RAMP: unknown[] = [
   1, 'rgba(40, 90, 150, 0.82)',
 ];
 
-// value (0–100 on the active property) → heatmap weight (0–1)
+
 const weightExpression = (prop: 'sun' | 'wet'): unknown[] => [
   'interpolate',
   ['linear'],
@@ -92,29 +92,22 @@ const weightExpression = (prop: 'sun' | 'wet'): unknown[] => [
   100, 1,
 ];
 
-/** Ranks up to this get full labeled circles at every zoom; the rest are dots until zoomed in. */
+
 const TOP_RANKS = 12;
 const REST_LABEL_MIN_ZOOM = 7;
 
 const EMPTY_COLLECTION: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
-/**
- * Selection rides on MapLibre feature state rather than a feature property, so a
- * tap repaints instead of re-serializing, re-tiling and re-laying out all ~300
- * features. Feature state is paint-only: filters and layout properties (the
- * symbol filters, `text-size`) cannot read it, which is why the selected score
- * label gets its own one-feature source below. A factory, not a shared constant,
- * so no two expression trees hold the same array.
- */
+
 const isSelected = (): unknown[] => ['boolean', ['feature-state', 'selected'], false];
 
 const topTierTerms = (): unknown[][] => [
   ['<=', ['get', 'rank'], TOP_RANKS],
   ['==', ['get', 'kind'], 'pin'],
 ];
-/** Data-only tier test, safe inside a filter. */
+
 const isTopTier: unknown[] = ['any', ...topTierTerms()];
-/** The same test for paint, where a selected place also counts as top tier. */
+
 const isTopTierOrSelected = (): unknown[] => ['any', ...topTierTerms(), isSelected()];
 
 function radiusExpression(restRadius: number): unknown[] {
@@ -130,11 +123,7 @@ function radiusExpression(restRadius: number): unknown[] {
   ];
 }
 
-/**
- * Register the ✕ cross-hatch used by the banned-country fill, once. Drawn on a
- * small transparent canvas (two diagonals in semi-opaque red) and added at 2×
- * pixel ratio so it stays crisp. No-op if the image already exists.
- */
+
 function registerBanHatch(map: MapLibreMap): void {
   if (map.hasImage(BAN_HATCH_IMAGE)) return;
   const canvas = document.createElement('canvas');
@@ -156,14 +145,14 @@ function registerBanHatch(map: MapLibreMap): void {
 
 export function addMapLayers(map: MapLibreMap): void {
   map.addSource(RADIUS_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
-  // promoteId makes each place's own key its feature id, which is what
-  // setFeatureState addresses when the selection changes.
+  
+  
   map.addSource(PLACES_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION, promoteId: 'key' });
   map.addSource(SELECTED_PLACE_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
   map.addSource(BANNED_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
 
-  // Added first so the wash sits above the base map but beneath the radius
-  // ring, score circles, and pins. Starts hidden; applyOverlay() reveals it.
+  
+  
   map.addLayer({
     id: WEATHER_HEATMAP_LAYER,
     type: 'heatmap',
@@ -172,7 +161,7 @@ export function addMapLayers(map: MapLibreMap): void {
     paint: {
       'heatmap-weight': weightExpression('sun') as never,
       'heatmap-color': SUN_RAMP as never,
-      // Big radius blends sparse cities into a smooth field; grows with zoom.
+      
       'heatmap-radius': [
         'interpolate',
         ['linear'],
@@ -186,8 +175,8 @@ export function addMapLayers(map: MapLibreMap): void {
     },
   });
 
-  // Interpolated field: a geo-anchored image, updated in place as data changes.
-  // Also below the pins; only one of heatmap/field is ever visible at a time.
+  
+  
   map.addSource(WEATHER_FIELD_SOURCE, {
     type: 'image',
     url: transparentPng(),
@@ -217,9 +206,9 @@ export function addMapLayers(map: MapLibreMap): void {
     },
   });
 
-  // Banned countries are "blocked out": sits above the base map + weather wash
-  // but below the place circles/labels, so pins stay legible on top. Filled
-  // lazily from public/data/countries.json (see updateBannedCountries).
+  
+  
+  
   registerBanHatch(map);
   map.addLayer({
     id: BANNED_FILL_LAYER,
@@ -255,8 +244,8 @@ export function addMapLayers(map: MapLibreMap): void {
     source: PLACES_SOURCE,
     paint: {
       'circle-color': scoreStepExpression('score') as never,
-      // ["zoom"] may only drive a top-level interpolate, so the kind/rank
-      // branching repeats per zoom stop with a different long-tail dot size
+      
+      
       'circle-radius': [
         'interpolate',
         ['linear'],
@@ -286,8 +275,8 @@ export function addMapLayers(map: MapLibreMap): void {
     'symbol-sort-key': ['-', 100, ['get', 'score']] as never,
   };
   const symbolPaint = { 'text-color': scoreTextStepExpression('score') as never };
-  // The selected place's score is drawn larger by its own layer below, so the
-  // ranked layers step aside rather than double-printing the same number.
+  
+  
   const hideWhenSelected = { 'text-opacity': ['case', isSelected(), 0, 1] as never };
 
   map.addLayer({
@@ -299,7 +288,7 @@ export function addMapLayers(map: MapLibreMap): void {
     paint: { ...symbolPaint, ...hideWhenSelected },
   });
 
-  // long-tail labels only appear once zoomed in enough to have room
+  
   map.addLayer({
     id: PLACE_SCORES_REST_LAYER,
     type: 'symbol',
@@ -310,11 +299,11 @@ export function addMapLayers(map: MapLibreMap): void {
     paint: { ...symbolPaint, ...hideWhenSelected },
   });
 
-  // The open place's score, a size up and readable at every zoom - including for
-  // a long-tail place whose ranked label is still below REST_LABEL_MIN_ZOOM. Its
-  // own single-feature source keeps the emphasis out of the filters and layout
-  // properties that feature state cannot reach. Placement is ignored: it lands
-  // exactly where the label it replaces sat, so it must not push anything around.
+  
+  
+  
+  
+  
   map.addLayer({
     id: PLACE_SCORE_SELECTED_LAYER,
     type: 'symbol',
@@ -328,7 +317,7 @@ export function addMapLayers(map: MapLibreMap): void {
   });
 }
 
-/** Cloud+rain "wetness" (0–100) for the best day: overcast and rain-likely = high. */
+
 function wetness(scored: ScoredPlace): number {
   const cloud = scored.best.cloudCoverMean;
   const rain = scored.best.precipProbMax;
@@ -339,13 +328,7 @@ function setLayerVisible(map: MapLibreMap, id: string, visible: boolean): void {
   if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
 }
 
-/**
- * Cross-fade duration (ms) for overlay layers toggling on/off, so ambient layers
- * ease in/out via paint opacity instead of popping. Mirrors the --dur-slow token
- * (320ms) and collapses to 0 under prefers-reduced-motion, so those users get the
- * instant toggle instead of a transition (ANIMATION-LANGUAGE §8). Shared by the
- * radar and wind-arrow layers.
- */
+
 export function overlayFadeMs(): number {
   const prefersReduced =
     typeof window !== 'undefined' &&
@@ -354,17 +337,13 @@ export function overlayFadeMs(): number {
   return prefersReduced ? 0 : 320;
 }
 
-// Field encodes finish asynchronously, so a slow one must never paint over a
-// newer result; every updateOverlay call invalidates the one before it.
+
+
 let fieldToken = 0;
-// The object url the image source is currently showing, revoked once superseded.
+
 let appliedFieldUrl: string | null = null;
 
-/**
- * Drive the weather wash from the current mode + style. Only one renderer is
- * ever visible: 'glow' uses the GPU heatmap, 'field' rebuilds the interpolated
- * image from the same points. Both sit below the pins.
- */
+
 export function updateOverlay(
   map: MapLibreMap,
   results: ScoredPlace[],
@@ -405,17 +384,17 @@ export function updateOverlay(
           return;
         }
         source.updateImage({ url: image.url, coordinates: image.coordinates });
-        // updateImage aborts any load still in flight, so the url it replaces is
-        // free the moment this returns.
+        
+        
         releaseFieldUrl(appliedFieldUrl);
         appliedFieldUrl = image.url;
         setLayerVisible(map, WEATHER_FIELD_LAYER, true);
       } catch {
-        // map torn down while the encode was pending - nothing left to paint
+        
         if (image && image.url !== appliedFieldUrl) releaseFieldUrl(image.url);
       }
     })
-    // The wash is ambient: a failed rasterize leaves the last field in place.
+    
     .catch(() => {});
 }
 
@@ -427,9 +406,9 @@ function placeFeature(scored: ScoredPlace, rank: number) {
       key: scored.place.key,
       kind: scored.place.kind,
       score: scored.score,
-      // Field values for the weather wash (0–100): the score for the sun mode,
-      // a cloud+rain blend for the rain mode. Both ride along so switching modes
-      // never needs new data.
+      
+      
+      
       sun: scored.score,
       wet: wetness(scored),
       rank,
@@ -442,7 +421,7 @@ export function updatePlaces(map: MapLibreMap, results: ScoredPlace[], pinned: S
   const source = map.getSource(PLACES_SOURCE) as GeoJSONSource | undefined;
   if (!source) return;
 
-  // ascending score so the sunniest circles paint on top; pins last of all
+  
   const features = [...results]
     .map((scored, i) => ({ scored, rank: i + 1 }))
     .sort((a, b) => a.scored.score - b.scored.score)
@@ -452,15 +431,10 @@ export function updatePlaces(map: MapLibreMap, results: ScoredPlace[], pinned: S
   source.setData({ type: 'FeatureCollection', features });
 }
 
-/**
- * Mark the open place. The circles read the selection from feature state, so the
- * whole 300-feature collection stays untouched on a tap; only the one-feature
- * label source is rewritten, to draw the emphasized score that filters and
- * layout properties cannot express. Pass null to clear.
- */
+
 export function updateSelectedPlace(map: MapLibreMap, selected: ScoredPlace | null): void {
   if (!map.getSource(PLACES_SOURCE)) return;
-  // Clearing the whole source's state needs no bookkeeping of the previous key.
+  
   map.removeFeatureState({ source: PLACES_SOURCE });
   if (selected) map.setFeatureState({ source: PLACES_SOURCE, id: selected.place.key }, { selected: true });
 
@@ -473,10 +447,10 @@ export function updateSelectedPlace(map: MapLibreMap, selected: ScoredPlace | nu
   );
 }
 
-// The plane icon is drawn once at 44px on a 2× canvas → ~22px natural. On-map
-// size is then a fraction of that: small hubs stay quiet, large hubs run a touch
-// bigger, and flight mode scales everything up. `large` is a per-stop `case` so a
-// single top-level zoom `interpolate` carries the size (MapLibre allows only one).
+
+
+
+
 function airportIconSize(emphasized: boolean): unknown[] {
   const lg = emphasized ? [0.62, 0.98] : [0.44, 0.68];
   const md = emphasized ? [0.5, 0.82] : [0.34, 0.5];
@@ -493,12 +467,7 @@ function airportIconSize(emphasized: boolean): unknown[] {
 
 const PLANE_PX = 44;
 
-/**
- * Register the sky-blue plane glyph (Material "flight" path) once, drawn on a 2×
- * canvas with a white halo so it reads over land or sea. A distinct silhouette —
- * not just a colored dot — is what sets airports apart from the sun-score circles.
- * No-op if already registered.
- */
+
 function registerPlaneIcon(map: MapLibreMap): void {
   if (map.hasImage(AIRPORT_ICON)) return;
   const canvas = document.createElement('canvas');
@@ -524,15 +493,7 @@ function registerPlaneIcon(map: MapLibreMap): void {
   if (!map.hasImage(AIRPORT_ICON)) map.addImage(AIRPORT_ICON, image, { pixelRatio: 2 });
 }
 
-/**
- * Airports render as a distinct sky-blue plane-icon reference layer, always
- * present but inserted beneath the sun-score circles so ranked places stay
- * dominant. While far out, collision detection thins the field so planes never
- * carpet the map — large hubs win ties via `symbol-sort-key`; from
- * {@link AIRPORT_DECLUTTER_MAX_ZOOM} in, every icon stays visible so you never
- * lose one mid-zoom. Flight mode brings them forward via {@link updateAirportEmphasis}.
- * Call after addMapLayers so PLACE_CIRCLES_LAYER exists to anchor the insertion.
- */
+
 export function addAirportLayers(map: MapLibreMap): void {
   registerPlaneIcon(map);
   map.addSource(AIRPORTS_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
@@ -544,10 +505,10 @@ export function addAirportLayers(map: MapLibreMap): void {
       layout: {
         'icon-image': AIRPORT_ICON,
         'icon-size': airportIconSize(false) as never,
-        // Declutter only while far out; once zoomed in, let every plane stay.
+        
         'icon-allow-overlap': ['step', ['zoom'], false, AIRPORT_DECLUTTER_MAX_ZOOM, true] as never,
         'icon-padding': 3,
-        // Large hubs sort first, so collisions drop the smaller field first.
+        
         'symbol-sort-key': ['case', ['get', 'large'], 0, 1] as never,
       },
       paint: {
@@ -581,11 +542,7 @@ export function addAirportLayers(map: MapLibreMap): void {
   );
 }
 
-/**
- * Refresh the airport layer's data. Kept apart from {@link updateAirportEmphasis}
- * because the dataset is 4,000+ features: a tier switch must not pay to rebuild
- * and re-tile all of them just to resize the icons.
- */
+
 export function updateAirports(map: MapLibreMap, airports: Airport[]): void {
   const source = map.getSource(AIRPORTS_SOURCE) as GeoJSONSource | undefined;
   if (!source) return;
@@ -599,11 +556,7 @@ export function updateAirports(map: MapLibreMap, airports: Airport[]): void {
   });
 }
 
-/**
- * Set the airport layer's emphasis. `emphasized` (flight mode) enlarges the plane
- * icons, raises their opacity, and labels every coded airport from a lower zoom;
- * otherwise airports stay a quiet reference layer.
- */
+
 export function updateAirportEmphasis(map: MapLibreMap, emphasized: boolean): void {
   if (map.getLayer(AIRPORT_ICONS_LAYER)) {
     map.setLayoutProperty(AIRPORT_ICONS_LAYER, 'icon-size', airportIconSize(emphasized) as never);
@@ -618,7 +571,7 @@ export function updateAirportEmphasis(map: MapLibreMap, emphasized: boolean): vo
   }
 }
 
-/** Fill the banned-country overlay with the (already filtered) territories. */
+
 export function updateBannedCountries(map: MapLibreMap, data: FeatureCollection): void {
   const source = map.getSource(BANNED_SOURCE) as GeoJSONSource | undefined;
   if (!source) return;

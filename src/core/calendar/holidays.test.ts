@@ -121,7 +121,6 @@ describe('upcomingLongWeekends', () => {
 
   it('drops past weekends, sorts ascending, and caps to the limit', () => {
     const result = upcomingLongWeekends(WEEKENDS, '2026-07-12', 2);
-    // 2026-01-* is fully past; the 07-10→07-13 one is still ongoing so it stays.
     expect(result.map((w) => w.startDate)).toEqual(['2026-07-10', '2026-08-01']);
   });
 

@@ -1,14 +1,3 @@
-/**
- * Tide times from Open-Meteo Marine hourly sea_level_height_msl. A pure
- * local-extrema finder: neighbor comparison over the non-null series, with
- * plateau runs collapsing to their middle hour and series edges (hour 0/23)
- * counting when they beat their single neighbor. Feed it the full multi-day
- * series when available - extrema are found across day boundaries and then
- * filtered to the requested date, so midnight flanks don't fake events.
- * Silence gates live here too: an all-null / uncovered day and micro-tidal
- * coasts (daily range below 0.5 m, e.g. most of the Mediterranean) return
- * null so callers render nothing.
- */
 import type { SeaLevelHour } from './marine';
 
 export interface TideEvent {
@@ -19,14 +8,11 @@ export interface TideEvent {
 export interface TideDay {
   highs: TideEvent[];
   lows: TideEvent[];
-  /** Metres between the day's highest and lowest hourly water level. */
   range: number;
 }
 
-/** Below this daily range the tide is not worth mentioning at all. */
 export const MIN_TIDAL_RANGE_M = 0.5;
 
-/** At or above this (macro-tidal coasts) the range itself is a planning fact. */
 export const NOTABLE_TIDAL_RANGE_M = 4;
 
 interface SeaLevelPoint {
@@ -34,7 +20,6 @@ interface SeaLevelPoint {
   height: number;
 }
 
-/** A stretch of consecutive equal heights; extrema are judged run-to-run. */
 interface Run {
   start: number; // index into the compacted points, inclusive
   end: number;
@@ -67,19 +52,12 @@ function findExtrema(points: SeaLevelPoint[]): { highs: TideEvent[]; lows: TideE
     const isLow =
       (prev === undefined || run.height < prev) && (next === undefined || run.height < next);
     if (!isHigh && !isLow) return;
-    // A plateau's flat stretch is represented by its middle hour.
     const mid = points[Math.floor((run.start + run.end) / 2)];
     (isHigh ? highs : lows).push({ time: mid.time, height: run.height });
   });
   return { highs, lows };
 }
 
-/**
- * Highs, lows and tidal range for one local day (YYYY-MM-DD), or null when
- * there is nothing worth saying: no non-null hours on that day (inland, or
- * the series doesn't cover it), a daily range under MIN_TIDAL_RANGE_M, or a
- * day that never turns (needs at least one high and one low).
- */
 export function tidesForDay(hours: SeaLevelHour[], date: string): TideDay | null {
   const points = hours.filter((hour): hour is SeaLevelPoint => hour.height !== null);
 

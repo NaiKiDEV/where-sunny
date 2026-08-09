@@ -1,18 +1,9 @@
-/**
- * Open-Meteo Marine API client (free, no key, CORS). Shared by trip forecasts
- * (current sea temperature per stop) and the place-detail sea conditions
- * section (daily sea temperature + wave height, plus opt-in hourly sea-level
- * heights for tide times - detail path only, so per-stop trip probes stay
- * lean). Inland coordinates answer with HTTP 200 and all-null series
- * (historically also HTTP 400) - both mean "not coastal", never an error
- * worth surfacing. Fetchers inject `fetchImpl` for tests; parsing and banding
- * are pure helpers.
- */
+
 import type { LatLon } from '../types';
 
 const MARINE_BASE = 'https://marine-api.open-meteo.com/v1/marine';
 const MARINE_FORECAST_DAYS = 7;
-/** Above this a place cannot plausibly sit on a beach - skip the marine probe. */
+
 const MAX_COASTAL_ELEVATION_M = 50;
 
 const SWIM_FRESH_MIN_C = 18;
@@ -33,29 +24,22 @@ export interface SeaLevelHour {
   height: number | null; // metres relative to mean sea level, null inland
 }
 
-/**
- * The day series fetchMarineDaily resolves to. Structurally still a plain
- * MarineDay[] (existing callers keep working untouched); the hourly sea-level
- * series rides along as an optional extra field only when requested.
- */
+
 export interface MarineDaySeries extends Array<MarineDay> {
   seaLevels?: SeaLevelHour[];
 }
 
-/** Swim-comfort band for a daily max sea-surface temperature. */
+
 export type SwimBand = 'cold' | 'fresh' | 'pleasant' | 'warm';
 
-/** Wave-comfort band for a daily max wave height. */
+
 export type WaveComfort = 'calm' | 'moderate' | 'rough';
 
 export interface FetchMarineOptions {
   fetchImpl?: typeof fetch;
   days?: number;
   timezone?: string;
-  /**
-   * Also request hourly sea_level_height_msl (for tide times). Off by default
-   * so only the place-detail path pays for it - never the per-stop trip probes.
-   */
+  
   includeSeaLevel?: boolean;
 }
 
@@ -72,11 +56,7 @@ export function waveComfort(waveHeightM: number): WaveComfort {
   return 'rough';
 }
 
-/**
- * Cheap inland pre-filter so detail opens far from any coast never spend a
- * request on the marine endpoint. Unknown elevation stays eligible - the
- * API's null response settles it.
- */
+
 export function isLikelyCoastal(place: { elevation?: number }): boolean {
   return place.elevation === undefined || place.elevation <= MAX_COASTAL_ELEVATION_M;
 }
@@ -125,7 +105,7 @@ export function parseMarineDaily(json: unknown): MarineDay[] {
     .filter((day) => day.date !== '');
 }
 
-/** Hourly sea-level heights; times are already destination-local (timezone=auto). */
+
 export function parseSeaLevelHours(json: unknown): SeaLevelHour[] {
   const hourly = (json as MarineDailyJson).hourly ?? {};
   return (hourly.time ?? [])
@@ -136,12 +116,7 @@ export function parseSeaLevelHours(json: unknown): SeaLevelHour[] {
     .filter((hour) => hour.time !== '');
 }
 
-/**
- * Daily sea conditions for a coordinate, or null when the point is not
- * coastal (all-null series / non-OK response). Callers render nothing on
- * null rather than an error. With `includeSeaLevel` the same request also
- * carries the hourly sea-level series, exposed as `result.seaLevels`.
- */
+
 export async function fetchMarineDaily(
   coord: LatLon,
   options: FetchMarineOptions = {},
@@ -161,7 +136,7 @@ export async function fetchMarineDaily(
   return parsed;
 }
 
-/** Current sea-surface temperature for one or more coordinates (comma-separated). */
+
 export function buildMarineUrl(coords: LatLon[]): string {
   const params = new URLSearchParams({
     latitude: coords.map((c) => c.lat.toFixed(3)).join(','),
@@ -177,13 +152,13 @@ export function parseSeaTemp(json: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/** Multi-coordinate responses come back as an array, single ones as one object. */
+
 export function parseSeaTemps(json: unknown, count: number): (number | null)[] {
   const locations = (Array.isArray(json) ? json : [json]) as unknown[];
   return Array.from({ length: count }, (_, i) => parseSeaTemp(locations[i]));
 }
 
-/** A trip stop to probe: elevation (when known) decides whether it's worth a request. */
+
 export type SeaTempProbe = LatLon & { elevation?: number };
 
 async function probeTogether(
@@ -211,17 +186,7 @@ async function probeSeparately(
   return settled.map((r) => (r.status === 'fulfilled' ? r.value : null));
 }
 
-/**
- * Sea-surface temperature per stop; null where there's no sea data (i.e.
- * inland). Never an error worth surfacing.
- *
- * Obviously-inland stops are dropped by the elevation pre-filter before any
- * request (the same gate useMarine applies), and the rest go out as one
- * multi-coordinate call instead of one per stop. The endpoint can still 400
- * on an inland coordinate it doesn't model, which would take the whole batch
- * down with it - so a failed batch falls back to independent per-stop probes,
- * keeping the property that one inland stop cannot blank the coastal ones.
- */
+
 export async function fetchSeaTemps(
   coords: SeaTempProbe[],
   options: { fetchImpl?: typeof fetch } = {},

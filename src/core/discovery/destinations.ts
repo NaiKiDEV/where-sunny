@@ -1,34 +1,16 @@
 import { isEffectivelyBanned } from '../bannedCountries';
 
-/**
- * A hand-picked, reliably-sunny destination shown on the welcome screen and the
- * explore empty state to help first-run users who have no obvious origin in
- * mind. Bundled static data only - no network, no keys. Tapping one sets it as
- * the map origin (see SuggestedDestinations), reusing the whole scoring pipeline.
- */
 export interface CuratedDestination {
   name: string;
-  /** Full English country name, for display next to the flag. */
   country: string;
-  /** ISO 3166-1 alpha-2, uppercase. Drives the flag and the ban filter. */
   countryCode: string;
   lat: number;
   lon: number;
-  /** One-line "why go" note, surfaced as the chip tooltip. */
   blurb?: string;
-  /** Grouping label (e.g. "Mediterranean"); entries render under their region. */
   region: string;
 }
 
-/**
- * ~26 dependable-sun spots grouped by `region`. Ordered by region so the UI can
- * group them by insertion order. Every entry carries finite coords and a valid
- * 2-letter uppercase `countryCode` (asserted in destinations.test.ts). None sit
- * in a built-in banned country; user bans are applied at render via
- * {@link visibleDestinations}.
- */
 export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
-  // Mediterranean
   {
     name: 'Palma de Mallorca',
     country: 'Spain',
@@ -74,7 +56,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Mediterranean',
     blurb: 'Walled Adriatic city, warm and bright late into autumn.',
   },
-  // Canary Islands & Madeira
   {
     name: 'Las Palmas',
     country: 'Spain',
@@ -93,7 +74,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Canary Islands & Madeira',
     blurb: 'Madeira’s mild, sunny climate year-round.',
   },
-  // Middle East
   {
     name: 'Dubai',
     country: 'United Arab Emirates',
@@ -121,7 +101,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Middle East',
     blurb: 'Red Sea sun and desert clarity.',
   },
-  // North Africa
   {
     name: 'Marrakech',
     country: 'Morocco',
@@ -140,7 +119,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'North Africa',
     blurb: 'Red Sea resort strip with dependable heat.',
   },
-  // Southeast Asia
   {
     name: 'Denpasar (Bali)',
     country: 'Indonesia',
@@ -168,7 +146,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Southeast Asia',
     blurb: 'Central Visayas sun and island hopping.',
   },
-  // Caribbean
   {
     name: 'San Juan',
     country: 'Puerto Rico',
@@ -196,7 +173,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Caribbean',
     blurb: 'Southern Caribbean island that sits below the hurricane belt.',
   },
-  // Southern Africa & Indian Ocean
   {
     name: 'Cape Town',
     country: 'South Africa',
@@ -215,7 +191,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Southern Africa & Indian Ocean',
     blurb: 'Indian Ocean island warmth most of the year.',
   },
-  // Australia & Pacific
   {
     name: 'Gold Coast',
     country: 'Australia',
@@ -234,7 +209,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'Australia & Pacific',
     blurb: 'Hawaiian trade winds and even, warm sun.',
   },
-  // American Southwest
   {
     name: 'Phoenix',
     country: 'United States',
@@ -253,7 +227,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     region: 'American Southwest',
     blurb: 'Mild, bright Pacific coast climate.',
   },
-  // South America
   {
     name: 'Rio de Janeiro',
     country: 'Brazil',
@@ -274,12 +247,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
   },
 ];
 
-/**
- * The curated set minus anything banned. Pass the effective banned set (built-in
- * ∪ user picks, e.g. from {@link useBannedFilter}); `isEffectivelyBanned`
- * re-checks the built-ins internally, so handing it the full effective set - or
- * only the user's codes - both correctly drop built-in bans.
- */
 export function visibleDestinations(
   userBannedCodes: ReadonlySet<string>,
 ): CuratedDestination[] {

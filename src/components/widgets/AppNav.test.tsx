@@ -38,9 +38,6 @@ describe('AppNav - dock visibility on pushed surfaces', () => {
     expect(container.querySelector('.app-nav')).not.toBeNull();
   });
 
-  // The search screen is the one surface the design draws *with* the dock still
-  // on its perch (nodes tBiTU/a7xUsh/w4cMq, Explore lit) - searching happens
-  // inside Explore, so leaving sideways is legitimate.
   it.each(['explore', 'airport', 'flights', 'origin'] as const)(
     'keeps the dock on screen while the %s search screen is open',
     (mode) => {
@@ -50,23 +47,12 @@ describe('AppNav - dock visibility on pushed surfaces', () => {
     },
   );
 
-  // The flip side of leaving the dock up: a tab tap has to dismiss search, or
-  // the screen stays parked over whichever tab the user just switched to.
   it('leaves no search screen open behind a tab switch', () => {
     useAppStore.setState({ searchMode: 'explore' });
     useAppStore.getState().setTab('watching');
     expect(useAppStore.getState().searchMode).toBeNull();
   });
 
-  // Regression for the class of bug covered in ResultsPanel.test.tsx's
-  // "self-healing selectedPlaceKey" suite: a pushed-surface flag with no data
-  // to go stale against (unlike selectedPlaceKey, which ResultsPanel resolves)
-  // must instead be cleared by every transition that leaves its tab. The only
-  // reachable path to `enterTripView` is the "Start trip view" button inside
-  // an open trip itinerary, so `itineraryOpen` is true right up until it
-  // fires - it used to survive the tab flip to 'explore' and stay orphaned
-  // after `exitTripView`, leaving the dock hidden with no way back short of a
-  // reload.
   it('does not stay hidden after entering and exiting the in-trip view with the itinerary open', () => {
     useAppStore.setState({ tab: 'trips', itineraryOpen: true });
     const { container, rerender } = render(<AppNav />);

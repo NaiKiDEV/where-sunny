@@ -102,12 +102,12 @@ describe('scoreDay', () => {
   });
 
   it('scores identically when enriched fields are absent (backward compatible)', () => {
-    // A fixture with no apparentTempMax/windMax must score exactly as before.
+    
     expect(scoreDay(day({ tempMax: 22 }))).toBe(scoreDay(day({ tempMax: 22, windMax: 5 })));
   });
 
   it('reads feels-like temperature for comfort when present', () => {
-    // Dry-bulb sits in the comfort plateau, but it feels frigid in the wind.
+    
     const dryBulbComfortable = scoreDay(day({ tempMax: 20 }));
     const feelsFrigid = scoreDay(day({ tempMax: 20, apparentTempMax: 2 }));
     expect(feelsFrigid).toBeLessThan(dryBulbComfortable);
@@ -121,9 +121,9 @@ describe('scoreDay', () => {
 });
 
 describe('scoreDay rain amount (model v2)', () => {
-  // The regression that would matter most: every dry day in every ranking must
-  // keep the score it had before rain amount existed. Absent fields, explicit
-  // zeroes, and a trace of damp all have to land on the pre-v2 number.
+  
+  
+  
   it('does not move the score of a day with no precipitation', () => {
     const baseline = scoreDay(day());
     expect(scoreDay(day({ precipSum: 0, precipHours: 0 }))).toBe(baseline);
@@ -132,8 +132,8 @@ describe('scoreDay rain amount (model v2)', () => {
   });
 
   it('scores a cached pre-v2 forecast exactly as it scores a dry one', () => {
-    // IndexedDB rehydrates forecasts saved before these fields existed; those
-    // days must fall back to the probability-only penalty, not to a guess.
+    
+    
     const cached = day({ precipProbMax: 70, windMax: 12 });
     const dry = day({ precipProbMax: 70, windMax: 12, precipSum: 0, precipHours: 0 });
     expect(scoreDay(cached)).toBe(scoreDay(dry));
@@ -146,7 +146,7 @@ describe('scoreDay rain amount (model v2)', () => {
   });
 
   it('clearly punishes a downpour beyond what probability alone does', () => {
-    // Same 80% chance either way: only the amount differs.
+    
     const drizzle = scoreDay(day({ precipProbMax: 80, precipSum: 0.3, precipHours: 1 }));
     const downpour = scoreDay(day({ precipProbMax: 80, precipSum: 25, precipHours: 9 }));
     expect(drizzle - downpour).toBeGreaterThanOrEqual(15);
@@ -189,9 +189,9 @@ describe('rainAmountPenaltyFactor', () => {
   });
 
   it('takes the worse of the two readings, not their average', () => {
-    // A short violent burst: few wet hours, a lot of water.
+    
     expect(rainAmountPenaltyFactor(12, 1)).toBe(1);
-    // An all-day drizzle: little water, no dry stretch to use.
+    
     expect(rainAmountPenaltyFactor(0.5, 8)).toBe(1);
   });
 

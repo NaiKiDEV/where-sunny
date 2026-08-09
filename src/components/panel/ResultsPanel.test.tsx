@@ -7,9 +7,6 @@ import { useAppStore } from '../../state/store';
 import { AppNav } from '../widgets/AppNav';
 import { ResultsPanel } from './ResultsPanel';
 
-// The mobile drawer branch is what used to unmount for the old settings
-// popover (docs/V2-MIGRATION-STATE.md §4c) - force it without touching real
-// matchMedia, which jsdom does not implement.
 vi.mock('../../hooks/useMediaQuery', () => ({ useIsMobile: () => true }));
 
 afterEach(cleanup);
@@ -40,8 +37,6 @@ describe('ResultsPanel - mobile drawer around You\'s pushed surfaces', () => {
       useAppStore.getState().setYouDetail('currency');
     });
 
-    // The whole point of the fix: no hard cut - the drawer is still there,
-    // now showing the picker instead of tearing itself down.
     expect(container.querySelector('.drawer-content')).not.toBeNull();
     expect(screen.getByText('Currency')).toBeTruthy();
   });
@@ -86,14 +81,6 @@ function scoredPlace(key: string, name: string, score = 60): ScoredPlace {
   return { place: place(key, name), distanceKm: 12, days: [d], windowDays: [d], best: d, score };
 }
 
-// Regression for the owner-reported trap: AppNav hides the tab dock for any
-// non-null selectedPlaceKey without re-resolving it, trusting that a resolved
-// detail is what is filling the screen. Resolving the key against live data
-// is this component's job - if the place a detail was opened for stops
-// resolving (unpinned, banned, filtered by comfort, dropped by a refetch)
-// with nothing to clear the key, AppNav keeps the dock hidden forever while
-// this component falls through to the ordinary list, and the only control
-// that would clear the key lives on the detail no longer on screen.
 describe('ResultsPanel - self-healing selectedPlaceKey', () => {
   it('clears a selectedPlaceKey that resolves to nothing once loading has settled', () => {
     useAppStore.setState({ tab: 'explore', selectedPlaceKey: 'ghost-key' });
@@ -155,9 +142,6 @@ describe('ResultsPanel - self-healing selectedPlaceKey', () => {
     expect(useAppStore.getState().selectedPlaceKey).toBe('home');
   });
 
-  // The end-to-end version of the trap: rendering AppNav alongside ResultsPanel
-  // the way App.tsx does, and asserting the dock survives an unresolvable key
-  // rather than staying hidden with no reachable way back.
   it('leaves the tab dock recoverable instead of stuck hidden behind an unresolvable key', () => {
     useAppStore.setState({ tab: 'explore', selectedPlaceKey: 'ghost-key' });
 

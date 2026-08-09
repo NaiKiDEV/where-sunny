@@ -1,22 +1,10 @@
-/**
- * Climate normals from the Open-Meteo Archive API (free, no key, CORS).
- * One fetch covers the last ten full calendar years of daily tmax,
- * precipitation and sunshine (~115 kB, ~1 s); pure reducers turn it into
- * monthly normals, a typical tmax for any calendar date, an anomaly band for
- * "is this normal?" notes, and a best-months-to-visit blend. Fetch injects
- * `fetchImpl` for tests; everything below the fetch is pure.
- */
 import type { LatLon } from '../types';
 
 const ARCHIVE_BASE = 'https://archive-api.open-meteo.com/v1/archive';
 const ARCHIVE_YEARS = 10;
-/** WMO "wet day": at least 1 mm of precipitation. */
 const RAIN_DAY_MM = 1;
-/** Forecast-vs-normal differences smaller than this are noise, not a story. */
 const ANOMALY_MIN_C = 3;
-/** Above this the anomaly stops being "notable" and becomes "strong". */
 const ANOMALY_STRONG_C = 6;
-/** Days pooled on each side of a calendar date for its typical tmax. */
 const DATE_WINDOW_DAYS = 7;
 const SECONDS_PER_HOUR = 3600;
 const MONTHS_PER_YEAR = 12;
@@ -37,33 +25,24 @@ const MONTH_NAMES = [
 ];
 
 export interface MonthlyNormal {
-  /** Calendar month, 1–12. */
   month: number;
-  /** Mean daily maximum temperature, °C. */
   avgTmax: number;
-  /** Average count of wet days (≥1 mm) in this month per year. */
   rainDays: number;
-  /** Mean sunshine per day, hours. */
   sunshineHoursPerDay: number;
 }
 
 export interface ClimateNormals {
-  /** Always 12 entries, January first. */
   monthly: MonthlyNormal[];
-  /** Mean tmax per calendar day across the archive years, keyed `MM-DD`. */
   tmaxByDay: Record<string, number>;
-  /** First and last archive year reduced from, or null for an empty series. */
   years: { start: number; end: number } | null;
 }
 
 export interface TempAnomaly {
-  /** Signed forecast − typical difference, °C, unrounded. */
   deltaC: number;
   direction: 'warmer' | 'cooler';
   band: 'notable' | 'strong';
 }
 
-/** Daily block of an Open-Meteo archive response (verified live 2026-07). */
 interface ArchiveDaily {
   time: string[];
   temperature_2m_max: (number | null)[];
@@ -73,7 +52,6 @@ interface ArchiveDaily {
 
 export interface FetchNormalsOptions {
   fetchImpl?: typeof fetch;
-  /** Injected clock for tests; the range always ends last calendar year. */
   now?: Date;
 }
 
@@ -85,7 +63,6 @@ export function monthShortName(month: number): string {
   return monthName(month).slice(0, 3);
 }
 
-/** The last ten full calendar years before `now` (normals want closed years). */
 export function archiveRange(now = new Date()): { startDate: string; endDate: string } {
   const endYear = now.getFullYear() - 1;
   return {
@@ -106,11 +83,6 @@ export function buildArchiveUrl(coords: LatLon, startDate: string, endDate: stri
   return `${ARCHIVE_BASE}?${params}`;
 }
 
-/**
- * Reduce a daily archive series to monthly normals plus a per-calendar-day
- * typical tmax. Null rows are skipped per variable; months absent from the
- * series (impossible with full-year fetches) come back zeroed.
- */
 export function reduceNormals(daily: ArchiveDaily): ClimateNormals {
   const tmaxSum = new Array<number>(MONTHS_PER_YEAR).fill(0);
   const tmaxCount = new Array<number>(MONTHS_PER_YEAR).fill(0);
@@ -165,11 +137,6 @@ export function reduceNormals(daily: ArchiveDaily): ClimateNormals {
   return { monthly, tmaxByDay, years };
 }
 
-/**
- * Typical tmax for a calendar date: the mean over a ±7-day window around it.
- * Date arithmetic runs in UTC so early January's window correctly reaches
- * back into late December (and vice versa). Null when no samples exist.
- */
 export function dateNormal(normals: ClimateNormals, isoDate: string): number | null {
   const base = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(base.getTime())) return null;
@@ -189,11 +156,6 @@ export function dateNormal(normals: ClimateNormals, isoDate: string): number | n
   return count > 0 ? sum / count : null;
 }
 
-/**
- * Band a forecast tmax against the typical tmax for that date. Returns null
- * (suppressed) when the difference is under ±3 °C or no normal is available —
- * ordinary weather wobble is not worth a note.
- */
 export function anomaly(forecastTmax: number, typicalTmax: number | null): TempAnomaly | null {
   if (typicalTmax == null) return null;
   const deltaC = forecastTmax - typicalTmax;
@@ -205,10 +167,6 @@ export function anomaly(forecastTmax: number, typicalTmax: number | null): TempA
   };
 }
 
-/**
- * 0–1 visit appeal for a month: a simple blend of sunshine (40%), pleasant
- * daytime warmth peaking around 24 °C tmax (30%) and dryness (30%).
- */
 export function monthScore(normal: MonthlyNormal): number {
   const sun = clamp01(normal.sunshineHoursPerDay / 10);
   const temp = clamp01(1 - Math.abs(normal.avgTmax - 24) / 12);
@@ -216,7 +174,6 @@ export function monthScore(normal: MonthlyNormal): number {
   return 0.4 * sun + 0.3 * temp + 0.3 * dry;
 }
 
-/** The top `count` months to visit, in calendar order. */
 export function bestMonths(monthly: MonthlyNormal[], count = 3): number[] {
   return [...monthly]
     .sort((a, b) => monthScore(b) - monthScore(a))
@@ -225,11 +182,6 @@ export function bestMonths(monthly: MonthlyNormal[], count = 3): number[] {
     .sort((a, b) => a - b);
 }
 
-/**
- * Compact human summary of a month list: consecutive months collapse into
- * ranges and a December–January run wraps across the new year
- * (e.g. [5,6,9] → "May–Jun & Sep", [1,11,12] → "Nov–Jan").
- */
 export function formatMonthRanges(months: number[]): string {
   if (months.length === 0) return '';
   const sorted = [...new Set(months)].sort((a, b) => a - b);
@@ -241,7 +193,6 @@ export function formatMonthRanges(months: number[]): string {
     else ranges.push({ start: month, end: month });
   }
 
-  // Wrap a trailing December run into a leading January run (Nov–Jan).
   if (ranges.length > 1) {
     const first = ranges[0];
     const last = ranges[ranges.length - 1];
@@ -260,7 +211,6 @@ export function formatMonthRanges(months: number[]): string {
   return `${parts.slice(0, -1).join(', ')} & ${parts[parts.length - 1]}`;
 }
 
-/** "mid-July"-style phrase for anomaly notes: early/mid/late plus the month. */
 export function describeDatePart(isoDate: string): string {
   const day = Number(isoDate.slice(8, 10));
   const name = monthName(Number(isoDate.slice(5, 7)));

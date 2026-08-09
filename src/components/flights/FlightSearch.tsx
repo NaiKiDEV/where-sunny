@@ -22,7 +22,7 @@ import {
 
 type PickerTarget = "origin" | "destination";
 
-/** Local calendar date as ISO `YYYY-MM-DD` (flight searches are date-only). */
+
 function todayIso(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -30,11 +30,7 @@ function todayIso(): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-/**
- * Standalone flight search for the search dialog: pick both route ends
- * (departure defaults to the same airport suggestion the detail view uses),
- * choose dates, get provider deep-links. Return date is optional = one-way.
- */
+
 export function FlightSearch() {
   const origin = useAppStore((s) => s.origin);
   const flightOriginAirport = useAppStore((s) => s.flightOriginAirport);
@@ -46,16 +42,16 @@ export function FlightSearch() {
 
   const [picking, setPicking] = useState<PickerTarget | null>(null);
   const [destination, setDestination] = useState<Airport | null>(null);
-  // Seeded from the travel span the rest of the app is working to, so the
-  // planner opens on the user's dates instead of today. Both stay editable -
-  // this surface is for pricing a route, not for setting the trip.
+  
+  
+  
   const { range } = useTravelDates(timeWindow);
   const [departDate, setDepartDate] = useState(range.start);
   const [returnDate, setReturnDate] = useState(range.end > range.start ? range.end : '');
 
-  // Departure suggestion mirrors FlightLinks: the user's picked airport wins,
-  // else the nearest one to the starting point; without an origin the user
-  // simply picks by search.
+  
+  
+  
   let originEnd: Endpoint | null = null;
   if (flightOriginAirport) {
     originEnd = {
@@ -100,19 +96,19 @@ export function FlightSearch() {
         ...(returnDate ? { returnDate } : {}),
       });
     } catch {
-      // Guards above make this unreachable; an empty row beats a crash.
+      
       links = [];
     }
   }
 
-  // The user explicitly opened a route planner, so the ground option shows at
-  // any distance once both ends are chosen. Rome2Rio routes by display name.
+  
+  
   let groundUrl: string | null = null;
   if (originEnd && destEnd && !sameAirport) {
     try {
       groundUrl = buildRome2RioLink(originEnd.label, destEnd.label);
     } catch {
-      // Only reachable when a label is somehow blank; no link beats a crash.
+      
       groundUrl = null;
     }
   }

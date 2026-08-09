@@ -49,7 +49,6 @@ describe('formatRelativeTime', () => {
   });
 });
 
-/** Minimal EventTarget-alike, just enough for pwa.ts's addEventListener use. */
 class FakeEventTarget {
   private listeners = new Map<string, Set<() => void>>();
   addEventListener(type: string, listener: () => void): void {
@@ -95,8 +94,6 @@ describe('registerServiceWorker', () => {
     });
 
     registerServiceWorker();
-    // Flush the microtasks between `ready` resolving and the listeners
-    // being attached inside its `.then()`.
     await Promise.resolve();
     await Promise.resolve();
 

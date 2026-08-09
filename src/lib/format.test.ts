@@ -169,11 +169,6 @@ describe('formatWetHours', () => {
   });
 });
 
-/**
- * The compact span follows the device's own day/month order, so these assert
- * what survives a locale change: which tokens appear, how often, and how the
- * two days are joined. Same reason formatWeekendDate was never pinned either.
- */
 describe('formatDateRangeCompact', () => {
   const jan2026 = new Date(2026, 0, 15);
 
@@ -243,7 +238,6 @@ describe('formatNights', () => {
   });
 });
 
-/** A chain of `count` distinct points, one degree apart along a meridian. */
 function meridianChain(count: number): LatLon[] {
   return Array.from({ length: count }, (_, i) => ({ lat: 40 + i, lon: 10 }));
 }
@@ -289,8 +283,6 @@ describe('tripDirectionsUrl', () => {
   it('drops the tail past the cap and says how many did not make it', () => {
     const link = tripDirectionsUrl(meridianChain(15));
     expect(link).toMatchObject({ includedPoints: 11, droppedPoints: 4, truncated: true });
-    // The kept chain is a real prefix of the journey, not origin-to-final with
-    // the middle skipped: the destination is the 11th point, not the 15th.
     expect(link?.url).toContain('&destination=50,10&');
     expect(link?.url).not.toContain('54,10');
   });

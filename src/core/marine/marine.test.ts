@@ -246,8 +246,8 @@ describe('fetchSeaTemps', () => {
   });
 
   it('falls back to per-stop probes so one rejected coordinate cannot blank the rest', async () => {
-    // A low-lying stop the endpoint still refuses to model 400s the whole
-    // batch; the retry settles each stop independently.
+    
+    
     const fetchImpl = vi.fn((url: string) => {
       const lat = new URL(url).searchParams.get('latitude') ?? '';
       if (lat.includes(',')) return Promise.resolve(jsonResponse({ error: true }, 400));

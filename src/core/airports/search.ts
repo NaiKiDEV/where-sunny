@@ -2,9 +2,6 @@ import type { Airport } from './types';
 
 const DEFAULT_LIMIT = 8;
 
-// Lower rank = better match. Exact code beats prefix beats name/city substring,
-// so typing a code you know ("FRA") surfaces that airport first even though the
-// letters also appear inside many airport names.
 const RANK = {
   iataExact: 0,
   icaoExact: 1,
@@ -27,11 +24,6 @@ function rank(airport: Airport, upper: string, lower: string): number {
   return RANK.miss;
 }
 
-/**
- * Search bundled airports by IATA/ICAO code, name, or served city. Results are
- * ordered by match quality, then large airports first, then alphabetically.
- * Pure and synchronous - the whole dataset is in memory.
- */
 export function searchAirports(
   query: string,
   airports: Airport[],

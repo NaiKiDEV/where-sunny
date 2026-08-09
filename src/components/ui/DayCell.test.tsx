@@ -29,8 +29,6 @@ describe('DayCell', () => {
     expect(ref.current).toBe(screen.getByRole('button'));
   });
 
-  // Convergence with the place-detail day strip (formerly a bespoke DayChip):
-  // a cell inside a real tablist announces itself as a tab, not a toggle.
   it('renders role="tab" and aria-selected instead of aria-pressed when role is "tab"', () => {
     render(<DayCell day="Sat" score={72} temp="28°" role="tab" selected onClick={() => {}} />);
     const button = screen.getByRole('tab');
@@ -48,8 +46,6 @@ describe('DayCell', () => {
     expect(screen.getByRole('button').className).toContain('is-window');
   });
 
-  // Days 8-16 of the merged place-detail strip: a score, but no click and no
-  // tab stop, since the rest of the surface has nothing to show for them.
   it('disabled cells cannot be clicked and carry no tabIndex', () => {
     const onClick = vi.fn();
     render(<DayCell day="Tue" score={30} temp="15°" disabled onClick={onClick} tabIndex={0} />);

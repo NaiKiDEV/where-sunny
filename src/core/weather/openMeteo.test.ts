@@ -60,7 +60,7 @@ describe('forecastDaysForRange', () => {
   const TODAY = '2026-08-01';
 
   it('keeps the 7-day baseline for a span that fits inside it', () => {
-    // All four legacy presets land here, so they keep sharing one cached response.
+    
     expect(forecastDaysForRange({ start: TODAY, end: TODAY }, TODAY)).toBe(FORECAST_DAYS);
     expect(forecastDaysForRange({ start: '2026-08-02', end: '2026-08-03' }, TODAY)).toBe(
       FORECAST_DAYS,
@@ -69,7 +69,7 @@ describe('forecastDaysForRange', () => {
   });
 
   it('widens to reach a span sitting late in the horizon', () => {
-    // Starts on day 11 (index 10), runs 4 days, so the last day is day 14.
+    
     expect(forecastDaysForRange({ start: '2026-08-11', end: '2026-08-14' }, TODAY)).toBe(14);
   });
 
@@ -86,7 +86,7 @@ describe('forecastDaysForRange', () => {
   });
 
   it('measures from today for a span that already started', () => {
-    // Began 4 days ago and runs to day 5; the days behind us are not requested.
+    
     expect(forecastDaysForRange({ start: '2026-07-28', end: '2026-08-12' }, TODAY)).toBe(12);
   });
 
@@ -100,9 +100,9 @@ describe('forecastDaysForRange', () => {
     expect(forecastDaysForRange({ start: '2027-01-05', end: '2027-01-08' }, '2026-12-28')).toBe(12);
   });
 
-  // The regression this whole helper exists for: a range in the day 8-16 band
-  // fetched at 7 days scores against dates the payload never held, so the place
-  // silently vanishes from the results instead of failing visibly.
+  
+  
+  
   it('requests enough days to cover every date the scorer will look for', () => {
     const ranges: DateRange[] = [
       { start: TODAY, end: TODAY },
@@ -133,16 +133,7 @@ describe('chunkArray', () => {
 
 const DAYLIGHT = 52_000;
 
-/**
- * A daily block of `published` fully-populated days followed by `unpublished`
- * days that have a date but no model output.
- *
- * The tail mirrors what the API actually returns (probed live 2026-08-02,
- * forecast_days=16, four UK cities): only the model-driven variables are null.
- * Daylight, UV index and precipitation hours are astronomical or
- * climatological, so they are filled in for the unpublished day too - which is
- * exactly what makes this bug easy to miss.
- */
+
 function dailyBlock(published: number, unpublished = 0): OpenMeteoDaily {
   const total = published + unpublished;
   const modelVar = (value: number) =>
@@ -173,8 +164,8 @@ describe('mapDaily', () => {
   });
 
   it('drops a trailing day the API has dated but not filled in', () => {
-    // The live shape: 16 dates, 15 days of model output. Keeping it would
-    // fabricate daylight 0 / half cloud / no rain / 15 C and score it.
+    
+    
     const days = mapDaily(dailyBlock(15, 1));
     expect(days).toHaveLength(15);
     expect(days.at(-1)?.date).toBe('2026-08-16');
@@ -182,8 +173,8 @@ describe('mapDaily', () => {
   });
 
   it('is not fooled by the astronomical values the API still fills in', () => {
-    // Keying the check on daylight or UV would never detect an unpublished day,
-    // because those are computed rather than forecast.
+    
+    
     const block = dailyBlock(15, 1);
     expect(block.daylight_duration?.[15]).toBe(DAYLIGHT);
     expect(block.uv_index_max?.[15]).toBe(5.9);
@@ -201,24 +192,24 @@ describe('mapDaily', () => {
   });
 
   it('keeps a day with null sunshine but real cloud, still estimating sunshine', () => {
-    // The documented cloud-derived estimate must survive the trim: a region
-    // that never reports sunshine is missing one variable, not a whole day.
+    
+    
     const days = mapDaily({ ...dailyBlock(2), sunshine_duration: [null, null] });
     expect(days).toHaveLength(2);
     expect(days[0].sunshineDuration).toBe(DAYLIGHT * (1 - 20 / 100));
   });
 
   it('keeps a trailing day carrying only one real reading', () => {
-    // One scoreable value is enough to make it a published day.
+    
     const days = mapDaily({ ...dailyBlock(2, 1), cloud_cover_mean: [20, 20, 90] });
     expect(days).toHaveLength(3);
     expect(days[2]).toMatchObject({ date: '2026-08-04', cloudCoverMean: 90 });
   });
 
   it('keeps an unpublished day in the middle rather than resequencing', () => {
-    // Decision on record: only the trailing run is dropped. A hole in the
-    // middle is a malformed response, not the publication lag - deleting it
-    // would hide the anomaly and shift every later day's position.
+    
+    
+    
     const days = mapDaily({
       ...dailyBlock(3),
       sunshine_duration: [30_000, null, 30_000],
@@ -271,8 +262,8 @@ describe('fetchDailyForecasts', () => {
   });
 
   it('leaves rain amount undefined when the response omits it', async () => {
-    // Open-Meteo can return nulls for a variable; a gap must stay a gap so the
-    // scorer falls back to probability instead of reading it as a dry day.
+    
+    
     const fetchImpl = vi.fn().mockResolvedValue(
       jsonResponse([apiLocation({ precipitation_sum: [null, null], precipitation_hours: undefined })]),
     );
@@ -293,13 +284,13 @@ describe('fetchDailyForecasts', () => {
       .fn()
       .mockResolvedValue(jsonResponse([apiLocation({ sunshine_duration: [null, null] })]));
     const result = await fetchDailyForecasts([COORD_A], { fetchImpl });
-    // daylight 60000 * (1 - 20/100) = 48000
+    
     expect(result[0][0].sunshineDuration).toBe(48_000);
   });
 
   it('trims the unpublished tail per location, keeping coordinate alignment', async () => {
-    // Probed live: in one multi-location response some places had published the
-    // 16th day and others had not, so the trim cannot be a global horizon cut.
+    
+    
     const fetchImpl = vi
       .fn()
       .mockResolvedValue(jsonResponse([{ daily: dailyBlock(15, 1) }, { daily: dailyBlock(16) }]));

@@ -19,7 +19,6 @@ function place(key: string, lon: number): Place {
   return { key, kind: 'city', name: key, country: 'XX', lat: 0, lon, population: 10_000 };
 }
 
-/** A candidate on the equator, where one degree of longitude is a tidy ~111 km. */
 function candidate(key: string, lon: number, scoreByDate: (number | null)[]): SolverPlace {
   return { key, place: place(key, lon), scoreByDate };
 }
@@ -32,11 +31,6 @@ function flat(score: number | null, count: number): (number | null)[] {
   return Array.from({ length: count }, () => score);
 }
 
-/**
- * Drive limits are expressed in degrees of longitude and converted through the
- * estimate itself, so the fixtures stay correct whatever road factor and speed
- * core/routing/estimate.ts settles on.
- */
 function minutesFor(degrees: number): number {
   return estimatedDriveMinutes(HOME, { lat: 0, lon: degrees });
 }
@@ -69,13 +63,11 @@ function kindsOf(result: SolverResult): SuggestionKind[] {
   return result.suggestions.map((suggestion) => suggestion.kind);
 }
 
-/** Days must start at 1, tile the range without gaps, and respect the minimum. */
 function expectWellFormed(suggestion: Suggestion, dayCount: number, minNights: number): void {
   let nextDay = 1;
   suggestion.stops.forEach((stop, i) => {
     expect(stop.day).toBe(nextDay);
     expect(stop.nights).toBeGreaterThanOrEqual(1);
-    // Only the closing block may be shorter than the minimum.
     if (i < suggestion.stops.length - 1) expect(stop.nights).toBeGreaterThanOrEqual(minNights);
     nextDay += stop.nights;
   });
@@ -96,9 +88,6 @@ describe('choosing where to go', () => {
 
     expect(result.declineReason).toBeNull();
     expect(keysOf(result.suggestions[0])).toEqual(['sunny']);
-    // `grey` can still come back as the 'least-driving' answer - it clears the
-    // floor and a fifth of the driving is a real difference - but the headline
-    // objective must never settle for it.
     expect(keysOf(ofKind(result, 'best-sun') as Suggestion)).toEqual(['sunny']);
     expectWellFormed(result.suggestions[0], range.length, 2);
   });
@@ -111,8 +100,6 @@ describe('choosing where to go', () => {
       }),
     );
 
-    // 5 degrees out is beyond reach from home and from `near`, so no chain of
-    // legal hops can ever land on it.
     expect(result.suggestions.every((s) => !keysOf(s).includes('brilliant'))).toBe(true);
     expect(keysOf(result.suggestions[0])).toEqual(['near']);
   });
@@ -131,8 +118,6 @@ describe('choosing where to go', () => {
   });
 
   it('averages the staying-home control over the days home can be scored', () => {
-    // A partial home forecast still gives a baseline: it is a reference point,
-    // not a window the user books.
     const result = solveTrip(
       input({
         originScoreByDate: [80, null, null, 80],
@@ -190,9 +175,6 @@ describe('null scores', () => {
         dates: range,
         originScoreByDate: flat(40, 4),
         places: [
-          // Treated as zero, `gap` would average 74.25 over the whole range and
-          // win outright as a single four-day stay. Treated as unscoreable, its
-          // only usable stretch is the last two days.
           candidate('gap', 0.2, [99, null, 99, 99]),
           candidate('steady', 1.5, flat(56, 4)),
         ],
@@ -223,7 +205,6 @@ describe('trip shape', () => {
       input({ ...reachable, params: params({ maxDriveMinutesPerDay: minutesFor(1.2) }) }),
     );
 
-    // `b` is only reachable by hopping through `a`; one-way may end there.
     expect(keysOf(result.suggestions[0])).toEqual(['a', 'b']);
   });
 
@@ -314,8 +295,6 @@ describe('diversity', () => {
       input({ places: [candidate('only', 1, flat(90, 4))] }),
     );
 
-    // Every objective lands on the one worthwhile place; three identical cards
-    // would be worse than one.
     expect(result.suggestions).toHaveLength(1);
   });
 
@@ -340,17 +319,6 @@ describe('diversity', () => {
   });
 });
 
-/**
- * A field where all three objectives have something different to say, laid out
- * on the equator so distances read straight off the longitudes:
- *
- *   home --0.5-- handy(66) --0.5-- a(78) --0.8-- b(60) --1.2-- c(85)
- *
- * with a 1.25-degree daily limit, so `b` and `c` are unreachable from home and
- * only a chain gets to them. `c` sits in the outer half of the distance range;
- * `handy` and `a` do not. `b` turns wet for the last two days, which makes it a
- * place you can pass through but never end at.
- */
 function threeAnswers(): SolverInput {
   return input({
     dates: dates(8),
@@ -370,10 +338,6 @@ describe('going further', () => {
     const result = solveTrip(threeAnswers());
     const further = ofKind(result, 'go-further') as Suggestion;
 
-    // The headline answer stays put at the best single place; 'go-further' is
-    // the one obliged to end up somewhere distant, and the only route there
-    // runs through `b`, which is not itself far. Restricting the candidate set
-    // to the outer half would delete `b` and leave no legal path at all.
     expect(keysOf(ofKind(result, 'best-sun') as Suggestion)).toEqual(['a']);
     expect(keysOf(further)).toEqual(['a', 'b', 'c']);
     expectWellFormed(further, 8, 2);
@@ -387,7 +351,6 @@ describe('going further', () => {
       }),
     );
 
-    // Declining one objective is not declining the solve: the other answers stand.
     expect(result.declineReason).toBeNull();
     expect(kindsOf(result)).not.toContain('go-further');
     expect(keysOf(result.suggestions[0])).toEqual(['near']);
@@ -409,7 +372,6 @@ describe('least driving', () => {
     const least = ofKind(result, 'least-driving') as Suggestion;
     expect(keysOf(best)).toEqual(['sunny']);
     expect(keysOf(least)).toEqual(['handy']);
-    // The cap, not a penalty, is what separates them: half again less driving.
     expect(least.totalEstimatedMinutes).toBeLessThan(best.totalEstimatedMinutes * 0.61);
     expect(least.avgScore).toBeLessThan(best.avgScore);
   });
@@ -427,8 +389,6 @@ describe('least driving', () => {
     const best = ofKind(result, 'best-sun') as Suggestion;
     const least = ofKind(result, 'least-driving') as Suggestion;
     expect(keysOf(best)).toEqual(['mid']);
-    // Getting to `mid` costs less than the cap; getting to `mid` *and back*
-    // does not, and the return leg is only priced once the range is covered.
     expect(minutesFor(0.9)).toBeLessThan(best.totalEstimatedMinutes * 0.6);
     expect(keysOf(least)).toEqual(['near']);
     expect(least.totalEstimatedMinutes).toBeCloseTo(2 * minutesFor(0.3), 6);
@@ -455,8 +415,6 @@ describe('least driving', () => {
       }),
     );
 
-    // Under the cap the only answer is 'alpha' alone - the first half of
-    // best-sun's itinerary, which is one card's worth of information, not two.
     expect(kindsOf(result)).toEqual(['best-sun']);
     expect(keysOf(result.suggestions[0])).toEqual(['alpha', 'beta']);
   });
@@ -469,9 +427,6 @@ describe('the cost of moving', () => {
         dates: dates(6),
         originScoreByDate: flat(40, 6),
         places: [
-          // Half way to `hub` and 4 points better on the first day only. On
-          // distance alone the detour is nearly free - routing via it costs no
-          // extra kilometres - so without a per-move charge it wins by 4.
           candidate('detour', 0.75, [84, 40, 40, 40, 40, 40]),
           candidate('hub', 1.5, flat(80, 6)),
         ],
@@ -496,19 +451,12 @@ describe('the cost of moving', () => {
       }),
     );
 
-    // The wait-then-move shape: 34 points a day for the second half is worth
-    // any plausible relocation charge, and the penalty must not flatten it.
     expect(keysOf(result.suggestions[0])).toEqual(['wait', 'move']);
     expect(result.suggestions[0].stops.map((stop) => stop.nights)).toEqual([3, 3]);
   });
 });
 
-/**
- * The 'fill out the rest of my trip' direction: the user already put stops in
- * the cart, and the solver plans around them instead of ignoring them.
- */
 describe('must-include stops', () => {
-  /** Two places six days apart in quality, so nothing but the pin can explain a visit. */
   function pinnable(mustInclude?: string[]): SolverInput {
     return input({
       dates: dates(6),
@@ -519,8 +467,6 @@ describe('must-include stops', () => {
   }
 
   it('visits a required place the search would otherwise pass over', () => {
-    // Unpinned, `dull` is only ever the shorter-drive alternative; the sun
-    // objective has no reason to spend two of six days on 62 points.
     const free = solveTrip(pinnable());
     expect(keysOf(ofKind(free, 'best-sun') as Suggestion)).toEqual(['sunny']);
 
@@ -539,8 +485,6 @@ describe('must-include stops', () => {
       params: params({ maxDriveMinutesPerDay: minutesFor(1.25), mustIncludeKeys: ['handy'] }),
     });
 
-    // 'go-further' still has to end somewhere distant, and now also has to take
-    // in `handy` on the way - one mask, two bits, one route satisfying both.
     const further = ofKind(result, 'go-further') as Suggestion;
     expect(keysOf(further)).toEqual(['handy', 'a', 'b', 'c']);
     for (const suggestion of result.suggestions) expect(keysOf(suggestion)).toContain('handy');
@@ -568,9 +512,6 @@ describe('must-include stops', () => {
   });
 
   it('declines rather than quietly dropping a key the candidate set does not hold', () => {
-    // The everyday case: a saved trip holding a place the current tier, or a
-    // banned-country filter, has taken out of `places`. An itinerary silently
-    // missing a stop the user chose is the one answer worse than no answer.
     const result = solveTrip(
       input({
         places: [candidate('here', 1, flat(90, 4))],
@@ -594,8 +535,6 @@ describe('must-include stops', () => {
       }),
     );
 
-    // Unpinned, this field answers `near` happily - see 'never suggests a
-    // brilliant place beyond the daily drive limit'. Pinned, there is no answer.
     expect(result.suggestions).toEqual([]);
     expect(result.declineReason).toBe('no-reachable-places');
   });
@@ -611,14 +550,10 @@ describe('must-include stops', () => {
       }),
     );
 
-    // The plan's binding: a window the finder refuses to recommend may not
-    // appear as a solver stop. Pinning it cannot buy an exception, so the only
-    // honest answer is none.
     expect(result.suggestions).toEqual([]);
     expect(result.declineReason).toBe('no-reachable-places');
   });
 
-  /** cap + 1 places, tightly packed and all worth visiting, so only the cap can bite. */
   function cappedField(): SolverPlace[] {
     return Array.from({ length: MUST_INCLUDE_MAX_KEYS + 1 }, (_, i) =>
       candidate(`k${i}`, 0.2 * (i + 1), flat(90, 12)),
@@ -644,9 +579,6 @@ describe('must-include stops', () => {
       expect.arrayContaining(keys.slice(0, MUST_INCLUDE_MAX_KEYS)),
     );
 
-    // Past the cap it declines for the same reason it declines an absent key:
-    // the alternative is honouring an arbitrary subset, which is the silent
-    // drop again, only harder to notice because most of the stops did survive.
     const overCap = solveTrip(withPins(places, keys));
     expect(overCap.suggestions).toEqual([]);
     expect(overCap.declineReason).toBe('no-reachable-places');
@@ -671,9 +603,6 @@ describe('must-include stops', () => {
       }),
     );
 
-    // 'least-driving' is capped relative to best-sun, and best-sun is itself
-    // pinned - so the mandatory drive is already more than a fraction of it.
-    // No second card is the coherent answer; a card that skipped the pin is not.
     expect(keysOf(result.suggestions[0])).toContain('pinned');
     expect(kindsOf(result)).not.toContain('least-driving');
   });
@@ -698,16 +627,12 @@ describe('determinism', () => {
 
   it('holds across all three objectives at once', () => {
     const all = threeAnswers();
-    // Each objective carries its own beam, and 'go-further' carries two - a
-    // reproducible answer from one of them is no evidence about the others.
     expect(kindsOf(solveTrip(all)).sort()).toEqual(['best-sun', 'go-further', 'least-driving']);
     expect(solveTrip(all)).toEqual(solveTrip(all));
     expect(solveTrip(all)).toEqual(solveTrip(structuredClone(all)));
   });
 
   it('breaks an exact tie on place key, not on input order', () => {
-    // Mirrored across the origin: same score, same distance, same everything but
-    // the key. `zeta` is listed first so array order and key order disagree.
     const tied = input({
       originScoreByDate: flat(40, 4),
       places: [candidate('zeta', 1, flat(80, 4)), candidate('alpha', -1, flat(80, 4))],
@@ -724,8 +649,6 @@ describe('determinism', () => {
   });
 
   it('holds with the must-include constraint active', () => {
-    // Pinning multiplies the beams - one per subset of pinned places collected
-    // so far, and 'go-further' doubles that again - so it is its own claim.
     const pinned: SolverInput = {
       ...threeAnswers(),
       params: params({ maxDriveMinutesPerDay: minutesFor(1.25), mustIncludeKeys: ['b', 'handy'] }),
@@ -740,14 +663,6 @@ describe('determinism', () => {
     expect(JSON.stringify(pinned)).toBe(before);
   });
 
-  /**
-   * The regression guard for the constraint being optional. Every other test in
-   * this file predates `mustIncludeKeys` and passes unchanged, which covers the
-   * omitted case; this covers the two ways a caller can pass a constraint that
-   * says nothing, and pins the exact numbers of a three-objective solve so a
-   * future change to the shared progress machinery cannot drift the answer for
-   * callers who never asked for it.
-   */
   it('answers identically when nothing is pinned', () => {
     const omitted = threeAnswers();
     const empty: SolverInput = { ...omitted, params: { ...omitted.params, mustIncludeKeys: [] } };

@@ -81,7 +81,6 @@ describe('hasEnteredHorizon', () => {
   });
 
   it('flips true on the day the span reaches the horizon', () => {
-    // 10 Aug is exactly 16 days out from 26 Jul, so that is the first day it lands.
     expect(hasEnteredHorizon(FARO_AUG, '2026-07-25')).toBe(false);
     expect(hasEnteredHorizon(FARO_AUG, '2026-07-26')).toBe(true);
   });
@@ -142,7 +141,6 @@ describe('sortWatchlist', () => {
   });
 });
 
-/** addToWatchlist returns null to mean "declined"; unwrap for chained fixtures. */
 function add(list: WatchEntry[], e: WatchEntry, todayIso = TODAY): WatchEntry[] {
   return addToWatchlist(list, e, todayIso) ?? list;
 }

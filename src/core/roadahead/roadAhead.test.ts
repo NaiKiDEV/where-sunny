@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { AheadHour } from '../weather/hourly';
 import { roadAheadFlags, type RoadSample } from './roadAhead';
 
-/** A clear, dry, mild daytime hour; override only the fields under test. */
 function hour(overrides: Partial<AheadHour> = {}): AheadHour {
   return {
     time: '2026-07-11T12:00',

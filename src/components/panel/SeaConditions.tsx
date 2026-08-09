@@ -36,7 +36,7 @@ const WAVE_LABEL: Record<WaveComfort, string> = {
 
 interface SeaConditionsProps {
   place: Place;
-  /** The day currently selected in the detail view (YYYY-MM-DD). */
+  
   activeDate: string;
   unit: TempUnit;
   system: UnitSystem;
@@ -47,15 +47,7 @@ function waveNote(day: MarineDay, system: UnitSystem): string | null {
   return `${WAVE_LABEL[waveComfort(day.waveHeightMax)]} · ${formatSeaHeight(day.waveHeightMax, system)}`;
 }
 
-/**
- * Sea temperature and wave comfort for coastal places, from the Open-Meteo
- * Marine API. Renders nothing for inland places (the useMarine pre-filter plus
- * the API's null answer decide that), and degrades silently on errors - sea
- * data is a bonus, never a blocker. Expanding shows the full forecast window.
- * A quiet tide row (high/low times for the selected day) appears underneath
- * once the hourly sea-level series is in and the tidal range is worth showing;
- * the series rides useMarine's one request, never a second fetch.
- */
+
 export function SeaConditions({ place, activeDate, unit, system }: SeaConditionsProps) {
   const { days, seaLevels, isLoading, isError } = useMarine(place);
   const [expanded, setExpanded] = useState(false);
@@ -64,7 +56,7 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
     return <DetailFactRow icon={Waves} label="Sea" value="Checking sea conditions…" />;
   }
 
-  // Inland (null), failed probe, or empty series: silence is the default.
+  
   if (isError || !days) return null;
 
   const active =
@@ -74,7 +66,7 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
 
   const band = swimBand(active.seaTempMax);
   const note = waveNote(active, system);
-  // Tides only for the selected day itself - a fallback day's times would mislead.
+  
   const tides = seaLevels ? tidesForDay(seaLevels, activeDate) : null;
   const canExpand = days.length > 1 || tides !== null;
 

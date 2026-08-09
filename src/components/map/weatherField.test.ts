@@ -5,7 +5,6 @@ const GRID = 96;
 
 describe('edgeEnvelope', () => {
   it('is fully transparent on all four borders', () => {
-    // Arrange / Act / Assert - each border cell must vanish so no rectangle shows.
     expect(edgeEnvelope(0, 0, GRID)).toBe(0);
     expect(edgeEnvelope(GRID - 1, 0, GRID)).toBe(0);
     expect(edgeEnvelope(0, GRID - 1, GRID)).toBe(0);

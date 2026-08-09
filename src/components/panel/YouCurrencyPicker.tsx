@@ -11,12 +11,6 @@ interface YouCurrencyPickerProps {
   onBack: () => void;
 }
 
-/**
- * You's currency pushed surface (docs/V2-MIGRATION-STATE.md §4c) - a
- * search-then-pick flow (searchCurrencies already covers ~130 codes),
- * built as its own screen so picking a currency never has to unmount the
- * mobile drawer.
- */
 export function YouCurrencyPicker({ onBack }: YouCurrencyPickerProps) {
   const currency = useAppStore((s) => s.currency);
   const setCurrency = useAppStore((s) => s.setCurrency);

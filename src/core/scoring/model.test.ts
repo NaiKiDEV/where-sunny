@@ -32,8 +32,8 @@ describe('SCORE_FACTORS', () => {
     expect(influences).toEqual(descending);
   });
 
-  // The whole point of the explainer is honesty: each factor's influence must be
-  // the actual weight the scorer uses, or the "how it works" screen would lie.
+  
+  
   it('derives every influence from SCORE_WEIGHTS, not a hardcoded copy', () => {
     const weightOf: Record<ScorePartId, number> = {
       sun: SCORE_WEIGHTS.sun,
@@ -74,8 +74,8 @@ describe('score model versioning', () => {
     }
   });
 
-  // A weight added without an entry here would move every ranking silently,
-  // which is exactly what the version log exists to prevent.
+  
+  
   it('is at v2 or later now that rain amount is scored', () => {
     expect(SCORE_WEIGHTS.rainAmount).toBeGreaterThan(0);
     expect(SCORE_MODEL_VERSION).toBeGreaterThanOrEqual(2);

@@ -16,7 +16,6 @@ const STYLE_OPTIONS: SegmentedOption<OverlayStyle>[] = [
   { id: 'glow', label: 'Soft glow' },
 ];
 
-/** Floating map control that toggles the weather wash and picks sun vs cloud+rain. */
 export function WeatherLayerControl() {
   const overlay = useAppStore((s) => s.overlay);
   const setOverlay = useAppStore((s) => s.setOverlay);
@@ -26,12 +25,9 @@ export function WeatherLayerControl() {
   const setWindArrows = useAppStore((s) => s.setWindArrows);
   const [isOpen, setOpen] = useState(false);
 
-  // The backdrop only covers pointer dismissal - Escape is the keyboard exit.
   useEscapeKey(isOpen, () => setOpen(false));
 
   const isActive = overlay !== 'off' || windArrows;
-  // The glow/field style picker only applies to the forecast washes; live
-  // radar renders provider tiles and has no style of its own.
   const hasStylePicker = overlay === 'sun' || overlay === 'rain';
 
   return (

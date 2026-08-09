@@ -1,29 +1,13 @@
-/**
- * Steering wind for the rain-movement arrows. RainViewer serves radar as images
- * only - no motion vectors - so the direction rain areas drift is approximated
- * by the wind that carries them. The 700 hPa wind is the meteorological
- * steering-level proxy; where a model lacks it we fall back to the 10 m surface
- * wind so an arrow still draws. Data comes from Open-Meteo (the app's existing
- * weather backend); a coarse grid over the current viewport keeps one request
- * small. Fetch injects `fetchImpl`/`nowMs` for tests; grid, URL, hour selection,
- * and bearing math are pure helpers.
- */
 import type { LatLon } from '../types';
 
-// Same free, key-less forecast endpoint openMeteo.ts uses (kept local so its
-// private constant stays private).
 const API_BASE = 'https://api.open-meteo.com/v1/forecast';
 const MAX_ATTEMPTS = 2;
 
-/** Arrows only appear once zoomed to a regional scale; below this we neither
- *  draw nor fetch, so a continental view never pulls a wall of wind data. */
 export const MIN_ARROW_ZOOM = 6;
 
-/** Grid density across the viewport: 6×4 = 24 points, one small batch request. */
 export const ARROW_GRID_COLS = 6;
 export const ARROW_GRID_ROWS = 4;
 
-/** A screen-space rectangle in lon/lat (from MapLibre's getBounds). */
 export interface GridBounds {
   west: number;
   south: number;
@@ -31,21 +15,13 @@ export interface GridBounds {
   north: number;
 }
 
-/** One arrow: where it sits and which way (and how fast) the rain is drifting. */
 export interface WindArrow {
   lon: number;
   lat: number;
-  /** Compass bearing (deg, clockwise from north) the rain is moving TOWARD. */
   bearing: number;
-  /** Steering wind speed in km/h (Open-Meteo's default unit). */
   speedKmh: number;
 }
 
-/**
- * Evenly spaced sample points across the bounds, one centred in each grid cell
- * so none land exactly on the viewport edge. Column/row counts default to the
- * arrow grid but stay parameterised for tests.
- */
 export function gridPoints(
   bounds: GridBounds,
   cols = ARROW_GRID_COLS,
@@ -64,24 +40,17 @@ export function gridPoints(
   return points;
 }
 
-/** Multi-location hourly-wind request: 700 hPa steering + 10 m fallback, in UTC. */
 export function buildSteeringWindUrl(coords: LatLon[]): string {
   const params = new URLSearchParams({
     latitude: coords.map((c) => c.lat.toFixed(3)).join(','),
     longitude: coords.map((c) => c.lon.toFixed(3)).join(','),
     hourly: 'wind_speed_700hPa,wind_direction_700hPa,wind_speed_10m,wind_direction_10m',
     forecast_days: '1',
-    // GMT so every grid point shares one clock; we then pick the hour nearest now.
     timezone: 'GMT',
   });
   return `${API_BASE}?${params}`;
 }
 
-/**
- * Index of the hourly slot nearest `nowUtcMs`. Open-Meteo GMT times omit a zone
- * ("2026-07-22T14:00"), which JS would read as local, so we pin them to UTC.
- * Returns 0 for an empty list (callers guard on the parsed values anyway).
- */
 export function pickHourIndex(times: string[], nowUtcMs: number): number {
   let best = 0;
   let bestDelta = Infinity;
@@ -97,10 +66,6 @@ export function pickHourIndex(times: string[], nowUtcMs: number): number {
   return best;
 }
 
-/**
- * Open-Meteo reports the direction wind blows FROM; rain drifts the opposite
- * way, so the arrow bearing is the reciprocal, normalised to 0–360.
- */
 export function movementBearing(windFromDeg: number): number {
   return ((windFromDeg + 180) % 360 + 360) % 360;
 }
@@ -122,12 +87,6 @@ function numAt(list: (number | null)[] | undefined, i: number): number | undefin
   return typeof v === 'number' ? v : undefined;
 }
 
-/**
- * Turn the Open-Meteo payload into arrows, one per input coordinate (order is
- * preserved, so index i pairs with coords[i]). Prefers the 700 hPa steering wind
- * and falls back to the 10 m wind; a point with neither is dropped rather than
- * drawn wrong.
- */
 export function parseSteeringResponse(
   json: unknown,
   coords: LatLon[],
@@ -154,15 +113,9 @@ export function parseSteeringResponse(
 
 export interface FetchSteeringOptions {
   fetchImpl?: typeof fetch;
-  /** "Now" in epoch ms; injectable so tests pin the hour that gets picked. */
   nowMs?: number;
 }
 
-/**
- * Fetch steering wind for the grid points and resolve to drawable arrows.
- * Retries once on failure (matching the other Open-Meteo fetchers); callers
- * treat arrows as non-critical and swallow a final throw.
- */
 export async function fetchSteeringWind(
   coords: LatLon[],
   options: FetchSteeringOptions = {},

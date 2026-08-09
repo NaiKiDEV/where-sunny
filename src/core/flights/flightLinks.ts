@@ -1,16 +1,8 @@
-/**
- * Flight price deep-links (docs/FLIGHT-LINKS.md). Pure URL builders - no I/O,
- * no API keys. Skyscanner and Kayak require IATA codes on both ends; Google
- * Flights also accepts free-text place names via its natural-language query,
- * which is the graceful fallback when a place has no airport code.
- */
 
 export type CabinClass = 'economy' | 'premium-economy' | 'business' | 'first';
 export type FlightProvider = 'google' | 'skyscanner' | 'kayak';
 
-/** A flight search request, decoupled from how airports are modeled. */
 export interface FlightQuery {
-  /** IATA code (any case) or, for Google only, a free-text place name. */
   origin: string;
   destination: string;
   departDate: string; // ISO 'YYYY-MM-DD'
@@ -30,7 +22,6 @@ export interface FlightLink {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const IATA_CODE = /^[A-Za-z]{3}$/;
 
-/** Whether the value has the shape of an IATA code (three letters). */
 export function isIataCode(value: string): boolean {
   return IATA_CODE.test(value.trim());
 }
@@ -52,7 +43,6 @@ function normalizeEndpoint(value: string, side: 'origin' | 'destination'): strin
   return isIataCode(trimmed) ? trimmed.toUpperCase() : trimmed;
 }
 
-/** Boundary validation for every builder: fail fast on malformed input. */
 function normalize(query: FlightQuery): NormalizedQuery {
   if (!ISO_DATE.test(query.departDate)) {
     throw new Error(`Invalid departDate "${query.departDate}" - expected YYYY-MM-DD`);
@@ -88,7 +78,6 @@ const GOOGLE_CABIN: Record<Exclude<CabinClass, 'economy'>, string> = {
   first: 'first class',
 };
 
-/** Natural-language query - the only documented public path into Google Flights. */
 export function buildGoogleFlightsUrl(query: FlightQuery): string {
   const q = normalize(query);
   const parts = [`Flights from ${q.origin} to ${q.destination} on ${q.departDate}`];
@@ -107,7 +96,6 @@ const SKYSCANNER_CABIN: Record<CabinClass, string> = {
   first: 'first',
 };
 
-/** Documented referral day-view URL - affiliate-ready (mediaPartnerId slots in later). */
 export function buildSkyscannerUrl(query: FlightQuery): string {
   const q = normalize(query);
   const params = new URLSearchParams({
@@ -123,7 +111,6 @@ export function buildSkyscannerUrl(query: FlightQuery): string {
   return `https://www.skyscanner.net/g/referrals/v1/flights/day-view/?${params}`;
 }
 
-/** Fresh-search URL (stable; only per-deal booking hrefs expire, which we don't use). */
 export function buildKayakUrl(query: FlightQuery): string {
   const q = normalize(query);
   const origin = requireIata(q.origin, 'origin', 'Kayak');
@@ -146,11 +133,6 @@ const PROVIDER_BUILDER: Record<FlightProvider, (q: FlightQuery) => string> = {
 
 const ALL_PROVIDERS: FlightProvider[] = ['google', 'skyscanner', 'kayak'];
 
-/**
- * Build links for the requested providers (default: all three, display order).
- * Skyscanner/Kayak are skipped when either endpoint isn't an IATA code - Google
- * survives on free-text names, so the row never comes back empty.
- */
 export function buildFlightLinks(
   query: FlightQuery,
   providers: FlightProvider[] = ALL_PROVIDERS,

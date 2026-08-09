@@ -5,16 +5,11 @@ import { temperatureTrend, type TempTrend } from '../core/roadahead/trend';
 import type { LatLon } from '../core/types';
 import { type AheadHour, fetchHourlyAhead } from '../core/weather/hourly';
 
-/** Look-ahead sample distances (km) along the heading. */
+
 const SAMPLE_OFFSETS_KM = [8, 20, 40];
-/** Sampling never reaches past the next stop, plus this small tolerance (km). */
+
 const OVERSHOOT_TOLERANCE_KM = 5;
-/**
- * The live position is snapped to a ~15 km grid and heading to 30 deg buckets for
- * the query key, so we refetch only after meaningful travel/turn - not on every
- * GPS tick. The ETA only reselects which cached hour to read, so it stays out of
- * the key (no refetch when the ETA ticks down).
- */
+
 const ANCHOR_GRID_DEG = 0.15;
 const DEST_GRID_DEG = 0.05;
 const HEADING_BUCKET_DEG = 30;
@@ -23,17 +18,13 @@ const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 
 export interface RouteAhead {
-  /** Driving-condition flags along the road ahead (nearest distance each). */
+  
   flags: RoadFlag[];
-  /** Weather at the next stop, at the estimated arrival hour. Null with no data. */
+  
   arrivalHour: AheadHour | null;
-  /** Whether it's getting colder/warmer ahead, and to what. */
+  
   tempTrend: TempTrend | null;
-  /**
-   * The look-ahead fetch is in flight and nothing has landed yet. Distinct from
-   * "nothing to flag": the road-ahead strip must not report a clear road on the
-   * strength of data it does not have.
-   */
+  
   pending: boolean;
 }
 
@@ -53,12 +44,7 @@ interface FetchResult {
 
 const EMPTY: RouteAhead = { flags: [], arrivalHour: null, tempTrend: null, pending: false };
 
-/**
- * One batched, throttled hourly call covering the next stop plus a few points
- * along the heading, reduced to: arrival-time weather (at the ETA hour), the
- * road-ahead condition flags, and a near->far temperature trend. Returns empty
- * until data lands.
- */
+
 export function useRouteAhead({
   live,
   headingDeg,
@@ -101,13 +87,13 @@ export function useRouteAhead({
   });
 
   const data = query.data;
-  // No anchor key = the query never ran (no fix, no heading, nothing to sample),
-  // which is idle rather than pending.
+  
+  
   if (!data) return anchorKey === null ? EMPTY : { ...EMPTY, pending: true };
 
   const nowIdx = new Date().getHours();
-  // Arrival hour clamped to end-of-day rather than wrapping past midnight, so a
-  // long ETA never reads an earlier (already-past) hour of the same day.
+  
+  
   const arrivalIdx =
     etaMinutes !== null
       ? Math.min(nowIdx + Math.floor(etaMinutes / MINUTES_PER_HOUR), HOURS_PER_DAY - 1)

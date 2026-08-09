@@ -15,11 +15,10 @@ import { scoreColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
 import { SectionLabel } from '../ui/SectionLabel';
 
-/** Tallest sunshine bar in px - the track's own height (design's 26px $surface-3
-    track); hours scale against a 12 h/day ceiling. */
+
 const BAR_MAX_PX = 26;
 const SUN_SCALE_HOURS = 12;
-/** One rain dot per ~4 wet days, capped so the row stays tiny. */
+
 const RAIN_DAYS_PER_DOT = 4;
 const MAX_RAIN_DOTS = 4;
 
@@ -31,7 +30,7 @@ function rainDotCount(rainDays: number): number {
   return Math.min(MAX_RAIN_DOTS, Math.round(rainDays / RAIN_DAYS_PER_DOT));
 }
 
-/** The single sunniest month by average daily sunshine, for the header meta. */
+
 function brightestMonth(monthly: MonthlyNormal[]): number | null {
   if (monthly.length === 0) return null;
   return monthly.reduce((best, m) =>
@@ -75,14 +74,7 @@ function MonthColumn({
   );
 }
 
-/**
- * 12-month climate profile (sunshine bar, rain dots, typical tmax) reduced
- * from ten years of archive data. Renders inside the "About this place"
- * DetailSection, which mounts its body only once opened - that mount is the
- * gate that keeps the ~115 kB archive fetch from firing until the user asks,
- * so this component no longer needs a disclosure of its own. Once fetched,
- * normals are cached forever per ~11 km cell.
- */
+
 export function ClimateProfile({ coords }: ClimateProfileProps) {
   const { normals, isLoading, isError } = useClimateNormals(coords);
   const unit = useAppStore((s) => s.unit);
@@ -126,11 +118,7 @@ export function ClimateProfile({ coords }: ClimateProfileProps) {
   );
 }
 
-/**
- * One sentence of crowd intelligence. School-peak: the busy school window is
- * also the weather peak, so point at the shoulder months. Pleasant-peak: the
- * best weather misses the school holidays, so contrast pleasant vs busy.
- */
+
 function seasonSentence(note: SeasonNote): string {
   const peak = formatMonthRanges(note.peakMonths);
   if (note.kind === 'school-peak') {

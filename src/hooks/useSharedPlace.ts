@@ -2,11 +2,6 @@ import { useEffect } from 'react';
 import { decodeSharedPlace } from '../core/share/placeShare';
 import { useAppStore } from '../state/store';
 
-/**
- * On first load, adopt a `?place=` destination from a shared link: open it as a
- * preview (the store's setPreviewPlace guard already blocks banned countries),
- * then strip the param so a refresh doesn't re-open it.
- */
 export function useSharedPlace(): void {
   const setPreviewPlace = useAppStore((s) => s.setPreviewPlace);
 

@@ -1,17 +1,8 @@
-/**
- * Lodging deep-links, mirroring core/flights/flightLinks.ts. Pure URL builders -
- * no I/O, no API keys. Every provider accepts free-text place names, so unlike
- * flights there is no code-based gating: the row always has all three links.
- * Real check-in/check-out dates ride along so the landing page is immediately
- * useful, not a blank search form.
- */
 
 export type StayProvider = 'booking' | 'airbnb' | 'google';
 
-/** A lodging search request - place plus a concrete date span. */
 export interface StayQuery {
   placeName: string;
-  /** Appended for disambiguation when known ("Faro" alone is ambiguous). */
   countryName?: string;
   checkIn: string; // ISO 'YYYY-MM-DD'
   checkOut: string; // ISO 'YYYY-MM-DD', strictly after checkIn
@@ -26,20 +17,17 @@ export interface StayLink {
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Booking.com defaults to double occupancy - matches its own search form. */
 const BOOKING_GROUP_ADULTS = '2';
 
 interface NormalizedStay {
   placeName: string;
   countryName?: string;
-  /** Place plus country when known - the disambiguated search text. */
   destination: string;
   checkIn: string;
   checkOut: string;
   currency?: string;
 }
 
-/** Boundary validation for every builder: fail fast on malformed input. */
 function normalize(query: StayQuery): NormalizedStay {
   const placeName = query.placeName.trim();
   if (!placeName) throw new Error('Stay place name must not be empty');
@@ -49,7 +37,6 @@ function normalize(query: StayQuery): NormalizedStay {
   if (!ISO_DATE.test(query.checkOut)) {
     throw new Error(`Invalid checkOut "${query.checkOut}" - expected YYYY-MM-DD`);
   }
-  // ISO dates compare correctly as strings; a zero-night stay is not a stay.
   if (query.checkOut <= query.checkIn) {
     throw new Error(`checkOut "${query.checkOut}" must be after checkIn "${query.checkIn}"`);
   }
@@ -66,7 +53,6 @@ function normalize(query: StayQuery): NormalizedStay {
   return normalized;
 }
 
-/** Documented search-results URL; the only provider with a currency param. */
 export function buildBookingUrl(query: StayQuery): string {
   const q = normalize(query);
   const params = new URLSearchParams({
@@ -79,18 +65,12 @@ export function buildBookingUrl(query: StayQuery): string {
   return `https://www.booking.com/searchresults.html?${params}`;
 }
 
-/** Path-encoded homes search - Airbnb reads the location from the path segment. */
 export function buildAirbnbUrl(query: StayQuery): string {
   const q = normalize(query);
   const params = new URLSearchParams({ checkin: q.checkIn, checkout: q.checkOut });
   return `https://www.airbnb.com/s/${encodeURIComponent(q.destination)}/homes?${params}`;
 }
 
-/**
- * Natural-language query, the same philosophy as buildGoogleFlightsUrl: the
- * checkin/checkout params on /travel/search are undocumented, so the dates ride
- * the phrase instead - Google parses them reliably and the link cannot rot.
- */
 export function buildGoogleHotelsUrl(query: StayQuery): string {
   const q = normalize(query);
   const where = q.countryName ? `${q.placeName} ${q.countryName}` : q.placeName;
@@ -110,10 +90,8 @@ const PROVIDER_BUILDER: Record<StayProvider, (q: StayQuery) => string> = {
   google: buildGoogleHotelsUrl,
 };
 
-/** Display order: booking sites first, Google's meta-search as the closer. */
 const ALL_PROVIDERS: StayProvider[] = ['booking', 'airbnb', 'google'];
 
-/** Build the full provider row - stable set and order, all deep-linked with dates. */
 export function buildStayLinks(
   placeName: string,
   countryName: string | undefined,

@@ -4,7 +4,6 @@ export interface TabBarItem {
   id: string;
   label: string;
   icon: LucideIcon;
-  /** Optional count, e.g. saved trips. Render nothing when absent or 0. */
   badge?: number;
 }
 
@@ -16,17 +15,6 @@ export interface TabBarProps {
   className?: string;
 }
 
-/**
- * Floating bottom navigation (v2 design node wUW0T, "Tab Bar"). Takes a list
- * and maps it rather than assuming four tabs, so the same bar serves any
- * count. Across the design file's 15 instances the only overrides are which
- * tab is active; one instance fills its active tab with `$surface-2` instead
- * of `$control-tint` - a slip in the source, not a second variant - so every
- * tab here standardises on `$control-tint`.
- *
- * Purely presentational: the screen that docks this bar owns fixed
- * positioning and safe-area padding, not this component.
- */
 export function TabBar({ items, value, onChange, ariaLabel, className }: TabBarProps) {
   const classes = className ? `tab-bar ${className}` : 'tab-bar';
 

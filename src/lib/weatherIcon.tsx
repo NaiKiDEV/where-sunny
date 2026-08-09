@@ -12,7 +12,6 @@ import {
 
 export interface WeatherVisual {
   Icon: LucideIcon;
-  /** Tone color (CSS custom property) so the glyph reads at a glance. */
   color: string;
 }
 
@@ -20,7 +19,6 @@ const SUN = 'var(--color-amber-deep)';
 const SKY = 'var(--color-sky)';
 const CLOUD = 'var(--color-ink-2)';
 
-// WMO weather codes → line icon + tone. Grouped the same way as describeWeather.
 const WEATHER_VISUALS: [Set<number>, WeatherVisual][] = [
   [new Set([0]), { Icon: Sun, color: SUN }],
   [new Set([1, 2]), { Icon: CloudSun, color: SUN }],

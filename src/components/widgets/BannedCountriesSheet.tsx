@@ -7,16 +7,8 @@ import { useCountryList } from '../../hooks/useCountryList';
 import { useAppStore } from '../../state/store';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
 
-/** How many picker results to show at once - enough to choose, not a wall. */
 const MAX_ADD_RESULTS = 8;
 
-/**
- * Manage the user-curated ban list. Built-in bans (Belarus, Russia) are shown
- * locked and can never be removed; the user's own picks can be added or removed
- * freely. Banning HIDES a country reactively across search, suggestions, the
- * map, and trips - it never deletes saved pins or trips, so a removal restores
- * them. Structure mirrors ScoreInfoSheet (backdrop + dialog, Escape-to-close).
- */
 export function BannedCountriesSheet() {
   const isOpen = useAppStore((s) => s.bannedManagerOpen);
   const close = useAppStore((s) => s.closeBannedManager);
@@ -55,8 +47,6 @@ export function BannedCountriesSheet() {
     setQuery('');
   };
 
-  // Portal to <body> so the modal escapes the .app stacking context (see
-  // ScoreInfoSheet); otherwise the mobile vaul drawer paints over it.
   return createPortal(
     <div className="score-info-backdrop" onClick={close}>
       <div

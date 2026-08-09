@@ -13,15 +13,6 @@ import { useLocalDate } from '../../hooks/useLocalDate';
 import { formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 
-/**
- * The payoff for following a span: one line, on a later visit, once the dates
- * the user asked about have entered the forecast horizon.
- *
- * Strictly one entry - the earliest - and strictly one line. This surface earns
- * its place by almost never appearing; a stack of reminders would be exactly
- * the nagging thing the app does not do. Dismissing drops the follow, because
- * delivering this line is the entire job of the entry.
- */
 export function WatchlistNote() {
   const watchlist = useAppStore((s) => s.watchlist);
   const pruneWatchlist = useAppStore((s) => s.pruneWatchlist);
@@ -31,8 +22,6 @@ export function WatchlistNote() {
   const comfort = useAppStore((s) => s.comfort);
   const todayIso = useLocalDate();
 
-  // Spans that finished while the app was closed are dead weight against the
-  // cap; todayIso in the deps re-runs it at local midnight, not just on mount.
   useEffect(() => {
     pruneWatchlist();
   }, [pruneWatchlist, todayIso]);
@@ -53,8 +42,6 @@ export function WatchlistNote() {
   });
 
   if (!watched) return null;
-  // The user asked days ago, not now - so this is bonus tier: no loading line,
-  // no error line, the note simply appears when it has something to say.
   const days = query.data?.[0];
   if (!days || days.length === 0) return null;
 
@@ -75,12 +62,7 @@ export function WatchlistNote() {
       <button
         type="button"
         className="watch-note-main touch-target"
-        // No aria-label: the visible sentence is the accessible name, so it can
-        // never drift from what a voice user reads off the screen (WCAG 2.5.3).
-        // The title supplies what the tap does, as a description.
         title={`Open ${watched.place.name} for ${span}`}
-        // Opening the place without moving the travel span would show it for
-        // whatever dates happen to be picked, which is not what was followed.
         onClick={() => {
           setDateRange(watched.range);
           setPreviewPlace(watched.place);

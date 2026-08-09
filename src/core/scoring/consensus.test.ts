@@ -62,8 +62,6 @@ describe('modelConsensus', () => {
       model('c', 'C', [day('2026-07-11', 0.88)]), // missing the second date
     ]);
 
-    // All three models have data overall, so modelCount is 3 for every date -
-    // even the second, where only two of them actually voted.
     expect(consensus[0].modelCount).toBe(3);
     expect(consensus[0].scores).toHaveLength(3);
     expect(consensus[1].modelCount).toBe(3);

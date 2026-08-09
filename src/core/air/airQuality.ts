@@ -1,15 +1,6 @@
-/**
- * Air quality and pollen from the Open-Meteo Air Quality API (free, no key,
- * CORS-enabled - same vendor and conventions as the forecast client). Hourly
- * series are reduced to per-day summaries: worst AQI of the day plus the most
- * significant pollen, if any. Pollen variables are Europe-only (CAMS) - outside
- * Europe the API returns all-null series, which MUST read as "no data", never
- * as "low". Fetch injects `fetchImpl` for tests; reduction/banding are pure.
- */
 import type { LatLon } from '../types';
 
 const API_BASE = 'https://air-quality-api.open-meteo.com/v1/air-quality';
-/** Matches the app's 7-day forecast window (verified live: 168 hourly rows). */
 const DEFAULT_FORECAST_DAYS = 7;
 
 export type AqiBand = 'good' | 'fair' | 'poor' | 'very poor';
@@ -20,18 +11,13 @@ export type PollenLevel = 'low' | 'moderate' | 'high';
 
 export interface DominantPollen {
   kind: PollenKind;
-  /** Only noteworthy levels surface; "low" days carry no dominantPollen. */
   level: Exclude<PollenLevel, 'low'>;
 }
 
 export interface AirDaySummary {
-  /** Local calendar date (YYYY-MM-DD, API timezone=auto). */
   date: string;
-  /** Worst European AQI hour of the day; null when the series has no data. */
   maxEuropeanAqi: number | null;
-  /** Worst US AQI hour of the day; null when the series has no data. */
   maxUsAqi: number | null;
-  /** Highest-relative pollen at moderate+; undefined when low or no data. */
   dominantPollen?: DominantPollen;
 }
 
@@ -52,21 +38,10 @@ interface AirQualityHourly {
   ragweed_pollen?: HourlySeries;
 }
 
-/**
- * European AQI banding. Official EAQI level boundaries are 20/40/60/80/100;
- * this app collapses six official levels onto four travel-relevant words:
- * good (<=20), fair (<=60, official fair + moderate - health advice only
- * changes at "poor"), poor (<=80), very poor (>80, incl. extremely poor).
- */
 const AQI_GOOD_MAX = 20;
 const AQI_FAIR_MAX = 60;
 const AQI_POOR_MAX = 80;
 
-/**
- * Per-species grains/m3 thresholds for the day's peak hour. Allergenicity
- * differs wildly per species (ragweed triggers at counts birch shrugs off),
- * so each kind carries its own commonly cited clinical boundaries.
- */
 const POLLEN_THRESHOLDS: Record<PollenKind, { moderate: number; high: number }> = {
   birch: { moderate: 20, high: 100 },
   grass: { moderate: 20, high: 50 },
@@ -106,7 +81,6 @@ export function buildAirQualityUrl(coords: LatLon, forecastDays: number): string
   return `${API_BASE}?${params}`;
 }
 
-/** Max of the given hour indices, or null when every value is null/missing. */
 function maxAt(series: HourlySeries, indices: number[]): number | null {
   if (!series) return null;
   let max: number | null = null;
@@ -118,12 +92,6 @@ function maxAt(series: HourlySeries, indices: number[]): number | null {
   return max;
 }
 
-/**
- * Most significant pollen for the day: every species' peak is scored relative
- * to its own "high" threshold, and only moderate+ wins. All-null series (the
- * API's "no data here" outside Europe) never produce a pick - a day with no
- * pollen data must not read as a low-pollen day.
- */
 function dominantPollenAt(hourly: AirQualityHourly, indices: number[]): DominantPollen | undefined {
   const peaks: Record<PollenKind, HourlySeries> = {
     birch: hourly.birch_pollen,
@@ -147,11 +115,6 @@ function dominantPollenAt(hourly: AirQualityHourly, indices: number[]): Dominant
   return best ? { kind: best.kind, level: best.level } : undefined;
 }
 
-/**
- * Reduce the hourly response to one summary per local calendar day. Pure -
- * the network layer feeds it parsed JSON. Null hours inside a series are
- * skipped; a fully null series yields null AQI / no dominant pollen.
- */
 export function summarizeDaily(hourly: AirQualityHourly): AirDaySummary[] {
   const time = hourly.time ?? [];
   const indicesByDate = new Map<string, number[]>();

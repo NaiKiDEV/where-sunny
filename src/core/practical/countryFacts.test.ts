@@ -98,9 +98,7 @@ describe('factsToShow', () => {
   });
 
   it('hides plugs when the sets overlap and shows them when disjoint', () => {
-    // CZ (C, E) vs DE (C, F): C fits both - silent.
     expect(factsToShow({ code: 'DE', facts: DE }, { code: 'CZ', facts: CZ })?.plugs).toBeNull();
-    // CZ vs GB: nothing fits - show the adapter row.
     expect(factsToShow({ code: 'GB', facts: GB }, { code: 'CZ', facts: CZ })?.plugs).toEqual({
       types: ['G'],
       voltage: 230,
@@ -108,7 +106,6 @@ describe('factsToShow', () => {
   });
 
   it('shows plugs on a voltage band difference even when the plugs fit', () => {
-    // US (A/B, 120 V) vs PH (A/B/C, 220 V): the plug fits, the voltage fries.
     expect(factsToShow({ code: 'PH', facts: PH }, { code: 'US', facts: US })?.plugs).toEqual({
       types: ['A', 'B', 'C'],
       voltage: 220,

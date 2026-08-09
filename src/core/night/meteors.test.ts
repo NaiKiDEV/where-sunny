@@ -37,7 +37,6 @@ describe('activeShower', () => {
   });
 
   it('gates by hemisphere: Eta Aquariids show at -30 but not at 45', () => {
-    // May 6: nothing else is active, so the north sees no shower at all.
     expect(activeShower('2026-05-06', north)).toBeNull();
 
     const active = activeShower('2026-05-06', south);
@@ -55,15 +54,11 @@ describe('activeShower', () => {
   });
 
   it('picks the strongest of overlapping showers by ZHR', () => {
-    // Early August in the north: Delta Aquariids (25) lose to Perseids (100).
     expect(activeShower('2026-08-02', north)?.shower.name).toBe('Perseids');
-    // Same night in the south: the Perseids are gated, Delta Aquariids win.
     expect(activeShower('2026-08-02', south)?.shower.name).toBe('Delta Aquariids');
   });
 
   it('reports isPeakNight for the chosen shower, not any overlapping one', () => {
-    // Lyrids' peak night in the south, but the Eta Aquariids' higher ZHR
-    // wins the pick - so the night does not count as a peak.
     const active = activeShower('2026-04-22', south);
     expect(active?.shower.name).toBe('Eta Aquariids');
     expect(active?.isPeakNight).toBe(false);

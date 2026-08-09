@@ -14,11 +14,6 @@ export interface PlaceInsight {
   isHoursError: boolean;
 }
 
-/**
- * Deep detail for one place: cross-model agreement and an hourly profile.
- * Two extra API calls, fetched lazily when a detail view opens and cached
- * like every other forecast.
- */
 export function usePlaceInsight(place: Place | null): PlaceInsight {
   const comfort = useAppStore((s) => s.comfort);
 

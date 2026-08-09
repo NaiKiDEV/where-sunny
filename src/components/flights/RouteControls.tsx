@@ -3,11 +3,9 @@ import { searchAirports } from '../../core/airports/search';
 import type { Airport } from '../../core/airports/types';
 import type { FlightLink } from '../../core/flights/flightLinks';
 
-/** One resolved end of a flight route. No `code` = free-text name (Google-only). */
 export interface Endpoint {
   code?: string;
   label: string;
-  /** "12 km from Faro" - shown for auto-resolved airports so a bad guess is visible. */
   note?: string;
 }
 
@@ -20,13 +18,11 @@ export function AirportPicker({
 }: {
   airports: Airport[];
   placeholder: string;
-  /** Offer a "back to nearest" reset when an override is active. */
   allowAuto: boolean;
   onSelect: (airport: Airport | null) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
-  // Flight links need IATA codes, so ICAO-only airports are excluded here.
   const results = searchAirports(query, airports, 6).filter((a) => a.iata);
 
   return (
@@ -84,7 +80,6 @@ export function RouteEnd({
   onChange,
 }: {
   side: string;
-  /** null = nothing chosen or resolvable yet - render a "choose" prompt. */
   end: Endpoint | null;
   onChange: () => void;
 }) {

@@ -16,7 +16,6 @@ function forecastDay(date: string, sunshineRatio = 0.8): DayForecast {
   };
 }
 
-/** `count` consecutive July 2026 days starting at the given day-of-month. */
 function julyDays(startDay: number, count: number): DayForecast[] {
   return Array.from({ length: count }, (_, i) =>
     forecastDay(`2026-07-${String(startDay + i).padStart(2, '0')}`, (i % 5) / 5),
@@ -38,8 +37,6 @@ describe('outlookDays', () => {
   });
 
   it('never duplicates a main-strip day when the destination calendar is offset', () => {
-    // Destination a day behind the requester: the 16-day fetch starts 07-14,
-    // so index 7 (07-21) is a date the main strip already shows.
     const offsetForecast = julyDays(14, 16);
     const outlook = outlookDays(offsetForecast, '2026-07-21');
     expect(outlook[0].date).toBe('2026-07-22');

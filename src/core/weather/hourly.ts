@@ -13,17 +13,6 @@ export interface HourPoint {
   isDay: boolean;
 }
 
-/**
- * How bright one hour is, on the 0-100 scale the score ramp reads (see
- * lib/scoreColor.ts) - the height and colour of one bar in the hour strip
- * (design node ibxA4 "Hour Bars", whose fills are $score-0 through $score-4).
- *
- * This is a clearness reading, NOT the day score in miniature: it knows only
- * whether the sun is up and how much cloud is in the way. The daily model
- * weighs warmth, rain and wind too, none of which the hourly fetch carries.
- * Night is 0 rather than "no data" because a dark hour genuinely offers no
- * sun, which is exactly what an empty bar says.
- */
 export function hourBrightness(point: HourPoint): number {
   if (!point.isDay) return 0;
   return Math.round(100 - Math.min(100, Math.max(0, point.cloud)));
@@ -78,10 +67,8 @@ export async function fetchHourly(coord: LatLon, options: FetchHourlyOptions = {
   return parseHourlyResponse(await res.json());
 }
 
-/** Look-ahead default horizon: the road-ahead sampler only needs today's hours. */
 const AHEAD_FORECAST_DAYS = 1;
 
-/** Driving-relevant hourly variables sampled along the road ahead. */
 export const AHEAD_HOURLY_VARS = [
   'temperature_2m',
   'apparent_temperature',
@@ -120,7 +107,6 @@ interface OpenMeteoAheadHourly {
   is_day?: (number | null)[];
 }
 
-/** Multi-location hourly URL (comma-separated coords), default 1 forecast day, timezone=auto (per-location local). */
 export function buildHourlyAheadUrl(coords: LatLon[], days = AHEAD_FORECAST_DAYS, timezone = 'auto'): string {
   const params = new URLSearchParams({
     latitude: coords.map((c) => c.lat.toFixed(3)).join(','),
@@ -152,13 +138,11 @@ function parseAheadLocation(hourly: OpenMeteoAheadHourly): AheadHour[] {
   return hours;
 }
 
-/** Parse the multi-location response into per-location hour arrays; pads/truncates to `count`. */
 export function parseHourlyAhead(json: unknown, count: number): AheadHour[][] {
   const locations = (Array.isArray(json) ? json : [json]) as { hourly?: OpenMeteoAheadHourly }[];
   return Array.from({ length: count }, (_, i) => parseAheadLocation(locations[i]?.hourly ?? {}));
 }
 
-/** Fetch hourly driving vars for several look-ahead points in ONE request. Default days=1. Throws on non-OK HTTP. */
 export async function fetchHourlyAhead(
   coords: LatLon[],
   options: FetchHourlyOptions = {},

@@ -3,29 +3,12 @@ import { ButtonGhost } from '../ui/ButtonGhost';
 import { StatPair } from '../ui/StatPair';
 
 interface DriveSheetPlaceholderProps {
-  /** The one live line: what the view is waiting on, or why it cannot proceed. */
   message: string;
-  /**
-   * Still working. False means settled - no fix is coming (geolocation refused)
-   * or there is nothing to drive to - so the card stops shimmering and stands
-   * still rather than implying progress that will never arrive.
-   */
   busy: boolean;
 }
 
 const STAT_LABELS = ['On arrival', 'Feels like', 'Sun sets'];
 
-/**
- * The drive sheet before it has anything to drive with: no fix yet, geolocation
- * refused, or every stop hidden by the banned-country filter.
- *
- * It holds the finished card's shape instead of collapsing to a line of text.
- * The sheet is the tallest thing on the screen, so letting it appear only once
- * the first fix landed moved the map out from under the driver's thumb at
- * exactly the moment they were looking at it. Same blocks, same heights, no
- * content - and the message sits in the arrival line, which is where the eye is
- * already going.
- */
 export function DriveSheetPlaceholder({ message, busy }: DriveSheetPlaceholderProps) {
   const bar = busy ? 'intrip-skeleton is-busy' : 'intrip-skeleton';
 

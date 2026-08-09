@@ -6,10 +6,6 @@ function hp(date: string, hour: number, cloud: number, isDay = false): HourPoint
   return { date, hour, temp: 15, cloud, precipProb: 0, isDay };
 }
 
-/**
- * Evening of `date` (sunset ~20:00) into the next morning (sunrise ~06:00),
- * with the given cloud covers for night hours 20–23 then 00–05.
- */
 function buildNight(date: string, nextDate: string, clouds: number[]): HourPoint[] {
   const eveningHours = [20, 21, 22, 23];
   const morningHours = [0, 1, 2, 3, 4, 5];
@@ -23,8 +19,6 @@ function buildNight(date: string, nextDate: string, clouds: number[]): HourPoint
 }
 
 describe('moonPhaseAt', () => {
-  // Eclipse dates pin the true phase exactly: a solar eclipse is a new moon,
-  // a lunar eclipse is a full moon.
   it('matches the new moon of the 2024-04-08 total solar eclipse', () => {
     const { phase, illumination } = moonPhaseAt(new Date('2024-04-08T18:21:00Z'));
     expect(illumination).toBeLessThan(0.03);
@@ -72,8 +66,6 @@ describe('nightSkyOutlook', () => {
   const lowLat = { lat: 38, lon: 23 }; // 1-hour twilight trim
 
   it('finds a clear window that crosses midnight', () => {
-    // Dark hours after the 1 h dusk/dawn trim: 21..23 + 00..04.
-    // Clear run 22,23,00,01 → 22:00–02:00.
     const hours = buildNight(
       '2026-08-12',
       '2026-08-13',
@@ -96,7 +88,6 @@ describe('nightSkyOutlook', () => {
   });
 
   it('boosts a short window to great on a new-moon night', () => {
-    // Only a 2 h clear run (22–23), which alone would be decent.
     const hours = buildNight(
       '2026-08-12',
       '2026-08-13',
@@ -127,7 +118,6 @@ describe('nightSkyOutlook', () => {
   });
 
   it('needs at least two consecutive clear hours', () => {
-    // Single clear hours separated by cloud never form a window.
     const hours = buildNight(
       '2026-08-12',
       '2026-08-13',
@@ -147,7 +137,6 @@ describe('nightSkyOutlook', () => {
   });
 
   it('handles the last forecast day (no next-morning data) without dawn trimming', () => {
-    // Evening only: sunset 20:00, clear 21–23 → window 21:00–00:00.
     const hours = [
       hp('2026-08-12', 19, 10, true),
       hp('2026-08-12', 20, 70),
@@ -160,8 +149,6 @@ describe('nightSkyOutlook', () => {
   });
 
   it('applies a longer twilight trim at high latitude', () => {
-    // lat 60 → 3 h trim: dark hours are 23..02, so the 20–22 clear run is
-    // twilight and only 23,00 remain clear-adjacent.
     const hours = buildNight(
       '2026-08-12',
       '2026-08-13',

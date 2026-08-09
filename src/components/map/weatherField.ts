@@ -1,6 +1,6 @@
 import type { OverlayMode } from '../../state/store';
 
-/** One data sample fed into the interpolation. */
+
 export interface FieldPoint {
   lon: number;
   lat: number;
@@ -13,11 +13,11 @@ export interface FieldImage {
   coordinates: [[number, number], [number, number], [number, number], [number, number]];
 }
 
-// Grid the field is rasterized at. MapLibre linearly upsamples it to the screen,
-// so a modest grid still reads perfectly smooth.
+
+
 const GRID = 96;
 const BASE_ALPHA = 0.6;
-// Fraction of the grid, at each border, over which the field fades fully out.
+
 const EDGE_FADE = 0.14;
 
 interface FieldSurface {
@@ -26,9 +26,9 @@ interface FieldSurface {
   image: ImageData;
 }
 
-// One reused rasterization surface. Recomputes arrive in bursts as forecasts
-// stream in, so minting a canvas + 2D context + ImageData per call and throwing
-// them away again was pure allocation churn.
+
+
+
 let surface: FieldSurface | null = null;
 
 function fieldSurface(): FieldSurface | null {
@@ -42,12 +42,7 @@ function fieldSurface(): FieldSurface | null {
   return surface;
 }
 
-/**
- * Encode the drawn grid to a URL MapLibre's image source can load. `toBlob` runs
- * the PNG encode off the main thread, where `toDataURL` blocks it for 3-15ms on a
- * phone and then hands MapLibre a base64 string to parse straight back to bytes.
- * The data URL survives only as a fallback for engines without `toBlob`.
- */
+
 function encodeSurface(canvas: HTMLCanvasElement): Promise<string> {
   if (typeof canvas.toBlob !== 'function') return Promise.resolve(canvas.toDataURL());
   return new Promise((resolve) => {
@@ -55,20 +50,12 @@ function encodeSurface(canvas: HTMLCanvasElement): Promise<string> {
   });
 }
 
-/**
- * Hand back a URL from {@link computeFieldImage} once MapLibre is done with it.
- * Object URLs pin their blob in memory until revoked; data URLs need no release.
- */
+
 export function releaseFieldUrl(url: string | null): void {
   if (url !== null && url.startsWith('blob:')) URL.revokeObjectURL(url);
 }
 
-/**
- * Smoothstep envelope that drives the grid's outer frame to fully transparent,
- * so the rasterized field always dissolves into the map rather than ending on
- * the image's hard rectangular border. Returns 0 at the very edge and ramps to
- * 1 once past the fade band. Pure (no canvas) so it is unit-testable.
- */
+
 export function edgeEnvelope(x: number, y: number, grid: number): number {
   const fx = Math.min(x, grid - 1 - x) / (grid - 1); // 0 at a border cell → 0.5 mid-grid
   const fy = Math.min(y, grid - 1 - y) / (grid - 1);
@@ -80,8 +67,8 @@ export function edgeEnvelope(x: number, y: number, grid: number): number {
 
 type Rgb = [number, number, number];
 
-// Smooth value→color ramps. Sun mirrors the score bands used by the pins;
-// rain runs pale → deep blue.
+
+
 const SUN_RAMP: [number, Rgb][] = [
   [0, [160, 154, 146]],
   [40, [227, 195, 106]],
@@ -115,16 +102,7 @@ function ramp(stops: [number, Rgb][], v: number): Rgb {
   return last[1];
 }
 
-/**
- * Inverse-distance-weighted interpolation of the scored points into a smooth,
- * gap-filling field rendered to an image url. Colour encodes the value;
- * alpha fades out where no data is near (a Gaussian on distance-to-nearest),
- * so the field covers the populated area and dissolves at its edges rather than
- * ending in a hard rectangle. Resolves to null when there is nothing to draw.
- *
- * Async only because of the encode: the interpolation itself is synchronous, and
- * the caller must release the returned url via {@link releaseFieldUrl}.
- */
+
 export async function computeFieldImage(
   points: FieldPoint[],
   mode: OverlayMode,
@@ -143,7 +121,7 @@ export async function computeFieldImage(
     minLat = Math.min(minLat, p.lat);
     maxLat = Math.max(maxLat, p.lat);
   }
-  // Pad the bounds so the field breathes past the outermost cities.
+  
   const marginLon = (maxLon - minLon) * 0.12 + 0.4;
   const marginLat = (maxLat - minLat) * 0.12 + 0.4;
   minLon -= marginLon;
@@ -153,10 +131,10 @@ export async function computeFieldImage(
   const lonSpan = maxLon - minLon;
   const latSpan = maxLat - minLat;
 
-  // Coverage falloff radius (degrees), scaled to how spread out the data is.
+  
   const sigma = Math.min(1.6, Math.max(0.4, Math.max(lonSpan, latSpan) * 0.09));
   const twoSigma2 = 2 * sigma * sigma;
-  // Scale longitude by cos(lat) so distances are roughly isotropic.
+  
   const lonScale = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
 
   const target = fieldSurface();
@@ -181,8 +159,8 @@ export async function computeFieldImage(
       }
       const value = wsum > 0 ? vsum / wsum : 0;
       const coverage = Math.exp(-dmin2 / twoSigma2);
-      // Fill the whole covered area, but let higher values read stronger, and
-      // force the image's own edges to zero so it never shows a hard rectangle.
+      
+      
       const alpha =
         BASE_ALPHA * coverage * (0.45 + 0.55 * (value / 100)) * edgeEnvelope(x, y, GRID);
       const [r, g, b] = ramp(stops, value);

@@ -3,7 +3,7 @@ import { haversineKm } from '../geo';
 import type { LatLon } from '../types';
 import { tripProgress } from './progress';
 
-// A two-vertex leg running due east along the equator; 1° lon ≈ 111.19 km here.
+
 const EAST_LEG: LatLon[] = [
   { lat: 0, lon: 0 },
   { lat: 0, lon: 2 },
@@ -50,17 +50,17 @@ describe('tripProgress', () => {
     expect(p.legIndex).toBe(0);
     expect(p.projected.lon).toBeCloseTo(2, 6);
     expect(p.alongLegKm).toBeCloseTo(p.legKm, 5);
-    // Intentional: t clamps to 1, so the *projected* remaining distance is 0 even
-    // though the live position is a whole degree past the vertex. That is why the
-    // direct distance exists and why arrival tests must use it - reading 0 here as
-    // "arrived" is exactly the bug that made trips finish on the first fix.
+    
+    
+    
+    
     expect(p.distanceToNextKm).toBeCloseTo(0, 6);
     expect(p.directDistanceToNextKm).toBeGreaterThan(100);
   });
 
   it('reports the direct distance to the next vertex independently of the projection', () => {
-    // Beside the middle of the leg: projected distance is half a leg, but the
-    // true distance to the end vertex is longer because we are off to one side.
+    
+    
     const p = tripProgress({ lat: 0.5, lon: 1 }, EAST_LEG)!;
     expect(p.distanceToNextKm).toBeCloseTo(p.legKm / 2, 5);
     expect(p.directDistanceToNextKm).toBeGreaterThan(p.distanceToNextKm);
@@ -68,8 +68,8 @@ describe('tripProgress', () => {
   });
 
   describe('minLegIndex', () => {
-    // Home -> A -> B -> Home. The closing leg returns to vertex 0, so geometry
-    // alone cannot tell "about to leave" from "just got back".
+    
+    
     const LOOP: LatLon[] = [
       { lat: 0, lon: 0 }, // Home (anchor)
       { lat: 0, lon: 1 }, // A
@@ -78,8 +78,8 @@ describe('tripProgress', () => {
     ];
 
     it('snaps a driver still parked at home onto the closing leg of a loop', () => {
-      // 47 m of GPS jitter north-east of home lands inside the closing leg's span,
-      // where it beats leg 0 on perpendicular distance.
+      
+      
       const p = tripProgress({ lat: 0.0003, lon: 0.0003 }, LOOP)!;
       expect(p.legIndex).toBe(2);
       expect(p.nextVertexIndex).toBe(3);
@@ -87,14 +87,14 @@ describe('tripProgress', () => {
     });
 
     it('cannot save the loop start on its own - that is the run cursor guard job', () => {
-      // At trip start the cursor is 0, so minLegIndex is 0 and nothing is excluded.
-      // Callers must take the next stop from the run cursor, not nextVertexIndex.
+      
+      
       const p = tripProgress({ lat: 0.0003, lon: 0.0003 }, LOOP, 0)!;
       expect(p.legIndex).toBe(2);
     });
 
     it('never picks a leg before minLegIndex, even when a nearer one exists', () => {
-      // Retracing right past stop A while the run is already on the closing leg.
+      
       const atStopA: LatLon = { lat: 0, lon: 1 };
       expect(tripProgress(atStopA, LOOP)!.legIndex).toBe(0); // unconstrained: perfect fit on leg 0
 
@@ -126,7 +126,7 @@ describe('tripProgress', () => {
 
   it('reports a plausible off-route distance for a point beside the route', () => {
     const p = tripProgress({ lat: 1, lon: 1 }, EAST_LEG)!;
-    // ~1° north of the equator leg ≈ 111 km away.
+    
     expect(p.offRouteKm).toBeGreaterThan(100);
     expect(p.offRouteKm).toBeLessThan(120);
   });

@@ -49,10 +49,6 @@ describe('RangeLadder', () => {
     );
     scrollIntoView.mockClear();
 
-    // A step can change with no click at all here - a desktop-width row
-    // scrolls (range-ladder.css) rather than squeezing, so the newly active
-    // step needs bringing on screen whatever changed `value`, keyboard
-    // activation included.
     rerender(
       <RangeLadder steps={steps} value="getaway" onChange={() => {}} ariaLabel="Travel range" />,
     );

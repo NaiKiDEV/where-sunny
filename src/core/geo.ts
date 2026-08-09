@@ -15,15 +15,10 @@ export function haversineKm(a: LatLon, b: LatLon): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Snap a coordinate to a coarse grid so nearby origins share cache keys. */
 export function snapToGrid(value: number, step = 0.05): number {
   return Math.round(value / step) * step;
 }
 
-/**
- * Circle around a center as a closed GeoJSON ring ([lon, lat] pairs),
- * computed with the spherical destination-point formula.
- */
 export function circleRing(center: LatLon, radiusKm: number, steps = 96): [number, number][] {
   const latRad = center.lat * DEG_TO_RAD;
   const lonRad = center.lon * DEG_TO_RAD;
@@ -46,7 +41,6 @@ export function circleRing(center: LatLon, radiusKm: number, steps = 96): [numbe
   return ring;
 }
 
-/** Initial great-circle bearing from `from` to `to`, in degrees clockwise from north (0-360). */
 export function bearingBetween(from: LatLon, to: LatLon): number {
   const fromLat = from.lat * DEG_TO_RAD;
   const toLat = to.lat * DEG_TO_RAD;
@@ -56,10 +50,6 @@ export function bearingBetween(from: LatLon, to: LatLon): number {
   return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
 }
 
-/**
- * Point reached from `from` travelling `km` along a constant `bearingDeg`
- * (great-circle destination formula). Longitude normalised to [-180, 180).
- */
 export function destinationPoint(from: LatLon, bearingDeg: number, km: number): LatLon {
   const latRad = from.lat * DEG_TO_RAD;
   const lonRad = from.lon * DEG_TO_RAD;

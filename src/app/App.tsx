@@ -33,9 +33,9 @@ export default function App() {
     <div className="app">
       <MapView results={results} pinned={pinnedScored} airports={airports} />
       {inTripActive ? (
-        // The In-Trip follow view takes over the whole surface: the map switches
-        // to follow mode underneath (MapView reads the session from the store),
-        // and the finder chrome is replaced by the driving heads-up.
+        
+        
+        
         <InTripView />
       ) : origin ? (
         <>

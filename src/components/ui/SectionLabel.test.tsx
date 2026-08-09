@@ -25,8 +25,6 @@ describe('SectionLabel - trailing slot', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  // Only one thing fits in the slot, and a silent extra button would be a
-  // keyboard stop with nothing visible behind it.
   it('drops the action when meta occupies the same slot', () => {
     render(<SectionLabel text="Recent" meta="2 places" action={{ label: 'Clear', onClick: vi.fn() }} />);
     expect(screen.getByText('2 places')).toBeTruthy();

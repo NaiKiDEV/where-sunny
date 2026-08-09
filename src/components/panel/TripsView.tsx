@@ -59,11 +59,8 @@ import { useEscapeKey } from "../widgets/overlayHooks";
 import { TerrainTag } from "./TerrainTag";
 import { TripSuggestionsView } from "./TripSuggestionsView";
 
-// Only nudge "sunnier on X" when the better day is meaningfully better.
 const BETTER_DAY_MARGIN = 12;
 
-/** Real per-stop scores only - a day with nothing scored yet reads as unknown
- *  (a neutral rail dot), never a fabricated 0 that would paint it "Gloomy". */
 function dayAvgScore(stops: TripStop[], byKey: Map<string, StopInsight>): number | null {
   const scores: number[] = [];
   for (const stop of stops) {
@@ -79,13 +76,6 @@ interface StopCardInfo {
   betterElsewhere: boolean;
 }
 
-/**
- * StopCard has exactly one meta line and one score number, so every signal
- * the old row carried (sun hours, temp, sunset, sea temp, "sunnier
- * elsewhere") has to fit that line or ride alongside as its own badge - see
- * the badges row in TripStopRow for the parts that did not fit (holiday flag,
- * terrain tag, the "sunnier" nudge).
- */
 function stopCardInfo(insight: StopInsight | undefined, unit: TempUnit): StopCardInfo {
   const forecast = insight?.plan.forecast;
   if (!insight || !forecast || insight.plan.beyondHorizon) {
@@ -100,11 +90,6 @@ function stopCardInfo(insight: StopInsight | undefined, unit: TempUnit): StopCar
   return { meta: parts.join(" · "), score: forecast.score, betterElsewhere };
 }
 
-/**
- * A small "Holiday" flag when the stop's country has a public holiday on the
- * day it's planned for. Reuses useCountryCalendar, which dedupes by country in
- * the TanStack cache, so several stops in one country cost a single fetch.
- */
 function StopHolidayFlag({ place, date }: { place: Place; date: string }) {
   const { holidaysByDate } = useCountryCalendar(place);
   if (!date) return null;
@@ -126,12 +111,6 @@ interface DayMove {
   disabled: boolean;
 }
 
-/**
- * The between-days control. Targets are absolute, so a move that the core would
- * clamp or re-compact straight back can be disabled up front instead of firing
- * a silent no-op - which is what the old relative "later day" chevron did on
- * every last-day stop.
- */
 function DayStepper({
   stop,
   dayCount,
@@ -139,7 +118,6 @@ function DayStepper({
 }: {
   stop: TripStop;
   dayCount: number;
-  /** Visible stops sharing this stop's day, this one included. */
   dayStopCount: number;
 }) {
   const moveTripStopToDay = useAppStore((s) => s.moveTripStopToDay);
@@ -151,8 +129,6 @@ function DayStepper({
 
   const day = stopDay(stop);
   const isLastDay = day === dayCount;
-  // Pushing the only stop of the last day further out leaves the same number of
-  // days, which normalizeDays compacts back to the same layout.
   const aloneOnLastDay = isLastDay && dayStopCount === 1;
 
   const moves: DayMove[] = [
@@ -173,10 +149,6 @@ function DayStepper({
         ]),
   ];
 
-  // Measured rather than estimated (the menu carries two or three items
-  // depending on the stop): a stop near the end of a long itinerary sits close
-  // enough to the bottom of the viewport that the default downward menu opens
-  // off-screen. Layout effect, so the flip is decided before the first paint.
   useLayoutEffect(() => {
     if (!open) return;
     const menu = menuRef.current;
@@ -250,10 +222,8 @@ function TripStopRow({
 }: {
   stop: TripStop;
   legKm: number | null;
-  /** Routed leg from the previous stop; null keeps the straight-line display. */
   driveLeg?: DriveLeg | null;
   insight?: StopInsight;
-  /** Pre-built Booking.com link for this stop's nights; absent = no link. */
   stayUrl?: string;
   dayCount: number;
   dayStopCount: number;
@@ -270,9 +240,6 @@ function TripStopRow({
   const showHolidayFlag = !!insight && !insight.plan.beyondHorizon;
 
   return (
-    // .reveal (§5.3): a newly added or moved stop rises in on mount so the user
-    // sees where it landed. Only newly inserted <li>s animate - existing rows
-    // keep their DOM node across renders and don't re-run the entrance.
     <li className="trip-stop reveal">
       {legKm !== null && (
         <span className="trip-leg">
@@ -359,7 +326,6 @@ function ShareTripButton({ trip }: { trip: Trip }) {
         await navigator.share({ title: trip.name, url });
         return;
       } catch {
-        // user dismissed the share sheet - fall through to copy
       }
     }
     try {
@@ -367,7 +333,6 @@ function ShareTripButton({ trip }: { trip: Trip }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // clipboard blocked (e.g. insecure context) - nothing more we can do
     }
   };
   return (
@@ -375,15 +340,11 @@ function ShareTripButton({ trip }: { trip: Trip }) {
   );
 }
 
-/** Delete with an inline confirm in place of the button (DESIGN-LANGUAGE §7.2). */
 function DeleteTripButton({ trip, onDeleted }: { trip: Trip; onDeleted: () => void }) {
   const deleteTrip = useAppStore((s) => s.deleteTrip);
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
 
-  // The pressed button unmounts, so focus would otherwise fall to <body>.
-  // Cancel takes it rather than Delete: it lands where the original button was,
-  // which is where an impatient second tap goes.
   useEffect(() => {
     if (confirming) cancelRef.current?.focus();
   }, [confirming]);
@@ -433,13 +394,10 @@ function DeleteTripButton({ trip, onDeleted }: { trip: Trip; onDeleted: () => vo
 
 interface TripItineraryProps {
   trip: Trip;
-  /** Back to the B2 saved-trips list - local to TripsView, not a store action. */
   onBack: () => void;
-  /** The trip this screen is showing no longer exists - go back to the list. */
   onDeleted: () => void;
 }
 
-/** B3 "Trip Itinerary": one saved trip's full day-by-day route. */
 function TripItinerary({ trip, onBack, onDeleted }: TripItineraryProps) {
   const renameActiveTrip = useAppStore((s) => s.renameActiveTrip);
   const optimizeTripOrder = useAppStore((s) => s.optimizeTripOrder);
@@ -450,44 +408,30 @@ function TripItinerary({ trip, onBack, onDeleted }: TripItineraryProps) {
   const { byKey, isLoading } = useTripPlan(trip);
   const { isBanned } = useBannedFilter();
 
-  // Banned stops are hidden from the itinerary without renumbering days or
-  // mutating the saved trip - un-banning brings them straight back.
   const ordered = orderedStops(trip).filter((stop) => !isBanned(stop.place));
   const dayCount = tripDayCount(trip);
 
   const pinnableStopCount = trip.stops.filter(
     (stop) => stop.place.kind !== "home",
   ).length;
-  // The same dates useTripPlan schedules against. Computing a window here
-  // independently made the day heads disagree with the assigned days the moment
-  // a user picked a range that does not start today.
   const { dates } = useTravelDates("week");
 
-  // Day N is always the range start plus N-1. planTrip clamps its assignedDate
-  // to the last scheduled date, so reading a date off the plan repeats that day
-  // for every stop past the end instead of naming the real one.
   const dayDate = (day: number) =>
     dates.length > 0 ? addIsoDays(dates[0], day - 1) : "";
   const isBeyondHorizon = (day: number) =>
     dates.length > 0 && day > dates.length;
 
-  // Leg distance from the previous stop in visiting order (origin for the first).
   const legByKey = new Map<string, number | null>();
   ordered.forEach((stop, i) => {
     const prev = i === 0 ? trip.origin : ordered[i - 1].place;
     legByKey.set(stop.placeKey, prev ? haversineKm(prev, stop.place) : null);
   });
 
-  // Header total over the same visible (ban-filtered, origin-inclusive) chain
-  // as the drive time below - identical to tripTotalKm when nothing is banned.
   const visibleTotalKm = ordered.reduce(
     (sum, stop) => sum + (legByKey.get(stop.placeKey) ?? 0),
     0,
   );
 
-  // One routed request for the origin (when set) plus the whole stop chain,
-  // so the drive-time total measures the same journey as tripTotalKm. Null
-  // while loading / skipped / unroutable - legs keep the straight-line km.
   const stopCoords = ordered.map((s) => ({
     lat: s.place.lat,
     lon: s.place.lon,
@@ -495,25 +439,16 @@ function TripItinerary({ trip, onBack, onDeleted }: TripItineraryProps) {
   const driveChain = trip.origin
     ? [{ lat: trip.origin.lat, lon: trip.origin.lon }, ...stopCoords]
     : stopCoords;
-  // The same ban-filtered chain in visiting order, handed to Google Maps - the
-  // last retyping step between "trip planned" and "in the car". Null when the
-  // chain is too short or a coordinate is unusable.
   const directions = tripDirectionsUrl(driveChain);
   const { route: driveRoute } = useDriveRoute(
     driveChain.length >= 2 ? driveChain : null,
   );
-  // With an origin, legs[0] is origin→first stop, so each stop's incoming leg
-  // is legs[i]; without one, the first stop has no leg and legs shift by one.
   const driveLegByKey = new Map<string, DriveLeg>();
   driveRoute?.legs.forEach((leg, i) => {
     const stop = trip.origin ? ordered[i] : ordered[i + 1];
     if (stop) driveLegByKey.set(stop.placeKey, leg);
   });
 
-  // A stop's nights run from its own day to the day the itinerary moves on.
-  // Reading check-out off the *next stop* gave a zero-night span - which the
-  // builder rejects - for every stop sharing a day with the one after it, and
-  // addStop lands new stops on the current last day, so that was most of them.
   const stayUrlByKey = new Map<string, string>();
   ordered.forEach((stop, i) => {
     const day = stopDay(stop);
@@ -536,7 +471,6 @@ function TripItinerary({ trip, onBack, onDeleted }: TripItineraryProps) {
         }),
       );
     } catch {
-      // malformed place name - skip the link for this stop
     }
   });
 
@@ -556,16 +490,10 @@ function TripItinerary({ trip, onBack, onDeleted }: TripItineraryProps) {
     .filter((part): part is string => !!part)
     .join(" · ");
 
-  // Days a banned filter leaves empty keep their number - the surviving days
-  // must not shift into the gap - so this is "which day numbers still have a
-  // visible stop", not a straight 1..dayCount range.
   const renderedDays = Array.from({ length: dayCount }, (_, i) => i + 1).filter((day) =>
     ordered.some((s) => stopDay(s) === day),
   );
 
-  // Real fetched scores only (docs/plans/trip-solver.md's straight-line hedge
-  // is about the *solver*'s drive estimates, not this - every score here comes
-  // from the same forecast fetch StopCard reads its own number from).
   const avgSun = dayAvgScore(ordered, byKey);
 
   return (
@@ -732,15 +660,6 @@ interface TripListCardProps {
   onOpen: () => void;
 }
 
-/**
- * One row on the B2 saved-trips list, as a <TripCard>. Mounts its own
- * forecast fetch (one batched request per trip, same shape as
- * TripItinerary's) so the sun-score profile is real data - but deliberately
- * skips useDriveRoute: core/routing/osrm.ts's fair-use note is explicit that
- * a mount per list item is the wrong shape for the OSRM demo server, so the
- * distance line stays on the straight-line total with no drive-time figure,
- * rather than firing one routed request per saved trip on every visit here.
- */
 function TripListCard({ trip, active, onOpen }: TripListCardProps) {
   const system = useAppStore((s) => s.unitSystem);
   const { isBanned } = useBannedFilter();
@@ -762,8 +681,6 @@ function TripListCard({ trip, active, onOpen }: TripListCardProps) {
       ? stopWord
       : "No stops yet";
 
-  // Empty until the forecast lands - an unscored placeholder bar would read as
-  // "Gloomy" for a day that is simply still loading.
   const days: number[] = isLoading
     ? []
     : Array.from({ length: dayCount }, (_, i) => {
@@ -797,17 +714,11 @@ export function TripsView() {
   const openSuggest = useAppStore((s) => s.openSuggest);
   const suggestOpen = useAppStore((s) => s.suggestOpen);
 
-  // The B2/B3 split lives in the store rather than here because AppNav reads it:
-  // the itinerary is a pushed surface, so the nav dock hides for it the same way
-  // it does for a place detail or the solver.
   const itineraryOpen = useAppStore((s) => s.itineraryOpen);
   const setItineraryOpen = useAppStore((s) => s.setItineraryOpen);
 
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
 
-  // The solver takes over the whole trips surface rather than layering over it:
-  // it owns a back button and its own parameters, and the cart underneath would
-  // only compete for the same scroll.
   if (suggestOpen) return <TripSuggestionsView />;
 
   const openTrip = (id: string) => {

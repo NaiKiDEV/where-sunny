@@ -10,32 +10,7 @@ const TABS: TabBarItem[] = [
   { id: 'you', label: 'You', icon: Settings },
 ];
 
-/**
- * The app's bottom navigation dock.
- *
- * It hides on pushed surfaces rather than staying put, which is what the design
- * shows: a place detail and the suggestions surface are things you back out of,
- * not tabs you switch between. Leaving it up would offer a sideways move out of
- * a screen the user is meant to finish or dismiss.
- *
- * Search is the exception, and it is the design's own call: all three search
- * screens (nodes tBiTU/a7xUsh/w4cMq) are drawn with the dock on its perch and
- * Explore still lit. Searching is a thing you do *inside* Explore, so leaving is
- * a legitimate sideways move - and `searchMode` is cleared by `setTab`, so a tab
- * tap actually lands somewhere instead of reopening under the screen.
- *
- * Invariant: the dock is hidden only when a surface that can dismiss itself is
- * actually on screen. Every flag below is a name, not a rendered fact - `pushed`
- * says a surface *should* be showing, not that it is. `selectedPlaceKey` only
- * resolves to an actual detail inside ResultsPanel, against live results/pinned/
- * home data this component never sees - ResultsPanel self-heals the key the
- * moment it stops resolving (unpinned, banned, filtered by comfort, dropped by
- * a refetch), see the effect there. `itineraryOpen`/`suggestOpen`/`youDetail`
- * have no data to go stale against, so every transition that leaves their tab -
- * `setTab`, `closeTrips`, `enterTripView` - clears them outright instead. Both
- * are the same rule: a flag nothing can dismiss is a dock that never comes back
- * short of a reload.
- */
+
 export function AppNav() {
   const tab = useAppStore((s) => s.tab);
   const setTab = useAppStore((s) => s.setTab);
@@ -56,8 +31,8 @@ export function AppNav() {
     youDetail !== null;
   if (pushed) return null;
 
-  // The count the old floating Trips chip carried, kept so the dock does not
-  // quietly lose information the app already showed.
+  
+  
   const items = TABS.map((item) =>
     item.id === 'trips' && tripCount > 0 ? { ...item, badge: tripCount } : item,
   );

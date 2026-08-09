@@ -9,12 +9,6 @@ interface YouWarmthPickerProps {
   onBack: () => void;
 }
 
-/**
- * You's warmth pushed surface (docs/V2-MIGRATION-STATE.md §4c) - a fixed list
- * of comfort presets. Four options, so a search field would be noise rather
- * than help (unlike the passport/currency pickers, which reuse an existing
- * search affordance because their lists are long).
- */
 export function YouWarmthPicker({ onBack }: YouWarmthPickerProps) {
   const comfort = useAppStore((s) => s.comfort);
   const setComfort = useAppStore((s) => s.setComfort);

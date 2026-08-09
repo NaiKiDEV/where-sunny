@@ -27,7 +27,6 @@ import { YouDataSources } from './YouDataSources';
 import { YouPassportPicker } from './YouPassportPicker';
 import { YouWarmthPicker } from './YouWarmthPicker';
 
-/** Appearance has no popover precedent - it is new in this screen (Phase 1). */
 const APPEARANCE_OPTIONS: { id: Appearance; label: string }[] = [
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark' },
@@ -49,14 +48,6 @@ function bannedCountValue(count: number): string {
   return count === 1 ? '1 hidden' : `${count} hidden`;
 }
 
-/**
- * Settings' permanent home (v2 design node D1Aro, "B6 You") - a bottom-tab
- * screen. Passport, currency, warmth, and data sources each push their own
- * full surface (YouPassportPicker/YouCurrencyPicker/YouWarmthPicker/
- * YouDataSources) rather than reopening the old settings popover, which
- * unmounted the mobile drawer to dodge a vaul focus-trap bug - see
- * docs/V2-MIGRATION-STATE.md §4c.
- */
 export function YouView() {
   const origin = useAppStore((s) => s.origin);
   const openSearch = useAppStore((s) => s.openSearch);
@@ -89,13 +80,8 @@ export function YouView() {
     ? (countryDisplayName({ countryCode: passportCountry }) ?? passportCountry)
     : 'Not set';
 
-  // Null until the app has lived through an update since lib/pwa.ts's
-  // listener was attached - see setSwUpdatedAt. No fallback text: absent
-  // stays absent rather than reading as "just installed".
   const swUpdatedLabel = swUpdatedAt ? formatRelativeTime(swUpdatedAt) : null;
 
-  // Each pushed surface returns here itself once picked (or via its own back
-  // control) - see YouCurrencyPicker/YouPassportPicker/YouWarmthPicker/YouDataSources.
   const closeDetail = () => setYouDetail(null);
   if (youDetail === 'currency') return <YouCurrencyPicker onBack={closeDetail} />;
   if (youDetail === 'passport') return <YouPassportPicker onBack={closeDetail} />;

@@ -22,25 +22,21 @@ export interface TripPlan {
   error: Error | null;
 }
 
-/**
- * Forecast + timings + sea context for every stop on a trip. One batched daily
- * request (with sunrise/sunset) and one marine request, cached like every other
- * forecast. Scored client-side against the active comfort preset.
- */
+
 export function useTripPlan(trip: Trip | null): TripPlan {
   const comfort = useAppStore((s) => s.comfort);
   const stops = trip?.stops ?? [];
   const keyPart = stops.map((s) => s.placeKey).join(',');
-  // Elevation rides along so fetchSeaTemps can skip inland stops entirely
-  // rather than spending a request to be told there is no sea.
+  
+  
   const coords = stops.map((s) => ({
     lat: s.place.lat,
     lon: s.place.lon,
     elevation: s.place.elevation,
   }));
 
-  // 'week' is the legacy scheduling span, kept as the fallback so a trip built
-  // before the user ever picked dates still schedules exactly as it did.
+  
+  
   const { dates, forecastDays } = useTravelDates('week');
 
   const forecastQuery = useQuery({
@@ -49,7 +45,7 @@ export function useTripPlan(trip: Trip | null): TripPlan {
     queryFn: () => fetchTripForecasts(coords, { days: forecastDays }),
   });
 
-  // Sea temperature is a separate, horizon-independent probe - no day count here.
+  
   const seaQuery = useQuery({
     queryKey: ['trip-sea', keyPart],
     enabled: stops.length > 0,
@@ -63,8 +59,8 @@ export function useTripPlan(trip: Trip | null): TripPlan {
     const plans = planTrip(stops, scoredByStop, dates);
     plans.forEach((plan, i) => {
       const forecast = forecastQuery.data![i];
-      // The elevation gate now lives in fetchSeaTemps, so a reading here is
-      // already from a stop low enough to plausibly be its own coast.
+      
+      
       const sea = seaQuery.data?.[i];
       map.set(plan.placeKey, {
         plan,
@@ -74,7 +70,7 @@ export function useTripPlan(trip: Trip | null): TripPlan {
       });
     });
     return map;
-    // stops is derived from keyPart; depending on keyPart keeps this stable.
+    
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forecastQuery.data, seaQuery.data, comfort, dates, keyPart]);
 

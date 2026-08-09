@@ -7,8 +7,6 @@ const TRIP_ROUTE_SOURCE = 'trip-route';
 const TRIP_ROUTE_CASING_LAYER = 'trip-route-casing';
 const TRIP_ROUTE_LAYER = 'trip-route-line';
 
-// --color-surface / --color-sun-600 - kept literal because MapLibre paint can't
-// read CSS custom properties. Matches the design tokens.
 const ROUTE_CASING = '#fffdf7';
 const ROUTE_LINE = '#e79514';
 
@@ -26,24 +24,12 @@ function lineFeature(coordinates: [number, number][]): Feature {
   };
 }
 
-/**
- * The driven road when routing gave us one, the straight stop-to-stop chain
- * otherwise. Routing is best-effort (demo server, 2,000 km cap, offline), so
- * the fallback is the normal path on a bad day, not an error case.
- */
 function toLine(chain: LatLon[] | null, routed: RouteGeometry | null): Feature {
   if (routed && routed.length >= 2) return lineFeature(routed);
   if (!chain || chain.length < 2) return EMPTY_LINE;
   return lineFeature(chain.map((c) => [c.lon, c.lat]));
 }
 
-/**
- * Draw (or update) the planned trip route as a cased line over the [origin,
- * ...stops] chain. Pass `routed` (from `useDriveRoute`) to draw the real road;
- * without it the line falls back to straight legs. Lazily adds the source+layers
- * on the first call with a chain; later calls just swap the data. Passing a null
- * chain clears it.
- */
 export function updateTripRoute(
   map: MapLibreMap,
   chain: LatLon[] | null,
@@ -82,7 +68,6 @@ export function updateTripRoute(
   });
 }
 
-/** Remove the route line + source (on leaving the In-Trip view). */
 export function removeTripRoute(map: MapLibreMap): void {
   for (const id of [TRIP_ROUTE_LAYER, TRIP_ROUTE_CASING_LAYER]) {
     if (map.getLayer(id)) map.removeLayer(id);

@@ -60,7 +60,7 @@ describe('addStop / removeStop', () => {
 
 describe('stopSeq', () => {
   it('falls back to the array index so pre-seq saved trips order unchanged', () => {
-    // Exactly what a trip rehydrated from localStorage looks like: day, no seq.
+    
     const legacy: TripStop[] = [
       { placeKey: 'a', place: place('a', 0, 0), day: 1 },
       { placeKey: 'b', place: place('b', 1, 1), day: 1 },
@@ -80,9 +80,9 @@ describe('stopSeq', () => {
   });
 
   it('orders a half-migrated trip without dropping anything', () => {
-    // One stop carries a stamped seq, the rest are still legacy index-ordered.
-    // c claims position 0, so it sorts ahead of legacy b at index 1; the tie with
-    // legacy a (also index 0) breaks on array position, keeping the sort stable.
+    
+    
+    
     const stops: TripStop[] = [
       { placeKey: 'a', place: place('a', 0, 0), day: 1 },
       { placeKey: 'b', place: place('b', 1, 1), day: 1 },
@@ -135,8 +135,8 @@ describe('moveStopToDay', () => {
   });
 
   it('does not collapse a multi-day trip when a non-last stop moves out', () => {
-    // The old relative mover normalized {1,3} back to {1,2} and silently merged
-    // days; moving b off day 1 must leave a two-day trip, not a one-day one.
+    
+    
     let t = trip();
     ['a', 'b'].forEach((k, i) => (t = addStop(t, place(k, i, i))));
     t = moveStopToDay(t, 'b', 2);
@@ -157,8 +157,8 @@ describe('moveStopToDay', () => {
     expect(dayOf(t, 'b')).toBe(2); // clamped to tripDayCount + 1
     expect(tripDayCount(t)).toBe(2);
 
-    // Pushing the only stop on the last day further is a genuine no-op, and the
-    // day count is what the UI checks to disable the control.
+    
+    
     const again = moveStopToDay(t, 'b', 99);
     expect(dayOf(again, 'b')).toBe(2);
     expect(tripDayCount(again)).toBe(2);
@@ -229,7 +229,7 @@ describe('moveStopWithinDay', () => {
     expect(dayOf(t, 'a')).toBe(1);
     expect(dayOf(t, 'b')).toBe(1);
 
-    // First of day 2 cannot climb into day 1.
+    
     expect(moveStopWithinDay(t, 'd', -1)).toBe(t);
   });
 
@@ -274,7 +274,7 @@ describe('tripLegs / tripTotalKm', () => {
 describe('orderByProximity', () => {
   it('greedily visits the nearest next stop from the origin', () => {
     let t = trip({ origin: { lat: 0, lon: 0, label: 'Home' } });
-    // deliberately out of order: far, near, mid
+    
     t = addStop(t, place('far', 0, 10, 'Far'));
     t = addStop(t, place('near', 0, 1, 'Near'));
     t = addStop(t, place('mid', 0, 5, 'Mid'));
@@ -296,7 +296,7 @@ describe('orderByProximity', () => {
     t = addStop(t, place('mid', 0, 5));
     t = moveStopToDay(t, 'near', 2);
     t = moveStopToDay(t, 'far', 2);
-    // Day 1 holds mid alone; day 2 chains on from it: near is 4° away, far 5°.
+    
     expect(keys(orderedStops(orderByProximity(t)))).toEqual(['mid', 'near', 'far']);
   });
 
@@ -307,8 +307,8 @@ describe('orderByProximity', () => {
     t = addStop(t, place('mid', 0, 5));
 
     const optimized = orderByProximity(t, (s) => s.placeKey !== 'banned');
-    // Visible stops sequence from the origin; the hidden one is parked at the end
-    // rather than dropped, so nothing is silently lost from a saved trip.
+    
+    
     expect(keys(orderedStops(optimized))).toEqual(['mid', 'far', 'banned']);
     expect(optimized.stops).toHaveLength(3);
   });

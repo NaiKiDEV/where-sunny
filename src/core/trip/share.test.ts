@@ -3,7 +3,7 @@ import { addStop, moveStopToDay, orderedStops, stopDay, type Trip } from './trip
 import { decodeSharedTrip, encodeTrip } from './share';
 import type { Place } from '../types';
 
-/** Base64url-encode a literal payload, mirroring the codec's own encoder. */
+
 function encodePayload(payload: unknown): string {
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let binary = '';
@@ -41,7 +41,7 @@ describe('encodeTrip / decodeSharedTrip', () => {
     expect(decoded!.stops[0].place.elevation).toBe(1560);
     expect(decoded!.stops[1].place.elevation).toBeUndefined();
     expect(decoded!.stops[0].place.lat).toBeCloseTo(46.8, 3);
-    // Backward compatible: stops encoded without `cc` decode with no countryCode.
+    
     expect(decoded!.stops[0].place.countryCode).toBeUndefined();
   });
 
@@ -107,9 +107,9 @@ describe('itinerary round trip (v2)', () => {
   });
 
   it('ignores the retired `nt` note key rather than choking on it', () => {
-    // v2 links written while stop notes existed are still in the wild. Nothing
-    // ever wrote one from the app, but a hand-crafted URL could, and the trip
-    // around it must still arrive intact.
+    
+    
+    
     const withNote = {
       v: 2,
       n: 'Noted',

@@ -11,12 +11,6 @@ interface YouPassportPickerProps {
   onBack: () => void;
 }
 
-/**
- * You's passport pushed surface (docs/V2-MIGRATION-STATE.md §4c) - searches
- * the same ISO country list the banned-countries manager uses (useCountryList),
- * built as its own screen. Unset by default: "Not set" clears the choice and
- * hides the visa quick-check.
- */
 export function YouPassportPicker({ onBack }: YouPassportPickerProps) {
   const passportCountry = useAppStore((s) => s.passportCountry);
   const setPassportCountry = useAppStore((s) => s.setPassportCountry);

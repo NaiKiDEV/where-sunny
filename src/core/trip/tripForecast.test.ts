@@ -42,8 +42,8 @@ describe('fetchSeaTemps (re-exported for trip consumers)', () => {
     const fetchImpl = vi.fn((url: string) => {
       requested.push(url);
       const lat = new URL(url).searchParams.get('latitude') ?? '';
-      // the batch 400s because one lowland stop isn't modeled; per-stop retries
-      // then settle each stop on its own
+      
+      
       if (lat.includes(',') || lat === '47.370') {
         return Promise.resolve(jsonResponse({ error: true }, 400));
       }

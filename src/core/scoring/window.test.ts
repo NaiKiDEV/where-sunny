@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addIsoDays, windowDates, windowRange } from './window';
 
-// 2026-07-10 is a Friday
 const FRIDAY = new Date(2026, 6, 10, 15, 30);
 const SATURDAY = new Date(2026, 6, 11);
 const SUNDAY = new Date(2026, 6, 12);
