@@ -12,7 +12,7 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const FORECAST_STALE_MS = 2 * HOUR_MS;
 const FORECAST_GC_MS = 6 * HOUR_MS;
-
+const FORECAST_MAX_ENTRIES = 3;
 
 const RESTORE_MAX_AGE_MS = new Map<string, number>([
   ['forecasts', FORECAST_GC_MS],
@@ -25,8 +25,9 @@ const RESTORE_MAX_AGE_MS = new Map<string, number>([
   ['drive-route', 30 * DAY_MS],
 ]);
 
-
 const MAX_ENTRIES = new Map<string, number>([
+  ['forecasts', FORECAST_MAX_ENTRIES],
+  ['forecasts-pins', FORECAST_MAX_ENTRIES],
   ['climate-normals', 30],
   ['holidays', 30],
   ['longWeekends', 30],
@@ -41,8 +42,6 @@ const queryClient = new QueryClient({
       staleTime: FORECAST_STALE_MS,
       gcTime: FORECAST_GC_MS,
       retry: 1,
-      
-      
       refetchOnWindowFocus: true,
     },
   },
@@ -51,7 +50,6 @@ const queryClient = new QueryClient({
 function familyOf(query: { queryKey: readonly unknown[] }): string {
   return typeof query.queryKey[0] === 'string' ? query.queryKey[0] : '';
 }
-
 
 export function pruneClient(client: PersistedClient, now: number): PersistedClient {
   const fresh = client.clientState.queries.filter((query) => {
@@ -99,14 +97,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
       client={queryClient}
       persistOptions={{
         persister,
-        
-        
         maxAge: Infinity,
         buster: 'v2',
         dehydrateOptions: {
-          
-          
-          
           shouldDehydrateQuery: (query) =>
             query.state.status === 'success' && RESTORE_MAX_AGE_MS.has(familyOf(query)),
         },

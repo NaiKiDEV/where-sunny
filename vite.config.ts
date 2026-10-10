@@ -6,7 +6,6 @@ import { VitePWA } from 'vite-plugin-pwa';
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
 
 export default defineConfig({
-  // Deployed as a GitHub Pages project site: https://naikidev.github.io/where-sunny/
   base: '/where-sunny/',
   plugins: [
     react(),
@@ -28,7 +27,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['**/data/**'],
+        globIgnores: [
+          '**/data/**',
+          '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2',
+        ],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/tiles\.openfreemap\.org\/.*/,
@@ -61,13 +63,9 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // Without this the app ships as one hashed chunk, so a one-line change
-        // re-downloads maplibre and React too - and re-precaches the lot for
-        // every installed PWA user. Splitting the two big, rarely-updated
-        // dependencies out keeps app updates incremental.
         codeSplitting: {
           groups: [
-            { name: 'maplibre', test: /[\\/]node_modules[\\/].*maplibre-gl[\\/]/ },
+            { name: 'maplibre', test: /[\\/]node_modules[\\/].*maplibre-gl[\\/].*(?<!\.css)$/ },
             { name: 'react', test: /[\\/]node_modules[\\/].*(react-dom|react|scheduler)[\\/]/ },
           ],
         },
@@ -76,9 +74,6 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.{ts,tsx}'],
-    // Node stays the default: the core/ and hooks/ suites are pure logic and run
-    // faster without a DOM. Component tests opt in per file with a
-    // `// @vitest-environment jsdom` docblock.
     environment: 'node',
   },
 });

@@ -77,6 +77,33 @@ describe('pruneClient', () => {
     expect(kept).toContain(JSON.stringify(['climate-normals', '0', '0.0']));
   });
 
+  it('caps the multi-megabyte forecast families at their three newest entries', () => {
+    const days = Array.from({ length: 6 }, (_, i) =>
+      query(['forecasts', 'day', i, 0, '20:x'], i * HOUR_MS),
+    );
+    const pins = Array.from({ length: 5 }, (_, i) => query(['forecasts-pins', String(i)], i * HOUR_MS));
+    const kept = keptKeys([...days, ...pins]);
+    expect(kept.filter((key) => key.startsWith('["forecasts",'))).toEqual([
+      JSON.stringify(['forecasts', 'day', 0, 0, '20:x']),
+      JSON.stringify(['forecasts', 'day', 1, 0, '20:x']),
+      JSON.stringify(['forecasts', 'day', 2, 0, '20:x']),
+    ]);
+    expect(kept.filter((key) => key.startsWith('["forecasts-pins"'))).toEqual([
+      JSON.stringify(['forecasts-pins', '0']),
+      JSON.stringify(['forecasts-pins', '1']),
+      JSON.stringify(['forecasts-pins', '2']),
+    ]);
+  });
+
+  it('counts each capped family on its own', () => {
+    const kept = keptKeys([
+      ...Array.from({ length: 4 }, (_, i) => query(['forecasts', 'day', i, 0, 'x'], i * HOUR_MS)),
+      query(['forecasts-pins', 'a'], 0),
+      query(['poi', 'a'], 0),
+    ]);
+    expect(kept).toHaveLength(5);
+  });
+
   it('leaves the surviving entries in their original order', () => {
     const kept = keptKeys([
       query(['poi', 'b'], 2 * HOUR_MS),
