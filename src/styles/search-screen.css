@@ -1,0 +1,258 @@
+.search-screen .segmented {
+  display: flex;
+}
+
+.search-screen .segmented-option {
+  flex: 1;
+  text-align: center;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--search-field-height);
+}
+
+.search-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.search-row .search-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-cancel {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-amber-text);
+  padding: var(--space-2) var(--space-1);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+
+.search-cancel:hover {
+  color: var(--color-amber-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-cancel {
+    transition: none;
+  }
+}
+
+.search-screen .button-ghost {
+  align-self: flex-start;
+}
+
+.search-input {
+  font: inherit;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.search-input::placeholder {
+  color: var(--color-ink-2);
+}
+
+.search-input:focus {
+  border-color: var(--color-amber-deep);
+}
+
+.flight-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.search-screen .flight-route {
+  gap: var(--space-2);
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.search-screen .flight-route-end {
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-base);
+}
+
+.search-screen .flight-route-end + .flight-route-end {
+  border-top: none;
+}
+
+.search-screen .flight-route-end .airport-code {
+  color: var(--color-on-sky);
+  background: var(--color-sky-text);
+}
+
+.search-screen .flight-route-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.search-screen .flight-route-note {
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+
+.search-screen .flight-route-change {
+  font-size: 13px;
+  color: var(--color-amber-text);
+}
+
+.flight-search-dates {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.flight-search-date {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-ink-3);
+}
+
+.flight-search-optional {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.flight-date-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  border: 2px solid transparent;
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+.flight-date-box:focus-within {
+  border-color: var(--color-amber);
+}
+
+.flight-date-box-icon {
+  flex-shrink: 0;
+  color: var(--color-ink-3);
+}
+
+.flight-date-box input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--color-ink);
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.flight-date-box input:focus-visible {
+  outline: none;
+}
+
+.search-screen .flight-provider-links {
+  gap: var(--space-2);
+}
+
+.search-screen .flight-provider-links .airport-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    filter var(--dur-fast) var(--ease-standard);
+}
+
+.search-screen .flight-provider-links .airport-link:hover {
+  border-color: var(--color-ink-2);
+  filter: brightness(1.06);
+  text-decoration: none;
+}
+
+.search-screen .flight-ground-link .airport-link--ground {
+  font-size: 13px;
+  color: var(--color-amber-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flight-date-box,
+  .search-screen .flight-provider-links .airport-link {
+    transition: none;
+  }
+}
+
+.search-error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.search-hint {
+  color: var(--color-ink-2);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.search-empty {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-result {
+  width: 100%;
+  text-align: left;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.search-result:hover {
+  background: var(--color-surface-2);
+}
+
+.search-result-name {
+  font-weight: 650;
+}

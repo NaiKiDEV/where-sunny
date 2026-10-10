@@ -1,0 +1,55 @@
+.suggest-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-ink-2);
+}
+
+.suggest-head svg {
+  color: var(--color-amber-deep);
+}
+
+.suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.suggest-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.suggest-region {
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--color-ink-2);
+}
+
+.suggest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.suggest-chip {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.suggest-chip-flag {
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.suggest-chip-country {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}

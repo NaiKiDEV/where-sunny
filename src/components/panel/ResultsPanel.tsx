@@ -1,4 +1,14 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import {
+  lazy,
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  type UIEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { forecastHorizon } from '../../core/dates/horizon';
@@ -8,16 +18,20 @@ import { useLocalDate } from '../../hooks/useLocalDate';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { usePreviewPlace } from '../../hooks/usePreviewPlace';
 import { useTravelDates } from '../../hooks/useTravelDates';
-import { countryFlag, formatWeekendDate } from '../../lib/format';
+import { formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
-import { FilterControls } from '../widgets/TopControls';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { FilterControls } from '../widgets/FilterControls';
 import { PlaceDetail } from './PlaceDetail';
 import { RankedWindowsView } from './RankedWindowsView';
 import { ResultsList } from './ResultsList';
-import { TripsView } from './TripsView';
 import { WatchDatesButton } from './WatchDatesButton';
-import { WatchingView } from './WatchingView';
-import { YouView } from './YouView';
+
+const TripsView = lazy(() => import('./TripsView').then((m) => ({ default: m.TripsView })));
+const WatchingView = lazy(() =>
+  import('./WatchingView').then((m) => ({ default: m.WatchingView })),
+);
+const YouView = lazy(() => import('./YouView').then((m) => ({ default: m.YouView })));
 
 interface DetailLoadingProps {
   place: Place;
@@ -30,16 +44,19 @@ interface DetailLoadingProps {
 function DetailLoading({ place, error, note, range, onBack }: DetailLoadingProps) {
   return (
     <div className="place-detail">
-      <header className="panel-sticky-header">
-        <div className="panel-title-row">
-          <button type="button" className="back-button" onClick={onBack} aria-label="Back">
-            <ChevronLeft size={18} aria-hidden />
-          </button>
-          <h2 className="place-detail-name">
-            {place.name} <span className="place-flag">{countryFlag(place.country)}</span>
+      <header className="detail-bar">
+        <button type="button" className="detail-bar-back" onClick={onBack} aria-label="Back">
+          <ChevronLeft size={21} strokeWidth={2} aria-hidden />
+        </button>
+      </header>
+      <div className="detail-hero">
+        <div className="detail-hero-title">
+          <h2 className="detail-hero-name">
+            {place.name}
+            {place.country && <span className="detail-hero-country">{place.country}</span>}
           </h2>
         </div>
-      </header>
+      </div>
       {error ? (
         <p className="place-detail-sub" role="alert">
           Couldn't load this forecast - check your connection and try again.
@@ -47,16 +64,13 @@ function DetailLoading({ place, error, note, range, onBack }: DetailLoadingProps
       ) : note ? (
         <>
           <p className="place-detail-sub">{note}</p>
-          {/* The one moment following a span is obviously worth it: the user
-              picked dates the forecast cannot reach yet. The button gates
-              itself, so the row collapses when the dates are simply past. */}
           <div className="place-detail-actions watch-dates-row">
             <WatchDatesButton place={place} range={range} />
           </div>
         </>
       ) : (
         <>
-          <p className="place-detail-sub">Loading forecast…</p>
+          <p className="place-detail-sub">Loading forecast...</p>
           <div className="results-skeleton" aria-label="Loading forecast">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="skeleton-card" />
@@ -66,6 +80,19 @@ function DetailLoading({ place, error, note, range, onBack }: DetailLoadingProps
       )}
     </div>
   );
+}
+
+interface ScrollRestoreProps {
+  scrollRef: RefObject<HTMLDivElement | null>;
+  offsetRef: RefObject<number> | null;
+}
+
+function ScrollRestore({ scrollRef, offsetRef }: ScrollRestoreProps) {
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (node) node.scrollTop = offsetRef?.current ?? 0;
+  }, [scrollRef, offsetRef]);
+  return null;
 }
 
 const LIP_SNAP = 0.08;
@@ -95,9 +122,10 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   const preview = usePreviewPlace();
   const [snap, setSnap] = useState<number | string | null>(DEFAULT_SNAP);
   const [rankingOpen, setRankingOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const listOffsetRef = useRef(0);
 
-  const isExploreExpanded = isMobile && snap === TOP_SNAP;
-
+  const isExploreExpanded = !isMobile || snap === TOP_SNAP;
   const isAtLip = isMobile && snap === LIP_SNAP;
 
   const unforecastableNote =
@@ -132,6 +160,10 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   }, [takeoverKey]);
 
   const viewKey = detailKey ?? tabKey ?? (rankingOpen ? 'ranking' : 'list');
+  const isListView = viewKey === 'list';
+  const rememberListOffset = (event: UIEvent<HTMLDivElement>) => {
+    if (isListView) listOffsetRef.current = event.currentTarget.scrollTop;
+  };
 
   let content: ReactNode;
   if (previewPlace) {
@@ -178,12 +210,28 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
 
   const view = (
     <div key={viewKey} className="panel-view reveal">
-      {content}
+      <ErrorBoundary>
+        <Suspense fallback={null}>
+          {content}
+          <ScrollRestore scrollRef={scrollRef} offsetRef={isListView ? listOffsetRef : null} />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 
   if (!isMobile) {
-    return <aside className="results-panel">{view}</aside>;
+    return (
+      <aside className="results-panel">
+        {!isDetail && tab === 'explore' && (
+          <div className="drawer-controls">
+            <FilterControls variant="inset" exactDates />
+          </div>
+        )}
+        <div ref={scrollRef} className="results-panel-scroll" onScroll={rememberListOffset}>
+          {view}
+        </div>
+      </aside>
+    );
   }
 
   if (searchMode !== null || bannedManagerOpen) return null;
@@ -198,25 +246,21 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
       setActiveSnapPoint={setSnap}
       snapToSequentialPoint
     >
-      {/* No Drawer.Portal: rendering the sheet inline keeps it inside .app's
-          stacking context, so the top-bar popovers (which lift to --z-overlay
-          within .app) can paint above it. Portaled to <body>, the sheet sat at
-          --z-panel in the root context and covered every popover. .app has no
-          transform/filter/contain, so its overflow:hidden can't clip this
-          position:fixed sheet. Modals stay body-portaled and above everything. */}
       <Drawer.Content className="drawer-content" aria-describedby={undefined}>
         <Drawer.Title className="visually-hidden">Sunny places</Drawer.Title>
-        {/* vaul's own handle: drags the sheet and taps cycle through snap points. */}
         <Drawer.Handle className="drawer-handle" />
-        {/* Filters ride along inside the sheet so day/range/comfort stay reachable
-            while browsing. Explore only: they filter the finder, and nothing on
-            Trips, Watching or You answers to them. */}
         {!isDetail && tab === 'explore' && (
           <div className="drawer-controls">
             <FilterControls variant="inset" exactDates={false} />
           </div>
         )}
-        <div className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}>{view}</div>
+        <div
+          ref={scrollRef}
+          className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}
+          onScroll={rememberListOffset}
+        >
+          {view}
+        </div>
       </Drawer.Content>
     </Drawer.Root>
   );

@@ -1,18 +1,3 @@
-/* ============ followed dates (watchlist) ============ */
-/* Imported by WatchDatesButton.tsx and WatchlistNote.tsx - kept out of
-   panel.css deliberately.
-
-   `.watch-dates` (the follow button) has no rule here on purpose, and a grep
-   that lands on this line has its answer: the button is `.pill` plus
-   `.is-active`, which already carry the whole geometry and the steady on-state
-   (DESIGN-LANGUAGE §6; ANIMATION-LANGUAGE §6 bug #2 on why that state must not
-   be a hover wash). The class stays as a DOM hook.
-
-   Everything below derives from tokens.css variables. */
-
-/* WatchDatesButton gates itself on the forecast horizon, so a row holding only
-   it can come up empty - collapse it rather than leave a gap in the flex
-   column (the same treatment .day-conditions:empty already gets). */
 .watch-dates-row:empty {
   display: none;
 }
@@ -47,7 +32,6 @@
   color: var(--color-amber-deep);
 }
 
-/* Surface control (ANIMATION-LANGUAGE §4a): colour shift only, never a lift. */
 .watch-note-main:hover {
   background: var(--color-hero-soft);
   color: var(--color-ink);
@@ -57,9 +41,6 @@
   min-width: 0;
 }
 
-/* Not a destructive-looking control on purpose: this drops a reminder that has
-   already been delivered, not a saved place (DESIGN-LANGUAGE §7.2 covers the
-   latter). The accessible name says exactly what it stops. */
 .watch-note-dismiss {
   flex: none;
   display: inline-flex;

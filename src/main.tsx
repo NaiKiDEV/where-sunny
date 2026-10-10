@@ -1,9 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-
-
-
-
 import '@fontsource-variable/fraunces/wght.css';
 import '@fontsource-variable/inter-tight/wght.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -11,7 +7,25 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/map.css';
 import './styles/panel.css';
-import './styles/widgets.css';
+import './styles/place-detail.css';
+import './styles/panel-states.css';
+import './styles/panel-heading.css';
+import './styles/sun-timeline.css';
+import './styles/consensus.css';
+import './styles/trips.css';
+import './styles/airport.css';
+import './styles/nearby-poi.css';
+import './styles/top-controls.css';
+import './styles/menus.css';
+import './styles/layer-control.css';
+import './styles/segmented.css';
+import './styles/select-menu.css';
+import './styles/search-screen.css';
+import './styles/welcome.css';
+import './styles/search-additions.css';
+import './styles/sheets.css';
+import './styles/suggested-destinations.css';
+import './styles/hit-area.css';
 import './styles/about-place.css';
 import './styles/app-nav.css';
 import './styles/air-quality.css';
@@ -32,8 +46,6 @@ import './styles/trip-suggestions.css';
 import './styles/watching-view.css';
 import './styles/watchlist.css';
 import './styles/you-view.css';
-
-
 import './styles/ui/button-ghost.css';
 import './styles/ui/calendar-date-row.css';
 import './styles/ui/chip.css';
@@ -70,15 +82,15 @@ import './styles/ui/week-day-column.css';
 import App from './app/App';
 import { AppProviders } from './app/providers';
 import { applyAppearance, watchSystemAppearance } from './lib/appearance';
+import { reloadOnceForStaleChunk } from './components/ui/ErrorBoundary';
 import { registerServiceWorker } from './lib/pwa';
 import { useAppStore } from './state/store';
 
-
-
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForStaleChunk()) event.preventDefault();
+});
 
 applyAppearance(useAppStore.getState().appearance);
-
-
 
 let lastAppearance = useAppStore.getState().appearance;
 useAppStore.subscribe((state) => {

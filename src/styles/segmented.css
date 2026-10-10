@@ -1,0 +1,66 @@
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-chip);
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .segmented {
+    padding: 0;
+  }
+}
+
+.segmented-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
+}
+
+.segmented-option:hover {
+  color: var(--color-ink);
+}
+
+.segmented-option:not(.is-active):hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.segmented-option:active {
+  transform: scale(0.96);
+  transition-duration: var(--dur-instant);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented-option:active {
+    transform: none;
+  }
+}
+
+.segmented-option.is-active {
+  background: var(--color-control-raised);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  color: var(--color-ink);
+}
+
+.segmented--inset {
+  background: var(--color-surface-2);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

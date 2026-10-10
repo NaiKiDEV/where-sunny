@@ -1,10 +1,3 @@
-/* ============ best travel window (when should I go?) ============ */
-/* Imported by BestWindowChip.tsx - kept out of panel.css deliberately.
-   One quiet inline note between the day strip and the outlook strip (v2
-   design node QSDA5 > K7yoZU): a warm $wash-hi fill with a $hero-line border,
-   the same hero-adjacent family as .hero-card and .suggestion-offer-card.
-   Everything derives from tokens.css variables. */
-
 .best-window {
   display: flex;
   align-items: center;
@@ -36,10 +29,6 @@ button.best-window {
     border-color var(--dur-fast) var(--ease-standard);
 }
 
-/* Resting border is the hero line already (the design has no separate hover
-   state), so hover deepens the fill instead of swapping the border colour -
-   the ink-2 border swap that used to live here fought the design's constant
-   $hero-line border. */
 button.best-window:hover {
   background: color-mix(in srgb, var(--color-amber) 32%, transparent);
   border-color: var(--color-amber-deep);

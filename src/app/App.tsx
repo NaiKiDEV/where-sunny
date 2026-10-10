@@ -1,15 +1,11 @@
-import { InTripView } from '../components/intrip/InTripView';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { MapLegend } from '../components/map/MapLegend';
-import { MapView } from '../components/map/MapView';
 import { RadarTimeline } from '../components/map/RadarTimeline';
 import { ResultsPanel } from '../components/panel/ResultsPanel';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { AppNav } from '../components/widgets/AppNav';
-import { BannedCountriesSheet } from '../components/widgets/BannedCountriesSheet';
-import { ScoreInfoSheet } from '../components/widgets/ScoreInfoSheet';
-import { SearchScreen } from '../components/widgets/SearchScreen';
-import { LocationBar, TopControls } from '../components/widgets/TopControls';
+import { LocationBar } from '../components/widgets/LocationBar';
 import { WeatherLayerControl } from '../components/widgets/WeatherLayerControl';
-import { WelcomeOverlay } from '../components/widgets/WelcomeOverlay';
 import { useAirports } from '../hooks/useAirports';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { usePinnedPlaces } from '../hooks/usePinnedPlaces';
@@ -18,9 +14,72 @@ import { useSharedTrip } from '../hooks/useSharedTrip';
 import { useSunnyPlaces } from '../hooks/useSunnyPlaces';
 import { useAppStore } from '../state/store';
 
+type Loader<T> = () => Promise<{ default: T }>;
+
+const loadMapView = () =>
+  import('../components/map/MapView').then((m) => ({ default: m.MapView }));
+const loadWelcomeOverlay = () =>
+  import('../components/widgets/WelcomeOverlay').then((m) => ({ default: m.WelcomeOverlay }));
+const loadInTripView = () =>
+  import('../components/intrip/InTripView').then((m) => ({ default: m.InTripView }));
+const loadSearchScreen = () =>
+  import('../components/widgets/SearchScreen').then((m) => ({ default: m.SearchScreen }));
+const loadScoreInfoSheet = () =>
+  import('../components/widgets/ScoreInfoSheet').then((m) => ({ default: m.ScoreInfoSheet }));
+const loadBannedCountriesSheet = () =>
+  import('../components/widgets/BannedCountriesSheet').then((m) => ({
+    default: m.BannedCountriesSheet,
+  }));
+
+const MapView = lazy(loadMapView);
+const WelcomeOverlay = lazy(loadWelcomeOverlay);
+const InTripView = lazy(loadInTripView);
+const SearchScreen = lazy(loadSearchScreen);
+const ScoreInfoSheet = lazy(loadScoreInfoSheet);
+const BannedCountriesSheet = lazy(loadBannedCountriesSheet);
+
+const IDLE_FALLBACK_MS = 2000;
+
+function prefetch<T>(load: Loader<T>): void {
+  load().catch(() => undefined);
+}
+
+function whenIdle(task: () => void): void {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(task);
+  else setTimeout(task, IDLE_FALLBACK_MS);
+}
+
+prefetch(loadMapView);
+if (!useAppStore.getState().origin) {
+  prefetch(loadWelcomeOverlay);
+  prefetch(loadSearchScreen);
+}
+whenIdle(() => {
+  prefetch(loadSearchScreen);
+  prefetch(loadScoreInfoSheet);
+  prefetch(loadBannedCountriesSheet);
+});
+
+function useHasBeenTrue(flag: boolean): boolean {
+  const [hasBeenTrue, setHasBeenTrue] = useState(flag);
+  if (flag && !hasBeenTrue) setHasBeenTrue(true);
+  return hasBeenTrue;
+}
+
+function LazySlot({ children }: { children: ReactNode }) {
+  return (
+    <ErrorBoundary>
+      <Suspense fallback={null}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
+
 export default function App() {
   const origin = useAppStore((s) => s.origin);
   const inTripActive = useAppStore((s) => s.inTripActive);
+  const isSearchOpen = useAppStore((s) => s.searchMode !== null);
+  const isScoreInfoOpen = useAppStore((s) => s.scoreInfoOpen);
+  const isBannedManagerOpen = useAppStore((s) => s.bannedManagerOpen);
   const isMobile = useIsMobile();
   useSharedTrip();
   useSharedPlace();
@@ -28,29 +87,30 @@ export default function App() {
   const { pinnedScored, isLoading: isPinsLoading } = usePinnedPlaces();
   const { airports } = useAirports();
   const busy = isFetching || isPinsLoading;
+  const hasOpenedSearch = useHasBeenTrue(isSearchOpen);
+  const hasOpenedScoreInfo = useHasBeenTrue(isScoreInfoOpen);
+  const hasOpenedBannedManager = useHasBeenTrue(isBannedManagerOpen);
 
   return (
     <div className="app">
-      <MapView results={results} pinned={pinnedScored} airports={airports} />
+      <LazySlot>
+        <MapView results={results} pinned={pinnedScored} airports={airports} />
+      </LazySlot>
       {inTripActive ? (
-        
-        
-        
-        <InTripView />
+        <LazySlot>
+          <InTripView />
+        </LazySlot>
       ) : origin ? (
         <>
-          {/* Mobile keeps only the location bar afloat; filters live in the drawer
-              header, and the overlay toggle folds inline into the bar's single
-              icon row so nothing floats loose in the corner to overlap it. */}
           {isMobile ? (
             <header className="top-controls">
               <LocationBar isFetching={busy} mobile />
             </header>
           ) : (
-            <>
-              <TopControls isFetching={busy} />
+            <header className="top-controls">
+              <LocationBar isFetching={busy} />
               <WeatherLayerControl />
-            </>
+            </header>
           )}
           <ResultsPanel
             results={results}
@@ -64,11 +124,25 @@ export default function App() {
           <AppNav />
         </>
       ) : (
-        <WelcomeOverlay />
+        <LazySlot>
+          <WelcomeOverlay />
+        </LazySlot>
       )}
-      <SearchScreen />
-      <ScoreInfoSheet />
-      <BannedCountriesSheet />
+      {hasOpenedSearch && (
+        <LazySlot>
+          <SearchScreen />
+        </LazySlot>
+      )}
+      {hasOpenedScoreInfo && (
+        <LazySlot>
+          <ScoreInfoSheet />
+        </LazySlot>
+      )}
+      {hasOpenedBannedManager && (
+        <LazySlot>
+          <BannedCountriesSheet />
+        </LazySlot>
+      )}
     </div>
   );
 }

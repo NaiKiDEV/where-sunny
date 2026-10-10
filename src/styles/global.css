@@ -19,10 +19,6 @@ body {
   overscroll-behavior: none;
 }
 
-/* lucide renders inline <svg>. Inline SVGs sit on the text baseline and reserve
-   descender whitespace, which throws icon+text pairs out of alignment. Making
-   them block-level removes that gap; in flex rows they become clean flex items
-   that align_items:center can center predictably. They must never shrink. */
 svg.lucide {
   display: block;
   flex-shrink: 0;
@@ -76,24 +72,14 @@ ul {
   white-space: nowrap;
 }
 
-
-/* The large CTA pair. Deliberately bigger than .pill - these are the one-per-
-   screen primary actions (welcome overlay, empty states), not inline controls.
-   v2 (design node fqTrs): flat fill, icon + label row instead of a bare label. */
 .button-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   background: var(--color-amber);
-  /* On-amber, not ink: --color-ink is correct in light but inverts to near-white
-     in dark mode, which would put light text on gold. --color-on-amber is
-     deliberately dark in both themes (see tokens.css). */
   color: var(--color-on-amber);
   font-weight: 600;
-  /* 14/22 literal, from the design node - the --space-* scale has no 14 or 22
-     step, and approximating with 12/24 makes the button 4px shorter than every
-     other v2 button it sits beside. */
   padding: 14px 22px;
   font-size: 15px;
   border-radius: var(--radius-pill);
@@ -113,15 +99,10 @@ ul {
   cursor: not-allowed;
 }
 
-/* Brightness only, no lift: this button renders on the welcome card and in empty
-   states, never over the map with veil + blur, so it is a surface control
-   (ANIMATION-LANGUAGE §4a). The lift is the map-layer depth cue. */
 .button-primary:hover:not(:disabled) {
   filter: brightness(1.05);
 }
 
-/* Press feedback per ANIMATION-LANGUAGE §4a: every control gets a 1px sink on
-   :active regardless of surface vs floating - only the hover lift is gated. */
 .button-primary:active:not(:disabled) {
   transform: translateY(1px);
   transition-duration: var(--dur-instant);
@@ -133,11 +114,6 @@ ul {
   }
 }
 
-/* ============ shared primitives (see docs/DESIGN-LANGUAGE.md §6) ============ */
-
-/* One geometry for the whole inline pill family - trip chips, filter chips,
-   suggestions, toggles, small actions. Variants change FILL only; anything that
-   re-declares padding, border-width or radius here is drift. */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -157,8 +133,6 @@ ul {
     color var(--dur-fast) var(--ease-standard);
 }
 
-/* Hover shifts line + label only. The steady fill belongs to .is-active alone,
-   so a hovered OFF pill can never be mistaken for an ON one (ANIMATION §6 bug #2). */
 .pill:hover:not(:disabled) {
   border-color: var(--color-amber);
   color: var(--color-amber-text);
@@ -170,30 +144,20 @@ ul {
   color: var(--color-amber-text);
 }
 
-/* Disabled reads the same everywhere - global rather than per-component, so no
-   control can look clickable while it is actually inactive. */
 button:disabled,
 a[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
 
-/* Mobile hit-area floor (DESIGN-LANGUAGE §1). Grows the box, not the design -
-   apply to the control itself, which must already be a flex/inline-flex box
-   with centred content. Inline text controls that must not widen take
-   `min-height: 44px` on their own instead. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) {
   .touch-target {
     min-width: 44px;
     min-height: 44px;
   }
 }
 
-/* ============ shared motion (see docs/ANIMATION-LANGUAGE.md) ============ */
-/* The complete set of entrance keyframes. Components reference these by name -
-   do NOT define new @keyframes per surface. */
 @keyframes reveal-rise {
-  /* the workhorse: fade + rise into place */
   from {
     opacity: 0;
     transform: translateY(var(--reveal-rise));
@@ -205,7 +169,6 @@ a[aria-disabled='true'] {
 }
 
 @keyframes popover-in {
-  /* menus/popovers anchored below a trigger */
   from {
     opacity: 0;
     transform: translateY(-6px);
@@ -217,8 +180,6 @@ a[aria-disabled='true'] {
 }
 
 @keyframes popover-in-up {
-  /* the same entrance for a menu that had to flip above its trigger - it
-     still travels towards the trigger, which is now below it */
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -230,7 +191,6 @@ a[aria-disabled='true'] {
 }
 
 @keyframes dialog-in {
-  /* centered modal cards */
   from {
     opacity: 0;
     transform: translateY(12px);
@@ -242,7 +202,6 @@ a[aria-disabled='true'] {
 }
 
 @keyframes fade-in {
-  /* backdrops, map markers, opacity-only reveals */
   from {
     opacity: 0;
   }
@@ -255,10 +214,6 @@ a[aria-disabled='true'] {
   animation: reveal-rise var(--dur-slow) var(--ease-out) both;
 }
 
-/* A container whose direct children enter with a light, capped stagger (used on
-   .place-detail and .results-list). `both` holds the from-state before each
-   child's delayed start so nothing flashes. Capped at 6 - later rows are mostly
-   below the fold and take the 0ms default. */
 .reveal-group > * {
   animation: reveal-rise var(--dur-base) var(--ease-out) both;
 }
@@ -279,6 +234,11 @@ a[aria-disabled='true'] {
 }
 .reveal-group > *:nth-child(6) {
   animation-delay: calc(var(--reveal-stagger) * 5);
+}
+
+.place-detail.reveal-group > .detail-bar,
+.place-detail.reveal-group > .detail-hero {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

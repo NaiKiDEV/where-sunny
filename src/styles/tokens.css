@@ -1,42 +1,14 @@
-/* ---------------------------------------------------------------------------
- * Where Sunny - design tokens (v2)
- *
- * The themed colour layer is GENERATED FROM wheresunny.pen. Do not hand-edit
- * those values: change the variable in the .pen document and regenerate, or the
- * design file and the code drift apart. Regenerate with `Print(GetVariables())`
- * in the Pencil `execute` tool. The source of truth lives at
- * docs/design/tokens.css.
- *
- * Two layers, in order:
- *   1. v2 tokens straight from the design file.
- *   2. Tokens the design file does not model - type scale, motion, z-index,
- *      layout, safe areas. These are code concerns and stay hand-maintained.
- *
- * The v1 alias layer that once bridged the pre-migration stylesheets is gone:
- * every call site now names a v2 token directly. Do not reintroduce it.
- *
- * Every colour that differs between modes is declared twice. Light is the
- * default in :root. Dark applies when the user picks it (data-theme="dark") or
- * when they leave Appearance on Auto and the OS asks for dark.
- * ------------------------------------------------------------------------- */
-
 :root {
-  /* --- Type -------------------------------------------------------------
-   * @fontsource registers the variable cuts under a " Variable" suffix, so the
-   * real loaded family has to lead the stack; the bare name stays behind it for
-   * anyone who has the static font installed locally. */
   --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-ui: 'Inter Tight Variable', 'Inter Tight', 'Segoe UI Variable Text', 'Segoe UI', system-ui,
     -apple-system, sans-serif;
 
-  /* --- Radius ----------------------------------------------------------- */
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
   --radius-xl: 32px;
   --radius-pill: 999px;
 
-  /* --- Space ------------------------------------------------------------ */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -45,34 +17,23 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  /* --- Layout ----------------------------------------------------------- */
   --screen-w: 390px;
 
-  /* --- Sun score ramp ---------------------------------------------------
-   * Identical in both modes on purpose: these colours carry meaning, not
-   * style. Changing them per theme would change what a score looks like. */
-  --color-score-0: #5f6b7a; /* gloomy    0-24  */
-  --color-score-1: #9a8d79; /* dull     25-44  */
-  --color-score-2: #d4a94a; /* fair     45-64  */
-  --color-score-3: #f0a21e; /* bright   65-84  */
-  --color-score-4: #ffbe2e; /* glorious 85-100 */
+  --color-score-0: #5f6b7a;
+  --color-score-1: #9a8d79;
+  --color-score-2: #d4a94a;
+  --color-score-3: #f0a21e;
+  --color-score-4: #ffbe2e;
 
-  /* --- Brand constants (mode-independent) -------------------------------- */
   --color-amber: #f5a623;
   --color-amber-veil: #f5a62366;
   --color-sky: #6fa0d6;
-  /* Ink for text/icons sitting ON amber or on a score fill. Must stay dark in
-     both modes - inverting it puts light text on gold. */
   --color-on-amber: #231b10;
   --color-clear: #ffffff00;
 
-  /* Warm wash used behind ranked rows and stop cards. Declared per-mode in the
-     design file but identical in both, so it lives here. */
   --color-wash-hi: #f5a6233d;
   --color-wash-lo: #f5a62300;
 
-  /* --- Always-dark surface (the in-trip driving view) --------------------
-   * Not themed: this surface stays dark even when the app is in light mode. */
   --color-night: #1b2028;
   --color-night-2: #2a313c;
   --color-night-lift: #33404f;
@@ -84,13 +45,8 @@
   --color-night-veil: #ffffff0f;
   --color-night-line: #ffffff1f;
   --color-route-done: #8a7a6180;
-  /* The dark palette's own danger tone. Not in the design file: the in-trip
-     hazard flag needs a red that does not shift when the app's theme changes
-     underneath an always-dark surface, and --color-danger is themed. Matches
-     the dark theme's danger value so the two agree wherever they meet. */
   --color-night-danger: #ff8168;
 
-  /* --- Themed: LIGHT ---------------------------------------------------- */
   --color-ink: #231b10;
   --color-ink-2: #6a5a44;
   --color-ink-3: #8a7a61;
@@ -98,17 +54,14 @@
   --color-surface: #fffdf8;
   --color-surface-2: #f6efe1;
   --color-surface-3: #ede3d0;
-  --color-surface-0: #fffdf800; /* transparent form of --color-surface, for scrim fades */
+  --color-surface-0: #fffdf800;
 
   --color-line: #e3d8c2;
   --color-line-strong: #cfc0a2;
 
   --color-amber-deep: #e08800;
-  --color-amber-text: #8f5504; /* the one amber that is a text colour */
+  --color-amber-text: #8f5504;
   --color-sky-text: #3e6fa8;
-  /* Ink for a label sitting ON a --color-sky-text fill. Unlike --color-on-amber
-     this one MUST flip: sky-text is a dark blue on light and a pale blue on
-     dark, so a fixed white label measures 5.19:1 in light but 1.95:1 in dark. */
   --color-on-sky: #ffffff;
   --color-danger: #b23a26;
 
@@ -117,19 +70,15 @@
   --color-hero-soft: #fff0ce;
   --color-hero-line: #f0c876;
 
-  --color-veil: #ffffff66; /* buttons floating on the hero gradient */
-  --color-glass: #fffdf8e6; /* tab bar, floating chrome */
+  --color-veil: #ffffff66;
+  --color-glass: #fffdf8e6;
   --color-glass-strong: #fffdf8f2;
   --color-scrim: #231b101f;
   --color-shadow: #4c33051f;
 
-  /* A raised control must read LIGHTER than the track behind it in dark, and
-     whiter than the track in light - so it cannot reuse --color-surface. */
-  --color-control-raised: #ffffff; /* selected segment pill */
-  --color-control-tint: #f6efe1; /* active tab capsule */
+  --color-control-raised: #ffffff;
+  --color-control-tint: #f6efe1;
 
-  /* Map. Real tiles need a matching dark basemap style from the tile provider;
-     these only cover the shapes the app draws on top. */
   --color-map-base: #fffdf8;
   --color-map-land: #f2e8d6;
   --color-map-water: #6fa0d640;
@@ -138,10 +87,6 @@
   --color-map-green-soft: #8fa37a24;
   --color-map-road: #cfc0a2a6;
 
-  /* =======================================================================
-   * 2. Not modelled in the design file - type scale, motion, layout.
-   * ===================================================================== */
-
   --text-xs: 0.72rem;
   --text-sm: 0.84rem;
   --text-base: 0.95rem;
@@ -149,13 +94,8 @@
   --text-xl: 1.55rem;
   --text-hero: clamp(2rem, 1.4rem + 2.5vw, 3rem);
 
-  /* Line-height shared by the sticky-panel headings and the inline back control,
-     so the back button can size itself to exactly one heading line and stay
-     vertically centred on the title without per-font pixel nudging. */
   --leading-title: 1.15;
 
-  /* The single tracking for uppercase micro-labels. Before this token the app
-     carried five values (0.04-0.09em) for one visual idiom. */
   --tracking-caps: 0.06em;
 
   --z-controls: 20;
@@ -166,29 +106,22 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
 
-  /* motion - see docs/ANIMATION-LANGUAGE.md. Durations split into "micro"
-     (feedback the user should not perceive as animation) and "spatial" (things
-     entering or moving). Every transition/animation in the app references these. */
-  --dur-instant: 90ms; /* press/active feedback, tiny state flips */
-  --dur-fast: 140ms; /* hover, color/border shifts, switch knob, chevron */
-  --dur-base: 220ms; /* popovers, menus, chip/section reveals, view swaps */
-  --dur-slow: 320ms; /* dialogs, drawer content group-entrance, overlays */
+  --dur-instant: 90ms;
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
 
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* symmetric moves, hover */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* entrances - decelerate into place */
-  --ease-in: cubic-bezier(0.4, 0, 1, 1); /* the rare exit */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  --reveal-rise: 8px; /* translateY start for content entrances */
-  --reveal-stagger: 40ms; /* per-child delay in a staggered group (capped) */
+  --reveal-rise: 8px;
+  --reveal-stagger: 40ms;
 
-  /* Composite shadows are not in the design file as such: it carries the shadow
-     COLOUR and each surface states its own offset/blur. Rebuilding them on
-     --color-shadow is what lets them darken correctly in dark mode. */
   --shadow-soft: 0 12px 32px var(--color-shadow), 0 2px 8px var(--color-shadow);
   --shadow-chip: 0 2px 12px var(--color-shadow);
 }
 
-/* --- Themed: DARK ------------------------------------------------------- */
 :root[data-theme='dark'] {
   --color-ink: #f4efe5;
   --color-ink-2: #b5aa97;
@@ -205,7 +138,6 @@
   --color-amber-deep: #ffb53d;
   --color-amber-text: #f7be5c;
   --color-sky-text: #92bee9;
-  /* Dark ink on the pale dark-mode sky fill - 8.57:1. See the light block. */
   --color-on-sky: #231b10;
   --color-danger: #ff8168;
 
@@ -232,8 +164,6 @@
   --color-map-road: #4a5361a6;
 }
 
-/* Appearance: Auto. Follows the OS unless the user has explicitly chosen light.
-   Keep this block's declarations identical to :root[data-theme='dark']. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --color-ink: #f4efe5;

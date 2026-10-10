@@ -1,8 +1,3 @@
-/* Detail Fact Row (v2 design node RXuIR > rKeYC, "Sea Body") - the flat
-   icon/key-value row shared by Sea, Air quality, Against the average, and
-   Local calendar. Rows are rendered as flat DOM siblings inside
-   .detail-section-body (no per-row wrapper) so the sibling-selector divider
-   below reaches across component boundaries, same idiom as .disclosure-row. */
 .fact-row {
   display: flex;
   align-items: center;
@@ -17,11 +12,6 @@
   border-top: 1px solid var(--color-line);
 }
 
-/* No hover wash - see .disclosure-row for the reasoning; this row shares its
-   full-bleed, square-cornered geometry and so shared the same bare rectangle. */
-
-/* Press feedback: a 1px sink, same idiom as .disclosure-row. Untransitioned on
-   purpose - the sink should land with the press, not ease into it. */
 .fact-row.is-expandable:active {
   transform: translateY(1px);
 }
@@ -55,9 +45,6 @@
   color: var(--color-ink);
 }
 
-/* Stacked variant (Local calendar): the value is a list, not a line, so the
-   icon rides the label rather than centring against the whole block, and the
-   body opens up to the design's 8px key/list gap. */
 .fact-row.is-stacked {
   align-items: flex-start;
 }

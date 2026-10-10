@@ -1,7 +1,3 @@
-/* Disclosure Row (v2 design node wBtrA) - the tappable header for an
-   expandable detail section: icon, label/preview stack, chevron. The 330px
-   frame width in the source is a canvas artifact - every instance overrides
-   it to fill_container, so the row simply fills whatever holds it. */
 .disclosure-row {
   display: flex;
   align-items: center;
@@ -12,25 +8,10 @@
   background: transparent;
 }
 
-/* 18 of 24 instances carry a 1px top rule, the other 6 (the first row in each
-   group) don't - i.e. every row gets a divider except the one before it. A
-   sibling selector expresses that without threading a "first" prop through
-   every row; it only requires rows to be rendered as direct DOM siblings. */
 .disclosure-row + .disclosure-row {
   border-top: 1px solid var(--color-line);
 }
 
-/* No hover wash, deliberately. This row is full-bleed and square-cornered -
-   it carries no radius and no horizontal padding, because the design pins its
-   label to the same column as the hairline dividers. A fill on those bounds
-   paints a bare rectangle butting into the panel padding, which reads as the
-   element's box escaping rather than as a highlight, and on desktop it lingers
-   under the pointer after the click. The chevron flip already says "this
-   toggles" and the press sink below answers the tap, so the wash was the only
-   part carrying its own weight badly. Same call on .fact-row.is-expandable. */
-
-/* Press feedback: a 1px sink, same idiom as .place-card. Untransitioned on
-   purpose - the sink should land with the press, not ease into it. */
 .disclosure-row:active {
   transform: translateY(1px);
 }
@@ -58,8 +39,6 @@
   color: var(--color-ink);
 }
 
-/* Design node wBtrA's "Disclosure Preview" paints $ink-3 - matched here.
-   Knowingly 4.10:1 at this size; a deliberate design-fidelity call. */
 .disclosure-row-preview {
   font-family: var(--font-ui);
   font-size: 12.5px;

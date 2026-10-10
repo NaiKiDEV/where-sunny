@@ -1,9 +1,3 @@
-/* ============ sun hour strip (v4unq) ============
-   Hero Card's hour-by-hour arc: a row of bare SunBars over a start/window/end
-   label line. Gaps of 5px/3px are canvas literals (not --space-* tokens),
-   same as sun-bar.css's 4px xs radius - the design specifies exact pixels
-   here, not a spacing-scale step. */
-
 .sun-hour-strip {
   display: flex;
   flex-direction: column;
@@ -17,13 +11,6 @@
   gap: 3px;
 }
 
-/* Compound selector so this wins over .sun-bar's own flex-shrink:0, surface-3
-   track and xs radius regardless of stylesheet import order - matching
-   specificity otherwise leaves it to source order (see week-day-column.css).
-   flex:1 shares the row evenly; min-width:0 lets bars shrink past their
-   content size, which 24 of them on a 320px screen require. The design draws
-   bare rectangles (no resting track) and a 2px corner, tighter than any
-   --radius-* step. */
 .sun-bar.sun-hour-strip-bar {
   flex: 1 1 0;
   min-width: 0;
@@ -47,9 +34,6 @@
   color: var(--color-ink-2);
 }
 
-/* The only item that can be long ("clear 10:00 - 18:00") and the only one
-   sitting between two fixed-width neighbours - it shrinks and truncates
-   instead of forcing the row to overflow at narrow widths. */
 .sun-hour-strip-window {
   min-width: 0;
   overflow: hidden;

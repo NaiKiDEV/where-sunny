@@ -1,0 +1,278 @@
+.airport-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-sky) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-sky) 22%, transparent);
+}
+
+.airport-codes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.airport-code {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-on-sky);
+  background: var(--color-sky-text);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.airport-code-secondary {
+  color: var(--color-sky-text);
+  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--color-sky) 50%, transparent);
+}
+
+.airport-serves,
+.airport-facts {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.airport-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.airport-link {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-amber-text);
+  text-decoration: none;
+}
+
+.airport-link:hover {
+  text-decoration: underline;
+}
+
+.flight-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.flight-links-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+
+.flight-links-head svg {
+  color: var(--color-ink-3);
+}
+
+.flight-route {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.flight-route-end {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.flight-route-end + .flight-route-end {
+  border-top: 1px solid var(--color-line);
+}
+
+.flight-route-side {
+  width: 2.8em;
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-ink-3);
+}
+
+.flight-route-end .airport-code {
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+}
+
+.flight-route-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.flight-route-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.flight-route-empty {
+  color: var(--color-ink-2);
+  font-weight: 400;
+}
+
+.flight-route-change {
+  margin-left: auto;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-amber-text);
+  cursor: pointer;
+}
+
+.flight-route-change:hover {
+  text-decoration: underline;
+}
+
+.flight-route-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-3);
+}
+
+.flight-provider-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.flight-provider-links > .flight-provider-links {
+  display: contents;
+}
+
+.airport-link--ground {
+  font-weight: 400;
+  color: var(--color-ink-2);
+}
+
+.flight-links-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+
+.flight-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.flight-picker-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.flight-picker-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+
+.flight-picker-input:focus {
+  border-color: var(--color-amber);
+}
+
+.flight-picker-input:focus-visible {
+  outline: none;
+}
+
+.flight-picker-cancel {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.flight-picker-cancel:hover {
+  color: var(--color-ink);
+}
+
+.flight-picker-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.flight-picker-option:hover {
+  background: var(--color-line);
+}
+
+.flight-picker-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flight-picker-city {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+}
+
+.flight-picker-auto {
+  font-weight: 600;
+  color: var(--color-sky-text);
+}
+
+.trip-stop-holiday {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+.trip-stop-holiday svg {
+  flex: none;
+}

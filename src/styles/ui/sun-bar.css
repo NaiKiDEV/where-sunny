@@ -1,10 +1,3 @@
-/* ============ sun bar (BgBDn) ============
-   Track-plus-fill, bottom anchored. Shared by the day strip, trip/suggestion
-   profiles and hour bars - see SunBar.tsx for the prop that picks the shape.
-   Fill height is a --sun-bar-fill percentage (layout data, set inline per
-   score); fill colour is the score-ramp var (also inline, since it too tracks
-   the score); everything else here is static per radius variant. */
-
 .sun-bar {
   position: relative;
   display: flex;
@@ -24,8 +17,6 @@
 }
 
 .sun-bar--xs {
-  /* Hour-bar corner from the .pen instance overrides (cornerRadius: 4) - a
-     literal in the design itself, not one of the --radius-* tokens. */
   border-radius: 4px;
 }
 

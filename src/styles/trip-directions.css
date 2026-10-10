@@ -1,15 +1,7 @@
-/* ============ multi-stop Maps link (trip footer) ============ */
-/* Imported by TripsView.tsx - kept out of panel.css deliberately.
-   A .pill variant on an anchor: the pill owns the geometry, this only turns off
-   the UA underline and carries the truncation footnote.
-   Everything derives from tokens.css variables. */
-
 .trip-directions {
   text-decoration: none;
 }
 
-/* .trip-footer-tools is a wrap-flex row of controls; the footnote is not a
-   control, so it takes its own line under them rather than sitting in the run. */
 .trip-directions-note {
   flex-basis: 100%;
   font-size: var(--text-xs);

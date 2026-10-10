@@ -1,30 +1,10 @@
-/* ============ trip suggestions (the solver's surface) ============ */
-/* Imported by TripSuggestions.tsx. The itinerary cards themselves live in the
-   v2 SuggestionCard (src/components/ui/SuggestionCard.tsx,
-   styles/ui/suggestion-card.css) - this file owns everything around them: the
-   header, the parameter controls, the alternatives list and the decline
-   states. Three offers, never a ranked list: the first card is the
-   recommendation and the only one passed `highlighted`, so the set never
-   reads as a uniform grid of equals. Assembled from primitives wherever one
-   exists - the inset .select-chip for the drive ladder and the inset
-   .segmented for the two binary parameters, the whole .date-range control for
-   the dates, .panel-sticky-header / .back-button for the header chrome.
-   Everything here derives from tokens.css variables. See
-   docs/plans/trip-solver.md. */
-
 .trip-suggestions {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  /* Matches .trips-view and .results-list: .panel-sticky-header's negative
-     margins are written against exactly this padding pair. */
   padding: var(--space-3) var(--space-4) var(--space-5);
 }
 
-/* Slots the v2 ScreenHeader into .panel-title-row beside the back button -
-   its own width:100% would otherwise fight the button for space, same
-   composition idiom every .trip-suggest-* override below uses on a shared
-   widget. */
 .trip-suggest-header-block {
   flex: 1 1 auto;
   min-width: 0;
@@ -36,9 +16,6 @@
   color: var(--color-ink-2);
 }
 
-/* ---- the parameters ---- */
-/* Grouped in one bordered block (Shape B) rather than floated loose above the
-   answer: they are the question, and the cards below are the reply. */
 .trip-suggest-controls {
   display: flex;
   flex-direction: column;
@@ -49,29 +26,16 @@
   background: var(--color-surface);
 }
 
-/* Both popovers in this block (the drive ladder, the date tray) open over the
-   suggestion cards, which are later siblings in the same flex column - so the
-   block lifts while one is open, exactly as .drawer-controls does over the
-   results list. */
 .trip-suggest-controls:has(.menu-popover) {
   position: relative;
   z-index: 1;
 }
 
-/* .menu-popover anchors left:0 to its trigger, which is right where the top
-   controls put their chips. Here the row is space-between, so the chip sits at
-   the far right and a 240px popover hung off its left edge runs off the screen
-   (101px past it at 320px). Hang it off the right edge instead. Scoped to the
-   select menu on purpose: the date tray anchors to the whole row, not to a
-   right-aligned chip, and flipping it would push it off the other side. */
 .trip-suggest-row .select-menu .menu-popover {
   left: auto;
   right: 0;
 }
 
-
-/* Title and control on one line. It is allowed to wrap, and the dates row
-   below always uses that permission. */
 .trip-suggest-row {
   display: flex;
   flex-wrap: wrap;
@@ -86,21 +50,6 @@
   color: var(--color-ink);
 }
 
-/* ---- the dates row ---- */
-/* The date control arrives whole - a preset track plus a trailing chip - and it
-   is the one row that cannot sit beside its label. The four preset labels
-   measure 194px at --text-sm/600, so the track needs 272px, against 230px of
-   card content at 320px (288 of drawer, less this surface's --space-4 and the
-   card's --space-3 and hairline). So .date-range dissolves and this row's flex
-   owns its boxes directly - the same move .drawer-controls makes for the same
-   reason - and the trailing chip rides up beside the label instead of stranding
-   itself on a third line.
-
-   display:contents drops .date-range from the accessibility tree, which is safe
-   only because it is a bare layout div carrying no role (date-range.css says
-   so, and says not to give it one). The tray it used to anchor re-anchors to
-   this row, which is why the row is positioned; it then drops below the whole
-   row rather than below the chip, which is where there is room for it. */
 .trip-suggest-dates {
   position: relative;
 }
@@ -109,42 +58,15 @@
   display: contents;
 }
 
-.trip-suggest-dates .segmented,
 .trip-suggest-dates .date-range-span {
   order: 1;
   flex: 1 1 100%;
 }
 
-/* Options grow into whatever the line leaves, so this padding is a floor rather
-   than the resting look - the same 9px .drawer-controls settled on, and the
-   same reason not to go below it. It fits unaided from ~360px up; under that
-   the track scrolls, which keeps every option reachable where clipping one or
-   squeezing the labels past the floor would not. .day-strip and .outlook-strip
-   are the same shape: a control row that outgrows a narrow sheet scrolls with
-   the scrollbar hidden. (.poi-row used to belong here; it now wraps, because
-   its chips are variable-width links rather than a fixed evenly-sized set.) */
-.trip-suggest-dates .segmented {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.trip-suggest-dates .segmented::-webkit-scrollbar {
-  display: none;
-}
-
-.trip-suggest-dates .segmented-option {
-  flex: 1 0 auto;
-  padding: 7px 9px;
-}
-
-/* The tray's own 86vw floor assumes it hangs off the sheet edge; anchored to
-   this row it starts a card's worth further in and reaches the screen edge
-   exactly at 320px. Bound it to the row instead, which is true at every width. */
 .trip-suggest-dates .date-range-popover {
   width: min(300px, 100%);
 }
 
-/* Why the two pace options are not equals - see TripSuggestions.tsx. */
 .trip-suggest-hint {
   margin-top: var(--space-1);
   font-size: var(--text-xs);
@@ -152,11 +74,6 @@
   color: var(--color-ink-2);
 }
 
-/* ---- the itineraries ---- */
-/* The offer cards themselves come from the v2 SuggestionCard - this only lays
-   out the list they sit in. Non-highlighted is already the quiet, recessed
-   look the v1 alternatives needed, so no per-card override is required here
-   the way the old `.suggestion-*` card needed one. */
 .trip-suggest-alts {
   display: flex;
   flex-direction: column;
@@ -169,11 +86,6 @@
   gap: var(--space-2);
 }
 
-/* ---- when there is nothing to offer ---- */
-/* A decline is the feature working (docs/plans/trip-solver.md §3), never an
-   error and never a consolation itinerary, so it gets a real block with real
-   copy. The dashed hairline is this app's "deliberately nothing here" edge, as
-   on .trip-empty and .dim-hint. */
 .trip-suggest-decline {
   display: flex;
   flex-direction: column;
@@ -205,16 +117,12 @@
   color: var(--color-ink-2);
 }
 
-/* One quiet line while the forecast behind the solve is still arriving, or when
-   there is not yet enough input to solve at all. The user navigated here, so it
-   resolves visibly (DESIGN-LANGUAGE §8) - no spinner, no empty shell. */
 .trip-suggest-status {
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--color-ink-2);
 }
 
-/* Why every drive figure above says "about". */
 .trip-suggest-note {
   font-size: var(--text-xs);
   line-height: 1.5;

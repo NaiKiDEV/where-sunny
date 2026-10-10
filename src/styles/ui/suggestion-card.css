@@ -1,30 +1,15 @@
-/* ============ suggestion offer card (one solver itinerary offer) ============ */
-/* Imported by SuggestionCard.tsx (v2 design node wMLJh, "Suggestion Card").
-   Namespaced "-offer-" rather than the plain `.suggestion-*` family, which
-   trip-suggestions.css already owns for the unrelated v1 card at
-   src/components/panel/SuggestionCard.tsx. */
-
 .suggestion-offer-card {
   display: flex;
   flex-direction: column;
-  /* The design's 350px root is a canvas artifact - the card composes into
-     whatever list/column it sits in, same idiom as .trip-card. */
   width: 100%;
   gap: var(--space-3);
-  /* Explicit, not just inherited from the global `*` reset: the 1px border
-     must not grow the card past its allotted width. */
   box-sizing: border-box;
-  /* 16/16/14/16 - the design's literal padding, which the --space-* scale
-     has no 14 step for. */
   padding: 16px 16px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-line);
   background: var(--color-surface);
 }
 
-/* Recommended offer: a warm wash layered over the plain surface rather than
-   a flat swapped-in colour, so the card still reads as `$surface` where the
-   wash fades out - same two-layer idiom as .stop-card's wash. */
 .suggestion-offer-card.is-highlighted {
   background:
     linear-gradient(180deg, var(--color-hero-2) 0%, transparent 55%),
@@ -69,21 +54,10 @@
   color: var(--color-ink-2);
 }
 
-/* The "+N vs staying home" spine, reinstated - two CompareBarRows, same
-   plain column-plus-gap wrapper HomeAnchor uses for `.home-anchor-compare`
-   (panel.css). No extra background or border here: CompareBarRow's own
-   --font-display value (16px/600) already reads heavier than every other
-   line on the card but the 21px name, which is the prominence this needed -
-   a v2-native bar chart, not a rescaled copy of v1's giant digit. */
 .suggestion-offer-compare {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  /* This card only ever labels its two CompareBarRows "Home" and "This trip"
-     (SuggestionCard.tsx) - 64px is "This trip" plus a little air at the
-     row's 12px/600 label size, so both rows' tracks start at the same x
-     instead of each label sizing itself independently (see the bug note in
-     compare-bar-row.css). */
   --compare-label-width: 64px;
 }
 
@@ -95,8 +69,6 @@
   gap: 3px;
 }
 
-/* Compound selector so it beats .sun-bar's own flex-shrink regardless of
-   stylesheet import order - same idiom as .trip-card-bar. */
 .sun-bar.suggestion-offer-bar {
   flex: 1 1 0;
   min-width: 0;
@@ -115,11 +87,7 @@
   font-family: var(--font-ui);
   font-size: 12.5px;
   font-weight: 500;
-  /* Design node wMLJh's "Suggestion Stats" paints $ink-3 - matched here, same
-     design-fidelity call as StatPair. Knowingly 4.10:1 at this size. */
   color: var(--color-ink-3);
-  /* Shrinks and truncates instead of pushing the action button out of the
-     footer when the caller's formatted stats string runs long. */
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;

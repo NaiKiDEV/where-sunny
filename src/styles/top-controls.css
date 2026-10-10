@@ -1,0 +1,142 @@
+.top-controls {
+  position: absolute;
+  top: calc(var(--space-3) + var(--safe-top));
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: var(--z-controls);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .top-controls {
+    left: calc(var(--panel-width) + var(--space-5) + var(--space-3));
+    max-width: 640px;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .top-controls > .top-controls-row {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .top-controls .location-menu {
+    flex: 0 1 auto;
+  }
+
+  .top-controls .location-chip {
+    max-width: 100%;
+  }
+
+  .top-controls .control-cluster {
+    flex-shrink: 0;
+  }
+
+  .top-controls > .layer-control {
+    position: relative;
+    top: auto;
+    right: auto;
+    z-index: auto;
+  }
+}
+
+.top-controls-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.control-cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.top-controls-mobile .location-menu {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.top-controls-mobile .location-chip {
+  max-width: 100%;
+}
+
+.top-controls-mobile .control-cluster {
+  flex-shrink: 0;
+}
+
+.top-controls-mobile .layer-control {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: auto;
+}
+
+.top-controls button,
+.top-controls .menu-backdrop,
+.top-controls .menu-popover {
+  pointer-events: auto;
+}
+
+.top-controls:has(.menu-popover) {
+  z-index: var(--z-overlay);
+}
+
+.location-chip {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  gap: var(--space-2);
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-chip);
+  font-weight: 650;
+  max-width: 70vw;
+  transition:
+    transform var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.location-chip:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
+
+.app.is-map-moving .top-controls .location-chip {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.location-chip-icon {
+  flex-shrink: 0;
+  color: var(--color-amber-deep);
+}
+
+.location-chip-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: 3px;
+  margin-block: -3px;
+}
+
+.location-chip-caret {
+  flex-shrink: 0;
+  color: var(--color-ink-2);
+}
+
+.fetch-hint {
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
+  background: var(--color-glass);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-chip);
+}

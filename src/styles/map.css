@@ -3,17 +3,10 @@
   inset: 0;
 }
 
-/* Long-press to open a point is handled in JS (MapView); stop mobile Safari from
-   hijacking the hold with its native text/image callout. */
 .maplibregl-canvas {
   -webkit-touch-callout: none;
 }
 
-/* user location marker */
-/* Soft one-shot mount fade-in (fade-in keyframe from global.css). This is the
-   only DOM marker on the map - result/score markers are canvas map layers, so
-   the animation-language "map markers fade in" pattern lands here. The pulse
-   loop below animates a child element and stays fully independent + untouched. */
 .user-marker {
   position: relative;
   width: 22px;
@@ -26,8 +19,6 @@
   inset: 4px;
   border-radius: 50%;
   background: var(--color-ink);
-  /* v1 literals, no v2 token match - a themed rim/shadow would shift under
-     dark mode and this dot needs to read the same over any map tile. */
   border: 2.5px solid #fff;
   box-shadow: 0 1px 6px rgba(43, 33, 21, 0.5);
 }
@@ -55,17 +46,10 @@
   }
 }
 
-/* open-location marker */
-/* Sun-toned teardrop pinning whatever detail is open (previewed point or the
-   selected ranked place). A filled pin, deliberately distinct from the user's
-   ink dot + pulse and from the flat score circles. Soft one-shot mount fade-in
-   per the animation language; a static drop-shadow + surface rim keep it legible
-   over both light land and darker water tiles. */
 .open-place-marker {
   width: 28px;
   height: 34px;
   animation: fade-in var(--dur-base) var(--ease-out) both;
-  /* v1 literal, no v2 token match - --color-shadow is a different hue/alpha. */
   filter: drop-shadow(0 2px 3px rgba(43, 33, 21, 0.45));
   cursor: pointer;
 }
@@ -77,7 +61,6 @@
   fill: var(--color-amber-deep);
   stroke: var(--color-surface);
   stroke-width: 1.5;
-  /* rim outside the fill, so the surface stroke reads as a clean edge */
   paint-order: stroke;
 }
 
@@ -87,7 +70,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Skip the one-shot entrances; elements land in their final (opacity: 1) state. */
   .user-marker,
   .open-place-marker,
   .radar-timeline {
@@ -100,22 +82,104 @@
   }
 }
 
-/* soften maplibre chrome to match the app */
-.maplibregl-ctrl-attrib {
-  font-size: var(--text-xs);
-  background: var(--color-glass) !important;
-  border-radius: var(--radius-sm) 0 0 0;
+.maplibregl-ctrl-top-right {
+  top: calc(var(--safe-top) + var(--space-3) + 44px + var(--space-2));
+  right: var(--space-3);
+  max-width: calc(100% - 2 * var(--space-3));
 }
 
-.maplibregl-ctrl-attrib a {
+.app:has(.radar-timeline) .maplibregl-ctrl-top-right {
+  top: calc(
+    var(--safe-top) + var(--space-3) + 44px + var(--space-2) + 44px + 3 * var(--space-2)
+  );
+}
+
+.app:has(.intrip) .maplibregl-ctrl-top-right {
+  top: calc(
+    var(--safe-top) + var(--space-4) + 44px + 2 * var(--space-2) + 2px + var(--space-2)
+  );
+}
+
+@media (min-width: 768px) {
+  .maplibregl-ctrl-top-right {
+    max-width: calc(100% - var(--panel-width) - var(--space-5) - 2 * var(--space-3));
+  }
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  box-sizing: border-box;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 28px 0 0;
+  border-radius: var(--radius-md);
+  background: var(--color-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-chip);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: 1.4;
   color: var(--color-ink-2);
 }
 
-/* ============ map score legend (desktop only) ============ */
-/* The full-height side panel owns the left column and maplibre's attribution
-   owns the bottom-right, so the card sits at the bottom just past the panel's
-   right edge - aligned with where .top-controls begins. Hidden on mobile, where
-   the results drawer covers the bottom. The wrapper never eats map drags. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 6px calc(28px + var(--space-2)) 6px var(--space-3);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-ink);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus {
+  box-shadow: none;
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid var(--color-amber-deep);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (forced-colors: active) {
+  .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button::before {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--color-ink);
+}
+
 .map-legend {
   position: absolute;
   left: calc(var(--panel-width) + var(--space-5) + var(--space-3));
@@ -133,8 +197,8 @@
   padding: var(--space-2) var(--space-3) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--color-glass);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
 }
 
@@ -163,10 +227,6 @@
   color: var(--color-ink-2);
 }
 
-/* Dark OS preference: the app palette stays warm, so only firm up contrast and
-   depth here so the key keeps reading over darker map tiles - literal black,
-   not --color-shadow, so this fix stays independent of the app's warm shadow
-   tint (no v2 token match). */
 @media (prefers-color-scheme: dark) {
   .map-legend-card {
     box-shadow:
@@ -179,16 +239,9 @@
   }
 }
 
-/* ============ radar timeline (playback scrubber) ============ */
-/* Floating chip mounted only in radar mode: play/pause + a native range
-   scrubber + a clock/offset label. On mobile it docks near the top (the results
-   drawer owns the bottom); on desktop it centres in the map area past the side
-   panel, at the bottom. Everything derives from tokens.css variables. */
 .radar-timeline {
   position: absolute;
   left: 50%;
-  /* Mobile: sit just below the top controls - safe area + their top offset +
-     the 44px chip row + a gap - so the bottom drawer never covers it. */
   top: calc(var(--safe-top) + var(--space-3) + 44px + var(--space-2));
   transform: translateX(-50%);
   z-index: var(--z-controls);
@@ -199,18 +252,17 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-glass);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: var(--shadow-chip);
-  /* Floating chip: fade in when radar mode mounts it (opacity-only, one-shot). */
   animation: fade-in var(--dur-base) var(--ease-out) both;
 }
 
 @media (min-width: 768px) {
   .radar-timeline {
-    top: auto;
-    bottom: calc(var(--space-3) + var(--safe-bottom));
-    left: calc((100% + var(--panel-width)) / 2);
+    left: calc(var(--panel-width) + var(--space-5) + var(--space-3));
+    max-width: calc(100% - var(--panel-width) - var(--space-5) - 2 * var(--space-3));
+    transform: none;
   }
 }
 
@@ -231,10 +283,7 @@
   background: color-mix(in srgb, var(--color-hero-1) 55%, transparent);
 }
 
-/* The 44px floor (DESIGN-LANGUAGE §1) for a 34px floating control on the map.
-   Applied as CSS rather than the `.touch-target` class because RadarTimeline.tsx
-   lives in src/components/map/, which this stylesheet's owner does not edit. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (pointer: coarse) {
   .radar-timeline-play {
     min-width: 44px;
     min-height: 44px;
@@ -250,7 +299,7 @@
   cursor: pointer;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .radar-timeline-scrub {
     width: 180px;
   }
@@ -268,8 +317,6 @@
   background: color-mix(in srgb, var(--color-ink-2) 45%, transparent);
 }
 
-/* v1 literal box-shadow (mirrored below for -moz-range-thumb) - no v2 token
-   match; --color-shadow is a different hue/alpha and would shift the tint. */
 .radar-timeline-scrub::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -313,4 +360,11 @@
 
 .radar-timeline-label.is-forecast .radar-timeline-tag {
   color: var(--color-amber-text);
+}
+
+.app.is-map-moving .map-legend-card,
+.app.is-map-moving .radar-timeline,
+.app.is-map-moving .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }

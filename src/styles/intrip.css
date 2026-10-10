@@ -1,15 +1,3 @@
-/* In-Trip ("follow-me") driving view (v2 design node kejsv, "B5 In-Trip
-   Drive"). A click-through overlay above the follow map: only the chrome
-   takes pointer events, so the map stays draggable.
-
-   Deliberately always dark, in both app themes - a driving HUD should not
-   invert with the rest of the app, and the score ramp needs a consistent
-   background to read against. Everything here uses the always-dark
-   `--color-night-*` family from tokens.css plus the mode-independent brand
-   constants (`--color-amber`, `--color-score-*`), never the themed
-   `--color-surface` / `--color-ink` family - see the comment above those
-   tokens in tokens.css. */
-
 .intrip {
   position: fixed;
   inset: 0;
@@ -18,10 +6,6 @@
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-3);
-  /* No horizontal or bottom padding: the drive sheet is edge-to-edge and glued
-     to the bottom of the screen (design node Yhp4w). Everything that floats
-     over the map insets itself instead, and the sheet carries the bottom
-     safe-area inside its own padding so its fill reaches the screen edge. */
   padding: calc(var(--safe-top) + var(--space-3)) 0 0;
   pointer-events: none;
 }
@@ -30,22 +14,16 @@
   pointer-events: auto;
 }
 
-/* Top bar: trip identity, an off-route flag when it matters, and the way out
-   (design node a5pjR, "Exit Trip", restyled onto Button Ghost - see
-   TripProgressHeader.tsx). The design floats the exit pill alone with no
-   enclosing bar; trip name and the off-route flag are existing, load-bearing
-   information this migration keeps rather than drops. */
 .intrip-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  /* Its own inset - the container no longer pads horizontally. */
   margin: 0 var(--space-3);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   background: var(--color-night-glass);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--color-night-line);
   border-radius: var(--radius-lg);
   box-shadow: 0 2px 12px color-mix(in srgb, var(--color-night) 60%, transparent);
@@ -69,12 +47,6 @@
   color: var(--color-night-ink-2);
 }
 
-/* Exit pill: Button Ghost recoloured for the night surface (its own CSS
-   targets the themed --color-surface / --color-ink family, which would
-   invert in light mode - see the file header comment). Selectors are chained
-   with `.button-ghost` to outrank ui/button-ghost.css at equal specificity:
-   this file is imported before src/styles/ui/*.css in main.tsx, so a bare
-   `.intrip-exit` rule would lose a same-specificity tie to the later rule. */
 .button-ghost.intrip-exit {
   background: var(--color-night-glass);
   border-color: transparent;
@@ -83,9 +55,6 @@
 .intrip-exit .button-ghost-label {
   color: var(--color-night-ink);
 }
-/* Brightness only, same idiom as .button-ghost--raised: this pill already
-   reads as a filled surface, so hover/focus should not swap it to a flatter
-   opaque tone. */
 .button-ghost.intrip-exit:hover:not(:disabled),
 .button-ghost.intrip-exit:focus-visible:not(:disabled) {
   background: var(--color-night-glass);
@@ -93,7 +62,6 @@
   filter: brightness(1.3);
 }
 
-/* Bottom cluster: recenter chip above the drive sheet. */
 .intrip-foot {
   display: flex;
   flex-direction: column;
@@ -101,20 +69,6 @@
   gap: var(--space-2);
 }
 
-/* Transient states (locating, geolocation refused, no stops) are no longer a
-   floating message card - they render as DriveSheetPlaceholder inside the sheet
-   itself, so the surface keeps its height from the first frame. See that
-   component and the .intrip-skeleton / .intrip-locating rules below. */
-
-/* The drive sheet (design node Tt1xe, "Drive Sheet") - one solid surface
-   holding everything the driver needs: next stop, arrival conditions, road
-   ahead, and trip progress. Nested cards drop their own box inside it
-   (DESIGN-LANGUAGE §6's "cards inside a tray" rule): ArrivalCard and
-   RoadAheadStrip's roots carry no background/border/shadow of their own.
-
-   Edge-to-edge and flush to the bottom of the screen, top corners only. The
-   bottom safe-area lives in this padding rather than on the container so the
-   fill runs under the home indicator instead of stopping short of it. */
 .intrip-sheet {
   display: flex;
   flex-direction: column;
@@ -127,7 +81,6 @@
   animation: reveal-rise var(--dur-slow) var(--ease-out) both;
 }
 
-/* End-of-trip acknowledgement, inside the sheet. */
 .intrip-arrived {
   display: flex;
   flex-direction: column;
@@ -142,9 +95,6 @@
   text-align: center;
 }
 
-/* Manual cursor overrides: a closed road or a changed plan traps a purely
-   monotonic cursor, so "skip" and "back" are part of the surface. Built on
-   Button Ghost, recoloured for the night sheet the same way the exit pill is. */
 .intrip-nav {
   display: flex;
   flex-wrap: wrap;
@@ -153,10 +103,6 @@
 .intrip-nav-centered {
   justify-content: center;
 }
-/* The pair splits the row evenly instead of each pill hugging its label - two
-   different-width buttons under a full-bleed sheet read as a mistake, and an
-   even split gives the thumb a bigger, more predictable target while driving.
-   `min-width: 0` lets them shrink below their label rather than overflowing. */
 .button-ghost.intrip-nav-btn {
   flex: 1 1 0;
   min-width: 0;
@@ -173,10 +119,6 @@
   border-color: var(--color-amber);
 }
 
-/* Next stop (design node iGYkS, "Next Stop") - name, rough ETA, and the day's
-   Sunny Score seal. No leg-progress sliver above it: the trip-progress track at
-   the foot of the sheet already answers "how far along am I", and a second bar
-   measuring a different span read as a duplicate of it. */
 .intrip-next-stop {
   display: flex;
   flex-direction: column;
@@ -216,9 +158,6 @@
   color: var(--color-night-ink-2);
 }
 
-/* Arrival conditions (design node rhwVN) - a recessed inset panel of Stat
-   Pairs, restyled off the themed --color-ink family via the .intrip-stat
-   className each instance passes in. */
 .intrip-conditions {
   display: flex;
   gap: var(--space-4);
@@ -234,11 +173,6 @@
   color: var(--color-night-ink);
 }
 
-/* "Arriving after dark" - not its own stat in the design, but safety-relevant
-   and already surfaced before this migration; kept as an Inset Note,
-   recoloured off the themed surface/ink/sky-text family it defaults to.
-   Chained with `.inset-note` for the same import-order reason as the
-   Button Ghost overrides above. */
 .inset-note.intrip-inset-note {
   background: var(--color-night);
 }
@@ -249,8 +183,6 @@
   color: var(--color-night-ink-2);
 }
 
-/* Road ahead (design node qhiMB) - a visible section label plus a wrapping
-   row of hazard/condition chips. */
 .intrip-road-ahead {
   display: flex;
   flex-direction: column;
@@ -286,15 +218,10 @@
 .intrip-road-flag-dist {
   color: var(--color-night-ink-3);
 }
-/* The "nothing to flag" / "checking" chip: present so the section never reads
-   as broken, quiet enough that it does not compete with a real flag beside it. */
 .intrip-road-flag.is-quiet {
   background: transparent;
   color: var(--color-night-ink-3);
 }
-/* Real hazards (ice, snow) take the always-dark danger tone, not the themed
-   --color-danger: this surface stays dark in both modes, so a themed red would
-   shift hue with a setting that has nothing to do with it. */
 .intrip-road-flag.is-hazard {
   border-color: color-mix(in srgb, var(--color-night-danger) 45%, transparent);
   color: var(--color-night-danger);
@@ -302,18 +229,12 @@
 .intrip-road-flag.is-hazard .intrip-road-flag-dist {
   color: color-mix(in srgb, var(--color-night-danger) 70%, transparent);
 }
-/* Sun glare: amber-tinted fill, score-4 "glorious" gold ink - both mode-
-   independent brand constants, matching the design's exact chip (node MnUL5). */
 .intrip-road-flag.is-sun {
   background: color-mix(in srgb, var(--color-amber) 24%, transparent);
   border-color: color-mix(in srgb, var(--color-amber) 40%, transparent);
   color: var(--color-score-4);
 }
 
-/* Trip progress (design node nMBod) - one segment per leg of the chain, filled
-   as legs complete, plus the same "Stop N of M" text the header used to carry
-   (now paired with a look-ahead at the stop after next, matching the design's
-   combined Progress Text). */
 .intrip-progress {
   display: flex;
   flex-direction: column;
@@ -340,18 +261,11 @@
   color: var(--color-night-ink-3);
 }
 
-/* ---- Placeholder state (DriveSheetPlaceholder) ---------------------------
-   The sheet's own blocks, emptied out. Each bar is sized to the line it stands
-   in for, so the card's height is the same before and after the first fix. */
 .intrip-skeleton {
   display: block;
   border-radius: var(--radius-pill);
   background: var(--color-night-line);
 }
-/* Shimmer only while something is actually still coming; a settled card (no
-   fix will arrive, or no stops to drive to) holds still. Reuses the app-wide
-   `skeleton-shimmer` keyframes from panel.css with night-surface stops - the
-   themed ones there go dark in dark mode, which is the wrong direction here. */
 .intrip-skeleton.is-busy {
   background: linear-gradient(
     100deg,
@@ -362,7 +276,6 @@
   background-size: 250% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
-/* Stands in for the 32px display name. */
 .intrip-skeleton-name {
   width: 62%;
   height: 30px;
@@ -383,8 +296,6 @@
   margin: 2px 0;
 }
 
-/* Fills the Score Seal's 84px slot while there is no score to seal. The ring
-   sweeps only while locating; settled, it is a plain muted disc. */
 .intrip-locating {
   position: relative;
   flex: none;
@@ -414,24 +325,12 @@
   }
 }
 
-/* Resume-follow control (design node NhXsv, "Recenter") - the Icon Button
-   primitive, enlarged to the design's 52px and recoloured off the themed
-   --color-veil / --color-ink glyph it defaults to. It keeps IconButton's own
-   hover lift: this is the one sanctioned floating control over the map
-   (ANIMATION-LANGUAGE §4a), so the lift is the correct depth cue here. */
 .intrip-recenter {
-  /* Right-aligned over the map, as the design places it (node U0bQr), sharing
-     its right edge with the header pill above rather than floating up the
-     middle - the sheet below is now edge-to-edge, so a centred chip had nothing
-     to line up against. */
   align-self: flex-end;
   margin-right: var(--space-3);
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
-/* Chained with `.icon-button` for the same import-order reason as the Button
-   Ghost overrides above - width/height/background collide with
-   ui/icon-button.css, which loads after this file. */
 .icon-button.intrip-recenter {
   width: 52px;
   height: 52px;
@@ -441,9 +340,6 @@
   color: var(--color-amber);
 }
 
-/* Live-position heading puck (a MapLibre DOM marker, rotated in JS by
-   MapView.tsx - not owned here, only its colours are). Amber fill on a night
-   stroke reads consistently regardless of the map's own light/dark tiles. */
 .nav-puck {
   width: 34px;
   height: 34px;
@@ -462,8 +358,6 @@
   stroke-linejoin: round;
 }
 
-/* Desktop: dock the heads-up bottom-left over the map, matching the finder's
-   left bias, instead of stretching the full width. */
 @media (min-width: 768px) {
   .intrip {
     padding: calc(var(--safe-top) + var(--space-4)) var(--space-4)
@@ -474,9 +368,6 @@
     width: 100%;
     max-width: 460px;
   }
-  /* The container pads again here, so the floating pieces drop their own
-     insets, and the sheet stops being a bottom sheet: a 460px-wide slab welded
-     into the corner of a wide window reads as a rendering fault, not a HUD. */
   .intrip-header,
   .intrip-recenter {
     margin: 0;

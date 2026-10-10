@@ -1,0 +1,17 @@
+.search-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.search-result-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.search-result-row .search-result {
+  flex: 1;
+  min-width: 0;
+}

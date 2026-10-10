@@ -1,13 +1,7 @@
-/* Range Ladder (v2 design node OQknv) - travel-tier row, each step stating its
-   own reach so the choice is legible without opening a picker. Steps share
-   the row width evenly; the design's 350px/83px frame widths are canvas
-   artifacts, not a fixed layout. */
-
 .range-ladder {
   display: flex;
   align-items: center;
   width: 100%;
-  /* Literal from the design node - the --space-* scale has no 6px step. */
   gap: 6px;
 }
 
@@ -17,7 +11,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* Literal from the design node - a 1px seam between label and reach. */
   gap: 1px;
   padding: 8px 4px;
   border: 1px solid transparent;
@@ -30,10 +23,6 @@
     transform var(--dur-instant) var(--ease-standard);
 }
 
-/* Beats .touch-target's mobile min-width floor on specificity alone, so it
-   wins regardless of stylesheet import order - four tier names (some as long
-   as "Getaway") must be able to shrink and truncate at four across on a
-   320px screen instead of overflowing their step. */
 .range-ladder-step.touch-target {
   min-width: 0;
 }
@@ -55,16 +44,12 @@
   color: var(--color-ink-2);
 }
 
-/* Design node OQknv's "Step Reach" (unselected tiers) paints $ink-3 - matched
-   here. Knowingly 4.10:1 at this size; a deliberate design-fidelity call. */
 .range-ladder-step-reach {
   font-size: 10.5px;
   font-weight: 500;
   color: var(--color-ink-3);
 }
 
-/* Surface control (ANIMATION-LANGUAGE §4a): this row lives in a panel, not
-   over the map, so hover/focus shift colour only - no lift. */
 .range-ladder-step:hover:not(:disabled),
 .range-ladder-step:focus-visible:not(:disabled) {
   background: var(--color-surface-3);
@@ -83,12 +68,9 @@
 
 .range-ladder-step.is-selected .range-ladder-step-label,
 .range-ladder-step.is-selected .range-ladder-step-reach {
-  /* Deliberately dark in both themes - see --color-on-amber in tokens.css. */
   color: var(--color-on-amber);
 }
 
-/* Selected fill already reads as chosen - shift brightness instead of a
-   border, same idiom as .button-primary and .chip.is-selected. */
 .range-ladder-step.is-selected:hover:not(:disabled),
 .range-ladder-step.is-selected:focus-visible:not(:disabled) {
   background: var(--color-amber);
@@ -104,42 +86,4 @@
   .range-ladder-step:active:not(:disabled) {
     transform: none;
   }
-}
-
-/* ---- wide-viewport treatment (desktop floating row) ----
-   v2 design node qhJ4N, "Range Ladder Scaling", states the rule literally:
-   "ADDING A FIFTH TIER SCROLLS, IT DOES NOT SQUEEZE" - a step holds its own
-   width and the row scrolls before any step gets thinner than that.
-
-   Scoped to `.top-controls-row`, which only wraps this control in the
-   desktop floating cluster (TopControls.tsx's FilterControls, variant
-   "floating"); the drawer's inset row (ResultsPanel's `.drawer-controls`)
-   never carries that class - App.tsx doesn't even mount TopControls below
-   768px - so mobile keeps today's shrink-then-truncate behaviour untouched.
-
-   This is the sole owner of the control's sizing in that row - widgets.css
-   deliberately styles the row around it and sets nothing on the ladder, so
-   nothing here depends on stylesheet import order. */
-.top-controls-row .range-ladder {
-  width: auto;
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.top-controls-row .range-ladder::-webkit-scrollbar {
-  display: none;
-}
-
-/* 83px is the design's own step width, and it is not a lone canvas artifact:
-   both Range Ladder (4 steps) and the Range Ladder Scaling demo (5 steps)
-   repeat it identically - two independent instances agreeing is exactly the
-   signal DESIGN-HANDOFF.md says to trust. `flex: 0 0` keeps every step this
-   wide no matter how many fit, replacing the shared `1 1 0` that divides
-   whatever width the row happens to have. Four steps at 83px plus three 6px
-   gaps is 350px total - the same number as the design's own Range Ladder
-   frame width. */
-.top-controls-row .range-ladder-step {
-  flex: 0 0 83px;
 }

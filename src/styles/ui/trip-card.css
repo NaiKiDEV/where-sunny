@@ -1,18 +1,9 @@
-/* ============ trip card (a saved trip) ============ */
-/* Imported by TripCard.tsx (v2 design node cIzYO). Lives in the trips panel,
-   never over the map, so it is a surface control (ANIMATION-LANGUAGE §4a):
-   hover/active shift fill and border only, no lift. */
-
 .trip-card {
   display: flex;
   flex-direction: column;
   width: 100%;
   gap: var(--space-3);
-  /* Explicit rather than inherited from the global `*` reset: the 1px border
-     must not grow the card past the width of the row it sits in. */
   box-sizing: border-box;
-  /* 16/16/14/16 - the design's literal padding, which the --space-* scale has
-     no 14 step for. */
   padding: 16px 16px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-line);
@@ -24,15 +15,11 @@
     transform var(--dur-instant) var(--ease-standard);
 }
 
-/* The active trip is raised off the list rather than merely badged, so the
-   surface carries the state as well as the pill. */
 .trip-card.is-active {
   background: var(--color-surface-2);
   border-color: var(--color-line-strong);
 }
 
-/* Hover only on the clickable instance - a read-only card never adopts a
-   pressable-looking fill. */
 button.trip-card:hover {
   background: var(--color-surface-2);
   border-color: var(--color-line-strong);
@@ -90,8 +77,6 @@ button.trip-card:active {
   padding: 5px 10px;
   border-radius: var(--radius-pill);
   background: var(--color-amber);
-  /* on-amber, not ink: ink inverts to near-white in dark mode, which would put
-     light text on gold. */
   color: var(--color-on-amber);
   font-family: var(--font-ui);
   font-size: 10.5px;
@@ -108,8 +93,6 @@ button.trip-card:active {
   gap: 3px;
 }
 
-/* Compound selector so it beats .sun-bar's own flex-shrink regardless of
-   stylesheet import order - same idiom as .week-day-column-bar. */
 .sun-bar.trip-card-bar {
   flex: 1 1 0;
   min-width: 0;
@@ -120,8 +103,6 @@ button.trip-card:active {
   font-size: 12.5px;
   font-weight: 400;
   line-height: 1.4;
-  /* Design node cIzYO's "Trip Stops" paints $ink-3 - matched here. Knowingly
-     4.10:1 at this size; a deliberate design-fidelity call. */
   color: var(--color-ink-3);
 }
 

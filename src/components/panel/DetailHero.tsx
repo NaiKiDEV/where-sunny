@@ -7,6 +7,14 @@ import { IconButton } from '../ui/IconButton';
 
 const DETAIL_BAR_HEIGHT = 56;
 
+function scrollContainer(node: HTMLElement): HTMLElement | null {
+  for (let el = node.parentElement; el; el = el.parentElement) {
+    const { overflowY } = getComputedStyle(el);
+    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden') return el;
+  }
+  return null;
+}
+
 export interface DetailHeroProps {
   
   name: string;
@@ -46,7 +54,9 @@ export function DetailHero({
   onToggleWatch,
   share,
 }: DetailHeroProps) {
-  const [isCompact, setIsCompact] = useState(false);
+  const [isUnderBar, setIsUnderBar] = useState(false);
+  const [isOffScreen, setIsOffScreen] = useState(false);
+  const isCompact = isUnderBar || isOffScreen;
   const sentinelRef = useRef<HTMLDivElement>(null);
   const rounded = Math.round(day.score);
   const word = scoreBand(day.score).word;
@@ -56,18 +66,25 @@ export function DetailHero({
     
     
     if (!node || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsCompact(!entry.isIntersecting),
-      { rootMargin: `-${DETAIL_BAR_HEIGHT}px 0px 0px 0px` },
+    const rootMargin = `-${DETAIL_BAR_HEIGHT}px 0px 0px 0px`;
+    const scrollerObserver = new IntersectionObserver(
+      (entries) => setIsUnderBar(!entries[entries.length - 1].isIntersecting),
+      { root: scrollContainer(node), rootMargin },
     );
-    observer.observe(node);
-    return () => observer.disconnect();
+    const viewportObserver = new IntersectionObserver(
+      (entries) => setIsOffScreen(!entries[entries.length - 1].isIntersecting),
+      { rootMargin },
+    );
+    scrollerObserver.observe(node);
+    viewportObserver.observe(node);
+    return () => {
+      scrollerObserver.disconnect();
+      viewportObserver.disconnect();
+    };
   }, []);
 
   return (
     <>
-      {/* No state modifier class: the bar is flat surface with a hairline in
-          both states, so `isCompact` changes only what is inside it. */}
       <header className="detail-bar">
         <button type="button" className="detail-bar-back" onClick={onBack} aria-label="Back">
           <ChevronLeft size={21} strokeWidth={2} aria-hidden />
@@ -106,13 +123,6 @@ export function DetailHero({
       </header>
 
       <div className="detail-hero">
-        {/* The swap marker, at the TOP of the hero rather than its foot: the
-            bar should go compact as soon as the hero starts moving under it,
-            not once the whole hero has passed. Watching the foot meant ~250px
-            of scrolling in a half-swapped state, with the bar's gradient no
-            longer lining up with the hero's. It is absolutely positioned and a
-            few px tall so it costs no layout and its threshold does not depend
-            on the hero's exact resting offset - see detail-hero.css. */}
         <div ref={sentinelRef} className="detail-hero-sentinel" aria-hidden />
 
         <div className="detail-hero-title">

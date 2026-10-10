@@ -1,11 +1,3 @@
-/* Setting Row (v2 design node O4yOY) - one row of the "You" settings screen.
-   `width: fill_container` on every instance, so this fills its container
-   rather than the 330px the design canvas happened to frame it at.
-
-   The 1px top rule is a list-position artifact (14/20 instances carry it, the
-   first row of each group does not), not a per-instance prop - a sibling
-   combinator reproduces it for free and stays correct if rows are added or
-   reordered. */
 .setting-row {
   display: flex;
   align-items: center;
@@ -46,8 +38,6 @@
   flex-shrink: 0;
 }
 
-/* Design node O4yOY's "Setting Value" paints $ink-3 - matched here. Knowingly
-   4.10:1 at this size; a deliberate design-fidelity call. */
 .setting-row-value {
   font-family: var(--font-ui);
   font-size: 14px;
@@ -60,8 +50,6 @@
   color: var(--color-ink-3);
 }
 
-/* Surface control (ANIMATION-LANGUAGE §4a): this row lives in a settings
-   panel, not over the map, so hover/press shift colour only - no lift. */
 button.setting-row {
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-standard);

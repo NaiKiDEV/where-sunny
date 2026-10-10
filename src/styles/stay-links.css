@@ -1,8 +1,3 @@
-/* ============ stay links (where to sleep) ============ */
-/* Imported by StayLinks.tsx - kept out of panel.css deliberately.
-   Mirrors the flight-links card and provider row that sit directly above;
-   everything derives from tokens.css variables. */
-
 .stay-links {
   display: flex;
   flex-direction: column;
@@ -32,9 +27,6 @@
   gap: var(--space-3);
 }
 
-/* --color-amber-text: the app's standard outbound-link colour (matches
-   .about-place-link and the flight provider links) - every doorway link
-   reads as the same warm accent rather than each surface picking its own. */
 .stay-link {
   font-size: var(--text-sm);
   font-weight: 600;

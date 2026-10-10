@@ -1,6 +1,3 @@
-/* Chip (v2 design node veNLO) - date-preset toggle row. Unrelated to the
-   legacy `.icon-chip` floating trigger in widgets.css; do not merge the two. */
-
 .chip {
   display: inline-flex;
   align-items: center;
@@ -28,19 +25,11 @@
   white-space: nowrap;
 }
 
-/* Surface control (DESIGN-LANGUAGE/ANIMATION-LANGUAGE §4a): this row lives in
-   a panel, not over the map, so hover is a fill/border shift only - no lift.
-   Scoped off the selected chip deliberately: `:hover:not(:disabled)` outweighs
-   `.chip.is-selected` on specificity (0,3,0 against 0,2,0), so without the
-   `:not` it repainted the chosen chip's amber as surface-3 while the on-amber
-   label stayed dark - the selected state vanished for as long as the pointer
-   rested on it. Selected chips brighten instead, below. */
 .chip:hover:not(:disabled):not(.is-selected) {
   background: var(--color-surface-3);
   border-color: var(--color-line);
 }
 
-/* Press feedback: a 1px sink at --dur-instant, same idiom as .place-card. */
 .chip:active:not(:disabled) {
   transform: translateY(1px);
   transition-duration: var(--dur-instant);
@@ -60,8 +49,6 @@
   font-weight: 600;
 }
 
-/* Selected fill already reads as "chosen" - shift brightness instead of
-   swapping in a border, same treatment as .button-primary's hover. */
 .chip.is-selected:hover:not(:disabled) {
   filter: brightness(1.05);
 }

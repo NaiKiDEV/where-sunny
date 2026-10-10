@@ -1,0 +1,18 @@
+.layer-control {
+  position: absolute;
+  top: calc(var(--space-3) + var(--safe-top));
+  right: var(--space-3);
+  z-index: var(--z-controls);
+}
+
+.layer-control:has(.menu-popover) {
+  z-index: var(--z-overlay);
+}
+
+.layer-control-trigger.is-active {
+  color: var(--color-amber-text);
+  background: var(--color-hero-soft);
+  box-shadow:
+    var(--shadow-chip),
+    inset 0 0 0 1.5px var(--color-amber);
+}

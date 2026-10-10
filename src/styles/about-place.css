@@ -1,7 +1,3 @@
-/* ============ about place (destination guide blurb) ============ */
-/* Imported by AboutPlace.tsx - kept out of panel.css deliberately.
-   Everything derives from tokens.css variables so the theme stays intentional. */
-
 .about-place {
   display: flex;
   flex-direction: column;
@@ -13,7 +9,6 @@
   color: var(--color-ink-2);
 }
 
-/* Fixed aspect ratio reserves the box before the image loads - no layout shift. */
 .about-place-photo {
   display: block;
   width: 100%;

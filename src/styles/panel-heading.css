@@ -1,0 +1,56 @@
+.pin-toggle {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
+}
+
+.pin-toggle:hover {
+  background: var(--color-hero-soft);
+  color: var(--color-amber-text);
+}
+
+.pin-toggle.is-pinned {
+  color: var(--color-amber-deep);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .pin-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.panel-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.panel-title-row > h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.place-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.watch-dates-row {
+  display: flex;
+}
+
+.watch-dates-row:empty {
+  display: none;
+}

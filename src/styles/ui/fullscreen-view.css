@@ -1,15 +1,4 @@
-/* ============ fullscreen view (screen takeover) ============ */
-/* Imported by FullscreenView.tsx. The design's search screens (nodes tBiTU,
-   a7xUsh, w4cMq) are drawn as whole screens, not floating cards: status bar,
-   one padded Wrapper that scrolls, and the tab dock still on its perch. This
-   file is that shell, kept generic because the same shape is what every other
-   "takes over the screen" surface in the design wants.
-   The canvas draws the status bar as its own node; in the browser that space is
-   the safe-area inset, so the content padding absorbs it instead. */
-
 .fullscreen-view {
-  /* Absolute inside `.app` (itself position:fixed), so this covers the map and
-     the results sheet without leaving the app's stacking context. */
   position: absolute;
   inset: 0;
   z-index: var(--z-overlay);
@@ -19,11 +8,6 @@
   animation: fade-in var(--dur-base) var(--ease-out);
 }
 
-/* The scroll lives on this child, not the root: the root has to stay the
-   full-bleed background, and a flex child needs `min-height: 0` before it will
-   shrink to the viewport rather than growing past it. `overscroll-behavior`
-   stops WebKit handing an inner-scroll gesture to the fixed page underneath,
-   which reads as a frozen screen on iOS. */
 .fullscreen-view-scroll {
   flex: 1;
   min-height: 0;
@@ -33,36 +17,33 @@
 }
 
 .fullscreen-view-content {
-  /* Phone-width column, centred once the viewport is wider than the design's
-     390 - same measure as .welcome-content, the app's other full-bleed screen. */
   width: min(440px, 100%);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  /* The design Wrapper's own gap: one uniform rhythm between every block, so a
-     section never has to carry a margin to sit right. */
   gap: var(--space-4);
-  /* Wrapper padding [8, 20, 12, 20]. The design's own 8 assumes the 62px status
-     bar drawn above it; a browser with no notch reports --safe-top: 0, which
-     would leave the first control 8px off the top edge - so the top matches
-     .welcome-content's inset instead, the app's other full-bleed screen.
-     20 is a literal - the --space-* scale steps 16 -> 24 with nothing between. */
   padding: calc(var(--safe-top) + var(--space-4)) 20px var(--space-3);
 }
 
-/* Desktop keeps the finder in a left column and parks the tab dock under it
-   (app-nav.css). A centred column here would leave the dock adrift beside it, so
-   the screen lines up with the same column instead. */
 @media (min-width: 768px) {
   .fullscreen-view-content {
     width: min(var(--panel-width), 100%);
     margin: 0;
   }
+
+  .app:has(.results-panel, .welcome-overlay) .fullscreen-view--docked {
+    inset: var(--space-4) auto var(--space-4) var(--space-4);
+    width: var(--panel-width);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+  }
+
+  .app:has(.results-panel, .welcome-overlay) .fullscreen-view--docked .fullscreen-view-content {
+    width: 100%;
+  }
 }
 
-/* Screens that keep the tab dock (the design draws it on all three search
-   screens) have to clear its floating footprint. Same three terms as
-   .drawer-scroll in app-nav.css: bar height, safe area, breathing room. */
 .fullscreen-view--docked .fullscreen-view-content {
   padding-bottom: calc(60px + var(--safe-bottom) + var(--space-5));
 }

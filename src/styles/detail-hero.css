@@ -1,31 +1,7 @@
-/* ============ detail hero + compact bar ============ */
-/* Imported by main.tsx; rendered by components/panel/DetailHero.tsx.
-   Two design nodes, one sticky element: QSDA5 "Detail Hero" (nav + title +
-   verdict on a warm wash) and zzgRa "Compact Header" (back + name + sub +
-   score on flat surface). The bar's contents swap; its box never changes, so
-   nothing below it moves at the swap threshold.
-
-   The bar is flat surface in BOTH states - it does not carry the top of the
-   hero's wash, though node QSDA5 draws it that way. A gradient on a sticky
-   element has to be two things at once: part of a wash that scrolls, and
-   opaque chrome that content passes under. It never stopped costing us -
-   a repeating-gradient hairline along its bottom edge, a wash that stayed
-   misaligned with the hero for the whole scroll, a rule that could only appear
-   once the wash had gone. Flat surface plus the hairline makes the bar read as
-   chrome, which is what it behaves like; the wash lives entirely in the hero
-   below, where nothing is pinned. */
-
 .detail-bar {
-  /* Must equal DETAIL_BAR_HEIGHT in DetailHero.tsx - the observer's rootMargin
-     is that number, and a bar taller than the margin would swap late. */
   --detail-bar-height: 56px;
 
   position: sticky;
-  /* Pin 1px above the scroll top: subpixel rounding otherwise leaves a hairline
-     of the content beneath peeking above the bar. The extra pixel is absorbed
-     by the matching bump to margin-top and padding-top, so the resting layout
-     is unchanged. Same arithmetic as .panel-sticky-header, which this replaces
-     on the place detail only. */
   top: -1px;
   z-index: 5;
   display: flex;
@@ -35,22 +11,14 @@
   margin: calc(-1 * var(--space-3) - 1px) calc(-1 * var(--space-4)) 0;
   padding: calc(var(--space-2) + 1px) var(--space-4) var(--space-2);
   background: var(--color-surface);
-  /* Both states, so there is nothing to transition and nothing to time against
-     the scroll position. The bar's only visible change across the swap is its
-     contents, and the incoming title carries its own entrance
-     (.detail-bar-title). */
   border-bottom: 1px solid var(--color-line);
 }
 
-/* The desktop panel is frosted glass; match it so the bar reads as part of the
-   same surface and frosts whatever slides under it. */
 .results-panel .detail-bar {
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
-/* Node zzgRa draws CH Back as a bare chevron with no fill. Every control in
-   this bar now follows it - see .detail-bar-actions .icon-button below. */
 .detail-bar-back {
   flex: none;
   display: grid;
@@ -95,9 +63,6 @@
   white-space: nowrap;
 }
 
-/* Flat accent, not a per-band fill - it never sits on a score-coloured tile
-   the way the hero numeral's neighbours do, so there is no ink-on-fill
-   contrast to solve (scoreColor.ts stays the only score->colour map). */
 .detail-bar-score {
   flex: none;
   font-family: var(--font-display);
@@ -107,9 +72,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Pushed to the far edge in the resting state, where the bar holds only back
-   and the two Icon Buttons (node QSDA5 "Detail Nav", justifyContent
-   space_between). */
 .detail-bar-actions {
   display: flex;
   align-items: center;
@@ -117,14 +79,6 @@
   margin-left: auto;
 }
 
-/* `--color-veil` is a translucent white for controls floating over the hero
-   wash or the map (see tokens.css). The bar is flat surface now, so a veil
-   here has nothing to sit over and renders as a faint grey box; and
-   ui/icon-button.css's hover is the floating-control idiom - a lift plus a
-   shadow - which is wrong for a control anchored in chrome. Both are dropped
-   in favour of the background wash .detail-bar-back already uses, so the three
-   controls in this bar behave as one set. Scoped here rather than changed at
-   IconButton, whose own treatment is right everywhere it does float. */
 .detail-bar-actions .icon-button {
   background: transparent;
   transition: background var(--dur-fast) var(--ease-standard);
@@ -141,16 +95,6 @@
   color: var(--color-amber-deep);
 }
 
-/* ============ hero body ============ */
-/* Full-bleed to match the bar above it and the design's own edge-to-edge
-   width; .place-detail supplies the ambient surface behind it. The negative
-   top margin cancels .place-detail's flex gap, so the wash starts immediately
-   under the bar's hairline rather than after a sliver of plain surface - which
-   would read as a second, fainter rule.
-   This block is now the whole of the Detail Hero's wash (node QSDA5 gives it
-   hero-1 -> hero-2 -> surface); the bar above deliberately carries none of it,
-   so the wash begins at its full strength here instead of picking up halfway
-   through. */
 .detail-hero {
   position: relative;
   display: flex;
@@ -172,9 +116,6 @@
   gap: var(--space-1);
 }
 
-/* 38px is the design's own literal (node M8zQNa) - no step on the --text-*
-   scale lands on it, and this is the one editorial headline in the app, so it
-   keeps the literal rather than being rounded onto the scale. */
 .detail-hero-name {
   display: flex;
   align-items: baseline;
@@ -188,8 +129,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The ISO code, not a flag: node Q82k1 draws the country as two letters beside
-   the name. The full country name is in the meta line below. */
 .detail-hero-country {
   flex: none;
   font-family: var(--font-ui);
@@ -218,9 +157,6 @@
   flex: none;
 }
 
-/* Plain ink on the wash, not a score-coloured tile: node VuawZ draws the
-   verdict score as a bare numeral column. ScoreSeal - which does carry the
-   ramp fill - belongs to Hero Card (k2IF3z), a different node. */
 .detail-hero-numeral {
   font-family: var(--font-display);
   font-size: 66px;
@@ -263,20 +199,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The marker the bar's IntersectionObserver watches, pinned to the hero's top
-   edge - which sits directly under the bar, since the hero's negative top
-   margin cancels the gap between them.
-   Absolute, so it costs no layout. Given a real height rather than zero for two
-   reasons: a zero-area rect sitting exactly on the observer's boundary is a
-   coin toss between browsers, and the height IS the threshold - the bar flips
-   once this much of the hero has slid under the bar.
-   Measured: the swap fires at scrollTop 18 (this 12px plus the ~6px the hero's
-   top sits below the pinned bar's own bottom edge), against the ~292px it took
-   when the marker was at the hero's foot. Shrinking this shortens the throw;
-   do not take it to zero, and do not go so low that a 1-2px overscroll bounce
-   can sit on the boundary - the swap is deliberately un-transitioned, so a
-   flicker there would be visible. Not display:none either - an unrendered box
-   never intersects anything and the bar would stay compact forever. */
 .detail-hero-sentinel {
   position: absolute;
   top: 0;
@@ -286,9 +208,6 @@
   pointer-events: none;
 }
 
-/* The verdict arrives a touch after the rest of the group (ANIMATION-LANGUAGE
-   §5): fade + rise only, delayed so it settles after the title. Replays only
-   when PlaceDetail remounts (React key). */
 .place-detail .detail-hero-verdict {
   animation: reveal-rise var(--dur-slow) var(--ease-out) both;
   animation-delay: calc(var(--reveal-stagger) * 3);

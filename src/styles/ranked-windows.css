@@ -1,18 +1,7 @@
-/* ============ cross-place best-window ranking (Best days, v2 design node k93KT) ============ */
-/* Imported by RankedWindowsView.tsx - kept out of panel.css deliberately.
-   Composes ScreenHeader / WeekDayColumn / SectionLabel / HeroCard / PlaceRow /
-   InsetNote from src/styles/ui/ - this file only lays out the screen around
-   them and owns the handful of shapes with no v2 primitive: the back control,
-   the week-rail track, and the softest-day line. The "way in" rules at the
-   bottom style RankedWindowsEntry, a different screen's teaser button, and
-   are intentionally left on their pre-v2 styling. */
-
 .ranked-windows {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  /* Matches .results-list: .panel-sticky-header's negative margins elsewhere
-     are written against exactly this padding pair. */
   padding: var(--space-3) var(--space-4) var(--space-5);
 }
 
@@ -27,11 +16,6 @@
   min-width: 0;
 }
 
-/* Not part of the k93KT mockup - its Screen Header instance disables both the
-   grabber and the trailing slot, and shows no back control. The screen still
-   needs a way back to the results list, so this borrows the back-button shape
-   used elsewhere in the same v2 design (Sug Back / Itin Back / CH Back): a
-   44px pill around a bare chevron, rather than inventing a new one. */
 .ranked-back {
   display: flex;
   align-items: center;
@@ -48,7 +32,6 @@
     transform var(--dur-instant) var(--ease-standard);
 }
 
-/* Surface control (ANIMATION-LANGUAGE §4a): colour shift and a press sink only. */
 .ranked-back:hover {
   background: var(--color-surface-2);
 }
@@ -62,6 +45,8 @@
   display: flex;
   gap: 7px;
   overflow-x: auto;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
   scrollbar-width: none;
 }
 
@@ -69,22 +54,26 @@
   display: none;
 }
 
-/* The design's Week Rail is fill_container and its seven columns carry no
-   width override, so they sit at the component's own 44px: 7 x 44 plus six
-   7px gaps is exactly 350, the content width of the 390px canvas. That 44 is
-   a floor tuned to fill at one width, not a fixed column - so the columns
-   flex to share whatever width they actually get, and .week-day-column's
-   min-width keeps 44px as the floor. Below that the rail's own overflow
-   takes over, which is the only width where scrolling is the honest answer. */
+@media (min-width: 768px) and (pointer: fine) {
+  .ranked-week-rail {
+    scrollbar-width: thin;
+  }
+
+  .ranked-week-rail::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+
+  .ranked-week-rail::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-pill);
+    background: var(--color-line-strong);
+  }
+}
+
 .ranked-week-rail .week-day-column {
   flex: 1 1 0;
 }
 
-/* The rank-1 pair gets the Hero Card treatment instead of a Place Row; the
-   list below resumes at rank 2 (design node k93KT's own Place Row instances
-   are numbered 2-4, the Hero Card standing in for 1). HeroCard has no onClick
-   of its own, so this wraps it the way PlaceRow wraps its content internally -
-   one composed control, one accessible name. */
 .ranked-hero-button {
   display: block;
   width: 100%;
@@ -120,8 +109,6 @@
   gap: var(--space-1);
 }
 
-/* Indented to Place Row's own horizontal padding, so the caveat reads as
-   belonging to the row above it rather than floating free. */
 .ranked-row-note {
   margin: 0 0 0 14px;
   font-size: var(--text-xs);
@@ -167,7 +154,6 @@
   }
 }
 
-/* ---- the way in, from the results list ---- */
 .ranked-open {
   display: flex;
   align-items: center;
@@ -189,7 +175,6 @@
     border-color var(--dur-fast) var(--ease-standard);
 }
 
-/* Surface control (ANIMATION-LANGUAGE §4a): colour and border only, no lift. */
 .ranked-open:hover {
   background: var(--color-hero-soft);
   border-color: var(--color-amber);

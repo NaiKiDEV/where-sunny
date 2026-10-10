@@ -1,7 +1,3 @@
-/* Night-sky note (NightSkyNote) - composes the shared <InsetNote> primitive
-   (src/components/ui/InsetNote.tsx); the only thing this file owns is the
-   icon's semantic tone. */
-
 .night-sky-note .inset-note-icon {
   color: var(--color-sky);
 }

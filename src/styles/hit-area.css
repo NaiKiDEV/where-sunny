@@ -1,0 +1,6 @@
+@media (max-width: 767px), (pointer: coarse) {
+  .location-chip,
+  .select-chip {
+    min-height: 44px;
+  }
+}

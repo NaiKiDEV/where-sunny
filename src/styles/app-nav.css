@@ -1,19 +1,12 @@
-/* ============ app nav (the bottom tab dock) ============ */
-/* Imported by AppNav.tsx. The bar itself is the presentational TabBar; this
-   file only positions it and reserves the space it covers. */
-
 .app-nav {
   position: fixed;
   left: 0;
   right: 0;
   bottom: calc(var(--safe-bottom) + var(--space-3));
-  /* Above the results sheet (--z-panel) but below modals (--z-overlay), so the
-     dock floats over the drawer while search and the sheets still cover it. */
   z-index: calc(var(--z-panel) + 1);
   display: flex;
   justify-content: center;
   padding: 0 var(--space-4);
-  /* The strip either side of the bar must not eat map taps. */
   pointer-events: none;
 }
 
@@ -23,32 +16,35 @@
   max-width: 420px;
 }
 
-/* A fullscreen view paints an opaque surface at --z-overlay, above the dock's
-   usual perch. Its docked variant is the one that keeps the dock on screen (the
-   design draws it on every search screen), so the dock has to come back over the
-   top - otherwise it is behind a solid background and neither visible nor
-   tappable. Scoped to the docked variant so an undocked takeover still covers it. */
 .app:has(.fullscreen-view--docked) .app-nav {
   z-index: calc(var(--z-overlay) + 1);
 }
 
-/* Desktop keeps the finder in a left column, so the dock sits under that column
-   rather than floating over the middle of the map. */
 @media (min-width: 768px) {
   .app-nav {
+    left: calc(var(--space-4) + var(--space-3));
+    bottom: calc(var(--space-4) + var(--space-3) + var(--safe-bottom));
     justify-content: flex-start;
+    padding: 0;
   }
 
   .app-nav > * {
-    max-width: var(--panel-width);
+    max-width: calc(var(--panel-width) - 2 * var(--space-3));
   }
 }
 
-/* Clearance for the dock's own footprint. It lives here rather than in
-   panel.css because the dock is what creates the obstruction - if this file
-   stops being imported, the padding should disappear with it. 60px bar plus the
-   gap it floats on. */
-.drawer-scroll,
-.results-panel {
+.drawer-scroll {
   padding-bottom: calc(60px + var(--safe-bottom) + var(--space-5));
+}
+
+.results-panel-scroll {
+  padding-bottom: calc(60px + var(--safe-bottom) + var(--space-5));
+}
+
+.app:not(:has(.app-nav)) .drawer-scroll {
+  padding-bottom: calc(var(--safe-bottom) + var(--space-6));
+}
+
+.app:not(:has(.app-nav)) .results-panel-scroll {
+  padding-bottom: 0;
 }

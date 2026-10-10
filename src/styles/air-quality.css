@@ -1,10 +1,3 @@
-/* ============ air quality & pollen note ============ */
-/* Imported by AirQualityNote.tsx - kept out of panel.css deliberately.
-   The summary/toggle row itself is DetailFactRow (src/styles/ui/detail-fact-row.css);
-   this file only styles the per-day detail revealed underneath it when expanded.
-   Colors come from theme tokens (plus token-derived color-mix tints), so the
-   badges match ClimateProfile for visual consistency. */
-
 .air-note-badges {
   display: flex;
   flex-wrap: wrap;
@@ -13,8 +6,6 @@
   min-width: 0;
 }
 
-/* Severity badges: quiet for good, amber while it's only unpleasant, danger
-   once health advice actually changes (poor and up). */
 .air-badge {
   display: inline-flex;
   align-items: center;
@@ -69,8 +60,6 @@
   color: var(--color-danger);
 }
 
-/* Which index the numbers below are on. Only rendered outside Europe, where
-   the CAMS European series is all-null and the US AQI is the published one. */
 .air-note-scale {
   margin: var(--space-1) 0 0 0;
   padding: 0 var(--space-3);
@@ -78,7 +67,6 @@
   color: var(--color-ink-2);
 }
 
-/* Expanded per-day list - rises in on expand; collapse is an instant unmount. */
 .air-note-days {
   display: flex;
   flex-direction: column;

@@ -1,9 +1,3 @@
-/* ============ week day column (OcaeY) ============
-   The taller day column on the Best days surface: label, a 70px SunBar, the
-   score spelled out, day-of-month. Sibling of .day-cell (day-cell.css) but
-   the bar here has no resting track fill of its own - the design's "Day Bar
-   Area" frame is transparent, unlike SunBar's default surface-3 track. */
-
 .week-day-column {
   display: flex;
   flex-direction: column;
@@ -20,15 +14,11 @@
     transform var(--dur-instant) var(--ease-standard);
 }
 
-/* min-width, not width - a seven-column week has to share a row without any
-   one column forcing an overflow. */
 .week-day-column-bar {
   min-width: 40px;
   width: 100%;
 }
 
-/* Compound selector so this wins over .sun-bar's surface-3 track regardless
-   of stylesheet import order - the two rules have equal specificity otherwise. */
 .sun-bar.week-day-column-bar {
   background: transparent;
 }
@@ -55,8 +45,6 @@
   color: var(--color-ink-2);
 }
 
-/* Surface control (ANIMATION-LANGUAGE §4a): panel content, not over the map -
-   hover/selected shift fill and border only, no lift. */
 .week-day-column:hover:not(:disabled) {
   background: var(--color-surface-2);
   border-color: var(--color-line);
@@ -67,7 +55,6 @@
   transition-duration: var(--dur-instant);
 }
 
-/* The steady "chosen" state, independent of hover, per §4a's selected-state rule. */
 .week-day-column.is-selected {
   background: var(--color-surface-2);
   border-color: var(--color-line-strong);

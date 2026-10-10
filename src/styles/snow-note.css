@@ -1,8 +1,3 @@
-/* ============ snow note (snowy destinations) ============ */
-/* Imported by SnowNote.tsx - kept out of panel.css deliberately.
-   Composes the shared <InsetNote> primitive (src/components/ui/InsetNote.tsx);
-   the only thing this file owns is the icon's semantic tone. */
-
 .snow-note .inset-note-icon {
   color: var(--color-sky);
 }

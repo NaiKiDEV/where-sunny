@@ -1,0 +1,24 @@
+.poi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.poi-note {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.poi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.poi-row > .chip {
+  padding: 7px 11px;
+}
+
+.poi-row > .chip .chip-label {
+  font-size: 12px;
+}

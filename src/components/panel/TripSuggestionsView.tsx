@@ -4,7 +4,7 @@ import { useTravelDates } from '../../hooks/useTravelDates';
 import { useTripSuggestions } from '../../hooks/useTripSuggestions';
 import { formatDateRangeCompact } from '../../lib/format';
 import { useAppStore } from '../../state/store';
-import { DateRangeControl } from '../widgets/TopControls';
+import { DateRangeControl } from '../widgets/DateRangeControl';
 import { TripSuggestions } from './TripSuggestions';
 
 export function TripSuggestionsView() {

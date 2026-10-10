@@ -1,11 +1,3 @@
-/* Search Field (v2 design node OhFHU) - the query control on search surfaces.
-   Width is `fill_container` on both instances, so it stretches to its parent
-   rather than carrying the canvas's 286px. Border is 2px in both states so
-   the focus ring never shifts layout - only its colour changes. */
-/* Published, not private: .search-row reserves this height even on the flights
-   tab, where a title stands in for the field (see widgets.css). A field sized by
-   its own content would make that row 8px shorter there and shift every block on
-   the screen when the tab changes. */
 :root {
   --search-field-height: 45px;
 }
@@ -15,11 +7,6 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  /* Fixed height rather than one derived from padding + the input's line box:
-     45 is design node OhFHU's own height, and a control the rest of the screen
-     measures itself against must not drift with font metrics. `border-box` is
-     what folds the 2px stroke into it, as the design draws it (its stroke sits
-     inside the 45). Horizontal 12 + that border = the design's 14. */
   box-sizing: border-box;
   height: var(--search-field-height);
   padding: 0 12px;
@@ -29,9 +16,6 @@
   transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
-/* The canvas shows the field mid-typing, i.e. focused - amber is that state,
-   not the resting one. A surface control (search dialog, not floating map
-   chrome), so the shift is colour-only, never a lift (ANIMATION-LANGUAGE §4a). */
 .search-field:focus-within {
   border-color: var(--color-amber);
 }
@@ -43,21 +27,14 @@
 
 .search-field-input {
   flex: 1;
-  /* Replaces "Search Spacer": that node is a flex spring in the canvas, which
-     here is just the input growing to push the clear button to the edge. */
   min-width: 0;
   font: inherit;
-  /* 16px literal, not --text-base (0.95rem/~15px) - iOS Safari zooms the page
-     on focusing an input under 16px, so this size is a floor, not a style choice. */
   font-size: 16px;
   font-weight: 500;
   color: var(--color-ink);
   background: none;
   border: none;
   outline: none;
-  /* The design's "Search Caret" node is a hand-drawn cursor standing in for a
-     focus state Pencil cannot render - colour the input's real caret instead
-     of rendering a caret element. */
   caret-color: var(--color-amber-deep);
 }
 
@@ -65,8 +42,6 @@
   color: var(--color-ink-2);
 }
 
-/* Chrome/Safari decorate type="search" with their own clear/results affordances
-   that duplicate `.search-field-clear` and ignore the field's styling. */
 .search-field-input::-webkit-search-decoration,
 .search-field-input::-webkit-search-cancel-button,
 .search-field-input::-webkit-search-results-button,
@@ -74,11 +49,6 @@
   -webkit-appearance: none;
 }
 
-/* The wrapper's amber border on :focus-within is already a full, layout-stable
-   focus indicator that fires for the same event as the input's own
-   :focus-visible. Keeping both would draw a second ring tight around just the
-   input's box, sitting inside the pill and fighting the wrapper's - see
-   global.css for the shared button/input :focus-visible rule this overrides. */
 .search-field-input:focus-visible {
   outline: none;
 }
@@ -88,19 +58,11 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  /* Anchors the hit-area overlay below. */
   position: relative;
   color: var(--color-ink-3);
   transition: color var(--dur-fast) var(--ease-standard);
 }
 
-/* The 44px mobile floor (DESIGN-LANGUAGE §1) as an overlay rather than
-   `.touch-target`'s min-height on the button itself. This button is the one
-   control here that mounts conditionally - it appears the moment there is a
-   query - so sizing its own box resized the whole field mid-typing (measured
-   52px empty, 74px after the first keystroke). The overlay is 44px centred
-   inside a 52px field, so it stays within the field's own box and cannot
-   steal taps from the results beneath it. */
 @media (max-width: 767px) {
   .search-field-clear::after {
     content: '';

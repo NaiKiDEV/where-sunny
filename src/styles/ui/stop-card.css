@@ -1,24 +1,12 @@
-/* ============ stop card (one itinerary stop) ============ */
-/* Imported by StopCard.tsx (v2 design node bvaAm). Lives in a trip list panel,
-   never over the map, so it is a surface control (ANIMATION-LANGUAGE §4a):
-   hover/active shift fill and border only, no lift. */
-
 .stop-card {
   display: flex;
   align-items: center;
   width: 100%;
   gap: var(--space-3);
-  /* Explicit, not just inherited from the global `*` reset: the 1px border
-     must not grow the card past its allotted row width in a stop list. */
   box-sizing: border-box;
-  /* 12/14: the design's literal padding pair - space-3 (12) covers the
-     vertical side but the scale has no 14 step for the horizontal one. */
   padding: var(--space-3) 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-line);
-  /* Layered wash: a wash-hi -> wash-lo vertical gradient laid over the base
-     surface colour, so the card still reads as `$surface` where the gradient
-     fades to transparent. Two background layers, not a flat fill. */
   background:
     linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
     var(--color-surface);
@@ -29,9 +17,6 @@
     transform var(--dur-instant) var(--ease-standard);
 }
 
-/* Hover only applies to the clickable (button) instance - a read-only stop
-   never adopts a pressable-looking fill. Deepens the wash with amber-veil
-   rather than swapping to a flat colour, keeping the layered-gradient idiom. */
 button.stop-card:hover {
   border-color: var(--color-line-strong);
   background:
@@ -39,7 +24,6 @@ button.stop-card:hover {
     var(--color-surface);
 }
 
-/* Press feedback: a 1px sink at --dur-instant, same idiom as .place-card. */
 button.stop-card:active {
   transform: translateY(1px);
   transition-duration: var(--dur-instant);
@@ -56,7 +40,7 @@ button.stop-card:active {
   flex-direction: column;
   gap: 2px;
   flex: 1;
-  min-width: 0; /* lets the name line shrink below its content width */
+  min-width: 0;
 }
 
 .stop-card-name-line {
@@ -66,10 +50,6 @@ button.stop-card:active {
   min-width: 0;
 }
 
-/* flex: 0 1 auto, not flex: 1 - same bug as .place-row-name (grow: 1 made the
-   name claim the whole name-line and push the country badge to its far
-   right edge instead of next to the name). Shrink stays on so a genuinely
-   long name still yields to the ellipsis below. */
 .stop-card-name {
   flex: 0 1 auto;
   min-width: 0;
@@ -87,8 +67,6 @@ button.stop-card:active {
   font-family: var(--font-ui);
   font-size: 10.5px;
   font-weight: 600;
-  /* Design node bvaAm's "Stop Country" paints $ink-3 - matched here. Knowingly
-     4.10:1 at this size; a deliberate design-fidelity call. */
   color: var(--color-ink-3);
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
@@ -104,9 +82,6 @@ button.stop-card:active {
   text-overflow: ellipsis;
 }
 
-/* Fixed gutter, not a fixed box: min-width keeps the score column from
-   clipping "100" while still lining up the ones digit down a list of cards,
-   same trick as .place-rank. Right-aligned so the ones digit is the anchor. */
 .stop-card-score {
   min-width: 40px;
   flex-shrink: 0;

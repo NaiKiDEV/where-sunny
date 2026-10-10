@@ -1,11 +1,3 @@
-/* ============ travel dates (preset row + range picker) ============ */
-/* Imported by TopControls.tsx - kept out of widgets.css deliberately.
-   The row is assembled from primitives rather than new shapes:
-   ui/DatePresetRow for the presets, .icon-chip for the trailing action,
-   .select-chip for the frozen span, and the shared .menu-* popover for the
-   tray. Only the row's layout and the tray's own contents are new here, and
-   everything derives from tokens. */
-
 .date-range {
   position: relative;
   display: flex;
@@ -14,78 +6,24 @@
   min-width: 0;
 }
 
-/* ---- drawer layout: two rows on purpose ----
-   The presets, the tier chip and the calendar chip do not fit one row of
-   288px of drawer content, so the header gives the presets a row of their
-   own:
-
-     row 1  [Today][Tomorrow][Weekend][7 days]
-     row 2  [Day trip           v] [cal]
-
-   The wrapper dissolves so the drawer's own wrapping flex row owns all three
-   boxes directly - the alternative, wrapping inside .date-range, would strand
-   the tier chip on a third row. The calendar chip is the only item that has to
-   move against DOM order, so it is the only one carrying an `order`.
-
-   display:contents drops the element from the accessibility tree, which is safe
-   here only because .date-range is a bare layout div with no role of its own -
-   do not add one, and do not reach for this on an element that carries
-   semantics. */
 .drawer-controls .date-range {
   display: contents;
 }
 
-/* Row 1, whole. The frozen span takes the same slot: it reads as a sentence
-   (dates, a night count, the control that drops it) and earns the width. */
 .drawer-controls .date-range .date-preset-row,
 .drawer-controls .date-range-span {
   flex: 1 1 100%;
 }
 
-/* No force-fit here, on purpose. Segmented's old override crammed its shared
-   track's options down to 7px/9px so all four fit inside 288px - but
-   DatePresetRow's four Chips are independent pills at Chip's own 11px/14px
-   padding (chip.css), which IS Chip's real geometry, not a per-context
-   override (DESIGN-LANGUAGE §6: variants change fill, never geometry). The
-   row grows and wraps its chips instead (ui/date-preset-row.css), so at 288px
-   they settle onto two lines rather than squeezing or hiding an option
-   off-screen. */
-
 .drawer-controls .date-range-chip--inset {
   order: 1;
 }
 
-/* ---- floating layout: the presets sit over the map ----
-   The design only ever draws this row inside a sheet, so it carries Chip's
-   flat surface fill. In the desktop floating cluster it sits over map tiles
-   beside .location-chip and .icon-chip, which both take the glass treatment -
-   an unfrosted chip there reads as a different family of control.
-   Fill and shadow only: Chip's geometry is its own (DESIGN-LANGUAGE §6 bans
-   re-declaring pill geometry per context), and this is the same floating/inset
-   split .select-chip--inset and .date-range-chip--inset already model, just
-   from the other side. The selected chip keeps its solid amber - it is meant
-   to read as chosen, not as glass. */
-.top-controls .date-preset-row .chip:not(.is-selected) {
-  background: var(--color-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--shadow-chip);
+.drawer-controls .range-ladder {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.top-controls .date-preset-row .chip:not(.is-selected):hover:not(:disabled) {
-  background: var(--color-glass);
-  border-color: var(--color-line);
-  box-shadow: var(--shadow-soft);
-}
-
-.top-controls .date-preset-row .chip.is-selected {
-  box-shadow: var(--shadow-chip);
-}
-
-/* With the wrapper gone, the tray anchors to .drawer-controls (already
-   position:relative while a popover is open) and drops below the whole header
-   instead of below the chip. Its padding box starts at the sheet edge, so the
-   inset that .date-range used to provide has to be restated. */
 .drawer-controls .date-range-popover {
   left: var(--space-4);
 }
@@ -95,23 +33,17 @@
   min-width: 0;
 }
 
-/* The clear control keeps its place at the end of the row; a long span (one
-   that crosses new year, so both ends carry a year) truncates instead of
-   pushing it off. The exact dates are one tap away in the tray. */
 .date-range-span .select-chip-value {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* The trailing action reuses .icon-chip for its round 40/44px geometry. On the
-   drawer's solid surface the floating cues come off again, exactly as
-   .select-chip--inset does for the value chips. */
 .date-range-chip--inset {
   background: var(--color-hero-soft);
   box-shadow: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .date-range-chip--inset:hover {
@@ -119,20 +51,12 @@
   box-shadow: none;
 }
 
-/* Wider than the filter popover (.select-menu's 240px): two date inputs and a
-   hedging line need the room, and 86vw keeps it inside a 320px screen. */
 .date-range-popover {
   width: min(300px, 86vw);
   gap: var(--space-3);
   padding: var(--space-3);
 }
 
-/* The trigger can sit anywhere on a phone: in the drawer header it rides the
-   sheet, which the user drags from just below the status bar to three quarters
-   down the screen. When there is no room below, the tray flips above the chip -
-   and the entrance translate flips with it (ANIMATION-LANGUAGE §4b), reusing
-   reveal-rise rather than declaring a second keyframe. Nothing clips the sheet,
-   so the tray paints over the map where the room is. */
 .date-range-popover--up {
   top: auto;
   bottom: calc(100% + var(--space-2));
@@ -163,7 +87,6 @@
 }
 
 .date-range-label {
-  /* Both captions share a column so the two inputs align on their left edge. */
   flex: 0 0 44px;
 }
 
@@ -188,8 +111,6 @@
   border-color: var(--color-ink-2);
 }
 
-/* Honest hedging when the span runs past the forecast horizon (or has started).
-   Silence here would leave an empty results list unexplained. */
 .date-range-note {
   margin: 0;
   font-size: var(--text-xs);
