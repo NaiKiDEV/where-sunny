@@ -61,7 +61,7 @@ describe('updateTripRoute', () => {
     ];
     updateTripRoute(map, [BERLIN, HAMBURG], road);
     expect(drawn()).toEqual(road);
-    expect(layerCount()).toBe(2); // casing + line, added once
+    expect(layerCount()).toBe(2);
   });
 
   it('adds nothing for a chain too short to draw', () => {

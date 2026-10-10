@@ -1,4 +1,3 @@
-
 import type { Map as MapLibreMap, RasterTileSource } from 'maplibre-gl';
 import { RADAR_TILE_MAX_ZOOM, RADAR_TILE_SIZE } from '../../core/radar/rainviewer';
 import { overlayFadeMs, PLACE_CIRCLES_LAYER } from './mapLayers';
@@ -9,12 +8,9 @@ const RADAR_LAYER = 'rain-radar-raster';
 
 const RADAR_OPACITY = 0.7;
 
-
-
-
+const RADAR_ATTRIBUTION = '<a href="https://www.rainviewer.com/" target="_blank">RainViewer</a>';
 
 let hideTimer: number | null = null;
-
 
 export function cancelRadarFade(): void {
   if (hideTimer !== null) {
@@ -29,12 +25,9 @@ function ensureRadarLayer(map: MapLibreMap, tileUrl: string): void {
     type: 'raster',
     tiles: [tileUrl],
     tileSize: RADAR_TILE_SIZE,
-    
-    
     maxzoom: RADAR_TILE_MAX_ZOOM,
+    attribution: RADAR_ATTRIBUTION,
   });
-  
-  
   const before = map.getLayer(WIND_ARROW_LAYER)
     ? WIND_ARROW_LAYER
     : map.getLayer(PLACE_CIRCLES_LAYER)
@@ -46,7 +39,6 @@ function ensureRadarLayer(map: MapLibreMap, tileUrl: string): void {
       type: 'raster',
       source: RADAR_SOURCE,
       paint: {
-        
         'raster-opacity': 0,
         'raster-opacity-transition': { duration: overlayFadeMs() },
         'raster-resampling': 'linear',
@@ -55,7 +47,6 @@ function ensureRadarLayer(map: MapLibreMap, tileUrl: string): void {
     before,
   );
 }
-
 
 export function updateRadarLayer(map: MapLibreMap, tileUrl: string | null): void {
   if (tileUrl === null) {
@@ -66,12 +57,9 @@ export function updateRadarLayer(map: MapLibreMap, tileUrl: string | null): void
       cancelRadarFade();
       hideTimer = window.setTimeout(() => {
         hideTimer = null;
-        
         try {
           if (map.getLayer(RADAR_LAYER)) map.setLayoutProperty(RADAR_LAYER, 'visibility', 'none');
-        } catch {
-          
-        }
+        } catch {}
       }, duration);
     }
     return;

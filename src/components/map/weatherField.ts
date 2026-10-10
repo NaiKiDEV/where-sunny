@@ -1,19 +1,16 @@
 import type { OverlayMode } from '../../state/store';
 
-
 export interface FieldPoint {
   lon: number;
   lat: number;
-  sun: number; // 0–100 sun score
-  wet: number; // 0–100 cloud+rain
+  sun: number;
+  wet: number;
 }
 
 export interface FieldImage {
   url: string;
   coordinates: [[number, number], [number, number], [number, number], [number, number]];
 }
-
-
 
 const GRID = 96;
 const BASE_ALPHA = 0.6;
@@ -25,9 +22,6 @@ interface FieldSurface {
   ctx: CanvasRenderingContext2D;
   image: ImageData;
 }
-
-
-
 
 let surface: FieldSurface | null = null;
 
@@ -42,7 +36,6 @@ function fieldSurface(): FieldSurface | null {
   return surface;
 }
 
-
 function encodeSurface(canvas: HTMLCanvasElement): Promise<string> {
   if (typeof canvas.toBlob !== 'function') return Promise.resolve(canvas.toDataURL());
   return new Promise((resolve) => {
@@ -50,14 +43,12 @@ function encodeSurface(canvas: HTMLCanvasElement): Promise<string> {
   });
 }
 
-
 export function releaseFieldUrl(url: string | null): void {
   if (url !== null && url.startsWith('blob:')) URL.revokeObjectURL(url);
 }
 
-
 export function edgeEnvelope(x: number, y: number, grid: number): number {
-  const fx = Math.min(x, grid - 1 - x) / (grid - 1); // 0 at a border cell → 0.5 mid-grid
+  const fx = Math.min(x, grid - 1 - x) / (grid - 1);
   const fy = Math.min(y, grid - 1 - y) / (grid - 1);
   const e = Math.min(fx, fy) / EDGE_FADE;
   if (e <= 0) return 0;
@@ -66,8 +57,6 @@ export function edgeEnvelope(x: number, y: number, grid: number): number {
 }
 
 type Rgb = [number, number, number];
-
-
 
 const SUN_RAMP: [number, Rgb][] = [
   [0, [160, 154, 146]],
@@ -102,7 +91,6 @@ function ramp(stops: [number, Rgb][], v: number): Rgb {
   return last[1];
 }
 
-
 export async function computeFieldImage(
   points: FieldPoint[],
   mode: OverlayMode,
@@ -121,7 +109,7 @@ export async function computeFieldImage(
     minLat = Math.min(minLat, p.lat);
     maxLat = Math.max(maxLat, p.lat);
   }
-  
+
   const marginLon = (maxLon - minLon) * 0.12 + 0.4;
   const marginLat = (maxLat - minLat) * 0.12 + 0.4;
   minLon -= marginLon;
@@ -131,10 +119,8 @@ export async function computeFieldImage(
   const lonSpan = maxLon - minLon;
   const latSpan = maxLat - minLat;
 
-  
   const sigma = Math.min(1.6, Math.max(0.4, Math.max(lonSpan, latSpan) * 0.09));
   const twoSigma2 = 2 * sigma * sigma;
-  
   const lonScale = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
 
   const target = fieldSurface();
@@ -159,8 +145,6 @@ export async function computeFieldImage(
       }
       const value = wsum > 0 ? vsum / wsum : 0;
       const coverage = Math.exp(-dmin2 / twoSigma2);
-      
-      
       const alpha =
         BASE_ALPHA * coverage * (0.45 + 0.55 * (value / 100)) * edgeEnvelope(x, y, GRID);
       const [r, g, b] = ramp(stops, value);

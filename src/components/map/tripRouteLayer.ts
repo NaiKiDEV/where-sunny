@@ -36,14 +36,14 @@ export function updateTripRoute(
   routed: RouteGeometry | null = null,
 ): void {
   const data = toLine(chain, routed);
-  const source = map.getSource(TRIP_ROUTE_SOURCE) as GeoJSONSource | undefined;
+  const source = map.getSource<GeoJSONSource>(TRIP_ROUTE_SOURCE);
   if (source) {
-    source.setData(data as never);
+    source.setData(data);
     return;
   }
-  if (!chain || chain.length < 2) return; // nothing to draw yet
+  if (!chain || chain.length < 2) return;
 
-  map.addSource(TRIP_ROUTE_SOURCE, { type: 'geojson', data: data as never });
+  map.addSource(TRIP_ROUTE_SOURCE, { type: 'geojson', data });
   map.addLayer({
     id: TRIP_ROUTE_CASING_LAYER,
     type: 'line',

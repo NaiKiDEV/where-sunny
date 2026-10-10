@@ -83,7 +83,7 @@ export function updateWindArrows(map: MapLibreMap, arrows: WindArrow[] | null): 
     return;
   }
   ensureArrowLayer(map);
-  const source = map.getSource(ARROW_SOURCE) as GeoJSONSource | undefined;
+  const source = map.getSource<GeoJSONSource>(ARROW_SOURCE);
   if (!source) return;
   source.setData({
     type: 'FeatureCollection',
