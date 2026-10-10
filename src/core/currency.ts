@@ -1,4 +1,3 @@
-
 export const DEFAULT_CURRENCY = 'USD';
 
 function withCurrency(countries: string[], currency: string): Record<string, string> {
@@ -82,11 +81,6 @@ export function currencyName(code: string): string | null {
   } catch {
     return null;
   }
-}
-
-export function currencyLabel(code: string): string {
-  const name = currencyName(code);
-  return name ? `${code} - ${name}` : code;
 }
 
 export function searchCurrencies(query: string): string[] {

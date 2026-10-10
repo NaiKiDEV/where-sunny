@@ -9,8 +9,6 @@ import {
 
 const API_BASE = 'https://api.open-meteo.com/v1/forecast';
 
-
-
 export {
   buildMarineUrl,
   fetchSeaTemps,
@@ -19,10 +17,9 @@ export {
   type SeaTempProbe,
 } from '../marine/marine';
 
-
 export interface TripStopForecast {
   days: DayForecast[];
-  sunrise: string[]; // ISO local datetime per forecast day
+  sunrise: string[];
   sunset: string[];
 }
 
@@ -55,7 +52,6 @@ function parseLocation(daily: TripDaily): TripStopForecast {
     sunset: (daily.sunset ?? []).map((s) => s ?? ''),
   };
 }
-
 
 export function parseTripForecasts(json: unknown, count: number): TripStopForecast[] {
   const locations = (Array.isArray(json) ? json : [json]) as { daily?: TripDaily }[];

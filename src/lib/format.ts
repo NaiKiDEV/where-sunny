@@ -1,7 +1,7 @@
 import { codeOf } from '../core/bannedCountries';
 import { rangeLengthDays, type DateRange } from '../core/dates/range';
 import { toLocalIsoDate } from '../core/scoring/window';
-import type { LatLon } from '../core/types';
+import type { LatLon, ScoredPlace } from '../core/types';
 
 const SECONDS_PER_HOUR = 3600;
 const MINUTES_PER_HOUR = 60;
@@ -290,4 +290,22 @@ export function tripDirectionsUrl(
     droppedPoints: chain.length - used.length,
     truncated: chain.length > used.length,
   };
+}
+
+export function formatHour(hour: number): string {
+  return `${String(hour).padStart(2, '0')}:00`;
+}
+
+export function heroSub(scored: ScoredPlace, unit: TempUnit): string {
+  const { best } = scored;
+  return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)}`;
+}
+
+export function rowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
+  const { best, distanceKm } = scored;
+  return `${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)} · ${formatDistance(distanceKm, system)}`;
+}
+
+export function datedRowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
+  return `${dayLabel(scored.best.date)} · ${rowMeta(scored, unit, system)}`;
 }

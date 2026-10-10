@@ -72,10 +72,10 @@ describe('roadAheadFlags', () => {
 
   it('returns at most two flags in priority order', () => {
     const flags = roadAheadFlags([
-      sample(30, { gustKmh: 60 }), // gusty (lowest priority)
-      sample(20, { visibilityM: 1000 }), // fog
-      sample(15, { weatherCode: 75 }), // snow
-      sample(10, { temp: 0, precipProb: 70 }), // ice (highest priority)
+      sample(30, { gustKmh: 60 }),
+      sample(20, { visibilityM: 1000 }),
+      sample(15, { weatherCode: 75 }),
+      sample(10, { temp: 0, precipProb: 70 }),
     ]);
     expect(flags).toHaveLength(2);
     expect(flags.map((f) => f.kind)).toEqual(['ice', 'snow']);

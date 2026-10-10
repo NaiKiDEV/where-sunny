@@ -3,7 +3,6 @@ import {
   fetchLongWeekends,
   fetchPublicHolidays,
   holidaysInRange,
-  holidaysOnDate,
   upcomingLongWeekends,
   yearsToFetch,
   type LongWeekend,
@@ -82,16 +81,6 @@ describe('fetchLongWeekends', () => {
     expect(result).toEqual([
       { startDate: '2026-07-14', endDate: '2026-07-16', dayCount: 3, needBridgeDay: true },
     ]);
-  });
-});
-
-describe('holidaysOnDate', () => {
-  it('returns every holiday on the exact date', () => {
-    expect(holidaysOnDate(HOLIDAYS, '2026-07-14').map((h) => h.name)).toEqual(['B', 'C']);
-  });
-
-  it('returns [] when nothing falls on the date', () => {
-    expect(holidaysOnDate(HOLIDAYS, '2026-07-15')).toEqual([]);
   });
 });
 

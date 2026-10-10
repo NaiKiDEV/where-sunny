@@ -33,7 +33,6 @@ describe('planTrip', () => {
       [scoredDay(DATES[0], 40), scoredDay(DATES[1], 90), scoredDay(DATES[2], 10)],
       [scoredDay(DATES[0], 50), scoredDay(DATES[1], 55), scoredDay(DATES[2], 80)],
     ];
-    
     const sameDay = planTrip([stop('a', 1), stop('b', 1)], byStop, DATES);
     expect(sameDay[0].assignedDate).toBe(DATES[0]);
     expect(sameDay[1].assignedDate).toBe(DATES[0]);
@@ -73,7 +72,6 @@ describe('beyondHorizon', () => {
   it('flags every day past the end, which all clamp to the same date', () => {
     const plan = planTrip([stop('a', 4), stop('b', 9), stop('c', 20)], [], DATES);
     expect(plan.map((p) => p.beyondHorizon)).toEqual([true, true, true]);
-    
     expect(plan.map((p) => p.assignedDate)).toEqual([DATES[2], DATES[2], DATES[2]]);
     expect(plan.map((p) => p.dayIndex)).toEqual([2, 2, 2]);
   });

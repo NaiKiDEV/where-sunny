@@ -5,7 +5,6 @@ import { temperatureTrend, type TempTrend } from '../core/roadahead/trend';
 import type { LatLon } from '../core/types';
 import { type AheadHour, fetchHourlyAhead } from '../core/weather/hourly';
 
-
 const SAMPLE_OFFSETS_KM = [8, 20, 40];
 
 const OVERSHOOT_TOLERANCE_KM = 5;
@@ -18,13 +17,9 @@ const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 
 export interface RouteAhead {
-  
   flags: RoadFlag[];
-  
   arrivalHour: AheadHour | null;
-  
   tempTrend: TempTrend | null;
-  
   pending: boolean;
 }
 
@@ -43,7 +38,6 @@ interface FetchResult {
 }
 
 const EMPTY: RouteAhead = { flags: [], arrivalHour: null, tempTrend: null, pending: false };
-
 
 export function useRouteAhead({
   live,
@@ -87,13 +81,9 @@ export function useRouteAhead({
   });
 
   const data = query.data;
-  
-  
   if (!data) return anchorKey === null ? EMPTY : { ...EMPTY, pending: true };
 
   const nowIdx = new Date().getHours();
-  
-  
   const arrivalIdx =
     etaMinutes !== null
       ? Math.min(nowIdx + Math.floor(etaMinutes / MINUTES_PER_HOUR), HOURS_PER_DAY - 1)

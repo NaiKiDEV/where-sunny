@@ -1,47 +1,32 @@
 import { haversineKm } from '../geo';
 import type { LatLon, Origin, Place } from '../types';
 
-
 export interface TripStop {
   placeKey: string;
   place: Place;
-  
   day?: number;
-  
   seq?: number;
 }
-
 
 export interface Trip {
   id: string;
   name: string;
-  
   origin?: Origin;
   stops: TripStop[];
   createdAt: string;
 }
 
-export interface TripLeg {
-  from: string;
-  to: string;
-  km: number;
-}
-
-
 export function stopDay(stop: TripStop): number {
   return typeof stop.day === 'number' && stop.day >= 1 ? Math.floor(stop.day) : 1;
 }
-
 
 export function tripDayCount(trip: Trip): number {
   return trip.stops.length === 0 ? 0 : trip.stops.reduce((max, s) => Math.max(max, stopDay(s)), 1);
 }
 
-
 export function stopSeq(stop: TripStop, index: number): number {
   return typeof stop.seq === 'number' && Number.isFinite(stop.seq) ? stop.seq : index;
 }
-
 
 function inVisitingOrder(stops: TripStop[]): TripStop[] {
   return stops
@@ -55,7 +40,6 @@ function inVisitingOrder(stops: TripStop[]): TripStop[] {
     .map((entry) => entry.stop);
 }
 
-
 function stampSequence(ordered: TripStop[]): TripStop[] {
   const nextSeq = new Map<number, number>();
   return ordered.map((stop) => {
@@ -66,11 +50,9 @@ function stampSequence(ordered: TripStop[]): TripStop[] {
   });
 }
 
-
 export function orderedStops(trip: Trip): TripStop[] {
   return inVisitingOrder(trip.stops);
 }
-
 
 function normalizeDays(stops: TripStop[]): TripStop[] {
   const used = [...new Set(stops.map(stopDay))].sort((a, b) => a - b);
@@ -80,8 +62,6 @@ function normalizeDays(stops: TripStop[]): TripStop[] {
 
 export function addStop(trip: Trip, place: Place): Trip {
   if (trip.stops.some((s) => s.placeKey === place.key)) return trip;
-  
-  
   const day = trip.stops.length === 0 ? 1 : tripDayCount(trip);
   const added = [...trip.stops, { placeKey: place.key, place, day }];
   return { ...trip, stops: stampSequence(inVisitingOrder(added)) };
@@ -92,7 +72,6 @@ export function removeStop(trip: Trip, placeKey: string): Trip {
   const kept = normalizeDays(inVisitingOrder(trip.stops.filter((s) => s.placeKey !== placeKey)));
   return { ...trip, stops: stampSequence(kept) };
 }
-
 
 export function moveStopWithinDay(trip: Trip, placeKey: string, delta: -1 | 1): Trip {
   const stop = trip.stops.find((s) => s.placeKey === placeKey);
@@ -113,13 +92,10 @@ export function moveStopWithinDay(trip: Trip, placeKey: string, delta: -1 | 1): 
   return { ...trip, stops: stampSequence(merged) };
 }
 
-
 export function moveStopToDay(trip: Trip, placeKey: string, targetDay: number): Trip {
   if (!trip.stops.some((s) => s.placeKey === placeKey)) return trip;
   const ceiling = tripDayCount(trip) + 1;
   const day = Math.min(Math.max(1, Math.floor(targetDay)), ceiling);
-  
-  
   const moved = trip.stops.map((s) =>
     s.placeKey === placeKey ? { ...s, day, seq: Number.MAX_SAFE_INTEGER } : s,
   );
@@ -130,24 +106,6 @@ export function renameTrip(trip: Trip, name: string): Trip {
   const trimmed = name.trim();
   return trimmed && trimmed !== trip.name ? { ...trip, name: trimmed } : trip;
 }
-
-
-export function tripLegs(trip: Trip): TripLeg[] {
-  const points: { label: string; coord: LatLon }[] = [];
-  if (trip.origin) points.push({ label: trip.origin.label, coord: trip.origin });
-  for (const stop of orderedStops(trip)) points.push({ label: stop.place.name, coord: stop.place });
-
-  const legs: TripLeg[] = [];
-  for (let i = 1; i < points.length; i++) {
-    legs.push({ from: points[i - 1].label, to: points[i].label, km: haversineKm(points[i - 1].coord, points[i].coord) });
-  }
-  return legs;
-}
-
-export function tripTotalKm(trip: Trip): number {
-  return tripLegs(trip).reduce((sum, leg) => sum + leg.km, 0);
-}
-
 
 export function orderByProximity(trip: Trip, include: (stop: TripStop) => boolean = () => true): Trip {
   if (trip.stops.length < 3) return trip;

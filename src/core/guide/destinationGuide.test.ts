@@ -100,7 +100,7 @@ describe('clampExtract', () => {
   });
 
   it('falls back to an ellipsis when there is no sentence boundary', () => {
-    expect(clampExtract('x'.repeat(50), 10)).toBe(`${'x'.repeat(10)}…`);
+    expect(clampExtract('x'.repeat(50), 10)).toBe(`${'x'.repeat(10)}...`);
   });
 });
 

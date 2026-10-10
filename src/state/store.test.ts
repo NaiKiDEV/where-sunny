@@ -297,7 +297,7 @@ describe('rehydration', () => {
       key: 'c3',
       kind: 'city',
       name: 'Minsk',
-      country: 'BY', // built-in banned code
+      country: 'BY',
       lat: 53.9,
       lon: 27.57,
       population: 2_000_000,
@@ -324,7 +324,7 @@ describe('watchOpenedAt', () => {
     useAppStore.getState().selectPlace(LISBON.key);
     expect(useAppStore.getState().watchOpenedAt[LISBON.key]).toBeDefined();
 
-    useAppStore.getState().selectPlace(PORTO.key); // not pinned
+    useAppStore.getState().selectPlace(PORTO.key);
     expect(useAppStore.getState().watchOpenedAt[PORTO.key]).toBeUndefined();
   });
 
@@ -384,5 +384,52 @@ describe('enterTripView', () => {
     expect(state.inTripActive).toBe(false);
     expect(state.itineraryOpen).toBe(false);
     expect(state.suggestOpen).toBe(false);
+  });
+});
+
+describe('selectPlace', () => {
+  it('closes search when selecting a place', () => {
+    useAppStore.setState({ searchMode: 'explore' });
+
+    useAppStore.getState().selectPlace('c1');
+
+    const state = useAppStore.getState();
+    expect(state.selectedPlaceKey).toBe('c1');
+    expect(state.searchMode).toBeNull();
+  });
+
+  it('leaves search untouched when clearing the selection', () => {
+    useAppStore.setState({ searchMode: 'airport', selectedPlaceKey: 'c1' });
+
+    useAppStore.getState().selectPlace(null);
+
+    const state = useAppStore.getState();
+    expect(state.selectedPlaceKey).toBeNull();
+    expect(state.searchMode).toBe('airport');
+  });
+});
+
+describe('persisted writes', () => {
+  it('skips the storage write when only non-persisted state changes', () => {
+    useAppStore.getState().setTimeWindow('weekend');
+    expect(saved.get(STORAGE_KEY)).toContain('"timeWindow":"weekend"');
+    useAppStore.setState({ radarFrames: [{ time: 1, kind: 'past' }, { time: 2, kind: 'past' }] });
+    const write = vi.spyOn(saved, 'set');
+
+    useAppStore.getState().stepRadarFrame();
+    useAppStore.getState().stepRadarFrame();
+
+    expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
+  });
+
+  it('still writes when persisted state changes', () => {
+    useAppStore.getState().setTimeWindow('weekend');
+    const write = vi.spyOn(saved, 'set');
+
+    useAppStore.getState().setTimeWindow('today');
+
+    expect(write).toHaveBeenCalledTimes(1);
+    write.mockRestore();
   });
 });

@@ -61,7 +61,7 @@ describe('encodePlace / decodeSharedPlace', () => {
       .replace(/\//g, '_')
       .replace(/=+$/, '');
     expect(decodeSharedPlace(encoded)).toBeNull();
-    expect(decodeSharedPlace(bad)).not.toBeNull(); // sanity: valid still decodes
+    expect(decodeSharedPlace(bad)).not.toBeNull();
   });
 
   it('returns null for an empty name', () => {

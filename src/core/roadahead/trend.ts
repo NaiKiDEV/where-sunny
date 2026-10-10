@@ -1,4 +1,3 @@
-
 const DEFAULT_THRESHOLD_C = 3;
 
 export interface TempTrend {

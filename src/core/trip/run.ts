@@ -2,30 +2,21 @@ import { haversineKm } from '../geo';
 import type { LatLon } from '../types';
 import type { TripStop } from './trip';
 
-
 export interface TripRun {
-  
   cursor: number;
-  
   arrivals: Record<string, string>;
-  
   departed: boolean;
-  
   nearFixes: number;
 }
 
-
 export interface RunFix {
   coord: LatLon;
-  
   accuracyM: number | null;
 }
-
 
 export const ARRIVAL_RADIUS_KM = 1.5;
 
 export const ARRIVAL_CONFIRM_FIXES = 2;
-
 
 export function currentStop(run: TripRun, stops: readonly TripStop[]): TripStop | null {
   return stops[run.cursor] ?? null;
@@ -35,12 +26,10 @@ export function hasArrived(run: TripRun, placeKey: string): boolean {
   return typeof run.arrivals[placeKey] === 'string';
 }
 
-
 export function isTripComplete(run: TripRun, stops: readonly TripStop[]): boolean {
   const last = stops[stops.length - 1];
   return last !== undefined && hasArrived(run, last.placeKey);
 }
-
 
 export function startRun(
   stops: readonly TripStop[],
@@ -57,14 +46,9 @@ export function startRun(
     arrivals[stops[cursor].placeKey] = nowIso;
     cursor += 1;
   }
-  
-  
-  
-  
   const departed = live !== null && stops[cursor] !== undefined;
   return { cursor, arrivals, departed, nearFixes: 0 };
 }
-
 
 export function applyFix(
   run: TripRun,
@@ -81,13 +65,8 @@ export function applyFix(
     return distanceKm > ARRIVAL_RADIUS_KM ? { ...run, departed: true, nearFixes: 0 } : run;
   }
 
-  
-  
   if (hasArrived(run, stop.placeKey)) return run;
 
-  
-  
-  
   const trustworthy = fix.accuracyM === null || fix.accuracyM < ARRIVAL_RADIUS_KM * 1000;
   if (distanceKm > ARRIVAL_RADIUS_KM || !trustworthy) {
     return run.nearFixes === 0 ? run : { ...run, nearFixes: 0 };
@@ -104,11 +83,9 @@ export function applyFix(
   };
 }
 
-
 export function skipToNext(run: TripRun): TripRun {
   return { ...run, cursor: run.cursor + 1, nearFixes: 0 };
 }
-
 
 export function goBack(run: TripRun): TripRun {
   if (run.cursor <= 0) return run;

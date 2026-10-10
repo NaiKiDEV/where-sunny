@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   COUNTRY_CURRENCY,
-  currencyLabel,
   currencyName,
   DEFAULT_CURRENCY,
   inferCurrency,
@@ -53,13 +52,6 @@ describe('inferCurrency', () => {
 
   test('skips malformed tags instead of throwing', () => {
     expect(inferCurrency(['not a locale!!', 'en-GB'])).toBe('GBP');
-  });
-});
-
-describe('currencyLabel', () => {
-  test('prefixes the code and never loses it', () => {
-    expect(currencyLabel('EUR')).toMatch(/^EUR/);
-    expect(currencyLabel('USD')).toMatch(/^USD/);
   });
 });
 

@@ -1,4 +1,3 @@
-
 import { codeOf } from '../bannedCountries';
 
 const ISO2_RE = /^[A-Z]{2}$/;

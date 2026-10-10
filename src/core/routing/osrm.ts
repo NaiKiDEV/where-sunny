@@ -57,10 +57,10 @@ export function isWithinDriveRange(coords: LatLon[]): boolean {
 interface OsrmRouteJson {
   code?: string;
   routes?: {
-    duration?: number; // seconds
-    distance?: number; // meters
+    duration?: number;
+    distance?: number;
     legs?: { duration?: number; distance?: number }[];
-    geometry?: unknown; // GeoJSON LineString with geometries=geojson
+    geometry?: unknown;
   }[];
 }
 
@@ -115,7 +115,7 @@ export async function fetchDriveRoute(
   coords: LatLon[],
   fetchImpl: typeof fetch = fetch,
 ): Promise<DriveRoute | null> {
-  const url = buildDriveRouteUrl(coords); // validates before any I/O
+  const url = buildDriveRouteUrl(coords);
   try {
     const res = await fetchImpl(url);
     if (!res.ok) return null;

@@ -3,12 +3,9 @@ import { MAX_FORECAST_DAYS } from '../weather/openMeteo';
 import type { DateRange } from './range';
 import { intersectRanges, rangeDates } from './range';
 
-
 export const HORIZON_DAYS = MAX_FORECAST_DAYS;
 
-
 export type HorizonStatus = 'past' | 'within' | 'partial' | 'beyond';
-
 
 export function forecastHorizon(
   todayIso: string,
@@ -17,7 +14,6 @@ export function forecastHorizon(
   const days = Math.max(1, Math.floor(horizonDays));
   return { start: todayIso, end: addIsoDays(todayIso, days - 1) };
 }
-
 
 export function todayIsoDate(now: Date = new Date()): string {
   return toLocalIsoDate(now);
@@ -35,7 +31,6 @@ export function horizonStatus(
   return fullyInside ? 'within' : 'partial';
 }
 
-
 export function clampToHorizon(
   range: DateRange,
   todayIso: string,
@@ -43,7 +38,6 @@ export function clampToHorizon(
 ): DateRange | null {
   return intersectRanges(range, forecastHorizon(todayIso, horizonDays));
 }
-
 
 export function horizonDates(
   range: DateRange,

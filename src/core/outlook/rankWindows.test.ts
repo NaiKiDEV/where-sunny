@@ -3,12 +3,11 @@ import { scoreDays } from '../scoring/score';
 import type { DayForecast } from '../types';
 import { type BestWindowEntry, bestWindow } from './bestWindow';
 import {
-  type DateRange,
+  type WindowRange,
   type RankablePlace,
   rankForecastWindows,
   rankWindows,
 } from './rankWindows';
-
 
 function augEntries(startDay: number, scores: (number | null)[]): BestWindowEntry[] {
   return scores.map((score, i) => ({
@@ -42,8 +41,7 @@ function forecastDay(date: string, sunshineRatio: number, tempMax = 22): DayFore
   };
 }
 
-
-const LEAVE: DateRange = { startDate: '2026-08-10', endDate: '2026-08-24' };
+const LEAVE: WindowRange = { startDate: '2026-08-10', endDate: '2026-08-24' };
 
 function rankedKeys(ranking: { entries: { key: string }[] }): string[] {
   return ranking.entries.map((entry) => entry.key);
@@ -108,7 +106,6 @@ describe('rankWindows ordering', () => {
 
 describe('rankWindows range constraint', () => {
   it('never picks days outside the requested range', () => {
-    
     const days = [...flat(6, 4, 99), ...flat(10, 5, 80), ...flat(15, 4, 99)];
     const ranking = rankWindows([candidate('faro', days)], {
       startDate: '2026-08-10',
@@ -123,7 +120,6 @@ describe('rankWindows range constraint', () => {
   });
 
   it('never bridges a gap in the middle of the range', () => {
-    
     const days = [...augEntries(10, [60, 70, 95]), ...augEntries(14, [95, 60])];
     const ranking = rankWindows([candidate('faro', days)], LEAVE);
     expect(ranking.entries[0].window).toEqual({
@@ -152,7 +148,6 @@ describe('rankWindows range constraint', () => {
 
 describe('rankWindows coverage reporting', () => {
   it('reports partial coverage when the range runs past the forecast horizon', () => {
-    
     const ranking = rankWindows([candidate('faro', flat(5, 16, 85))], LEAVE);
     expect(ranking.status).toBe('partial');
     expect(ranking.coverage).toEqual({
@@ -233,7 +228,6 @@ describe('rankWindows suppression', () => {
     );
     expect(ranking.entries).toEqual([]);
     expect(ranking.unranked.map((entry) => entry.reason)).toEqual(['below-floor', 'below-floor']);
-    
     expect(ranking.status).toBe('partial');
     expect(ranking.coverage.coveredDays).toBe(6);
   });
@@ -261,8 +255,6 @@ describe('rankWindows suppression', () => {
   });
 
   it('ranks a place with only four scoreable days, unlike the whole-forecast path', () => {
-    
-    
     const days = flat(10, 4, 85);
     expect(bestWindow(days)).toBeNull();
     const ranking = rankWindows([candidate('faro', days)], {
@@ -318,8 +310,6 @@ describe('rankWindows short ranges', () => {
 
 describe('rankWindows comparability', () => {
   it('does not penalise a place for having fewer covered days', () => {
-    
-    
     const ranking = rankWindows(
       [candidate('thin', flat(10, 2, 95)), candidate('full', flat(10, 5, 90))],
       LEAVE,
@@ -334,15 +324,12 @@ describe('rankWindows comparability', () => {
       [candidate('thin', flat(10, 3, 80)), candidate('full', flat(10, 15, 80))],
       LEAVE,
     );
-    
     expect(ranking.entries.map((entry) => entry.window.length)).toEqual([5, 3]);
   });
 });
 
 describe('rankWindows window rule', () => {
   it('prefers a near-best longer window inside the closeness margin', () => {
-    
-    
     const days = augEntries(10, [80, 96, 96, 90, 80, 60, 60]);
     const ranking = rankWindows([candidate('faro', days)], LEAVE);
     expect(ranking.entries[0].window).toEqual({

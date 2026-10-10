@@ -1,4 +1,3 @@
-
 const API_BASE = 'https://date.nager.at/api/v3';
 
 export interface PublicHoliday {
@@ -11,8 +10,8 @@ export interface PublicHoliday {
 }
 
 export interface LongWeekend {
-  startDate: string; // YYYY-MM-DD
-  endDate: string; // YYYY-MM-DD
+  startDate: string;
+  endDate: string;
   dayCount: number;
   needBridgeDay: boolean;
 }
@@ -82,10 +81,6 @@ export async function fetchLongWeekends(
       dayCount: w.dayCount ?? 0,
       needBridgeDay: w.needBridgeDay ?? false,
     }));
-}
-
-export function holidaysOnDate(holidays: PublicHoliday[], isoDate: string): PublicHoliday[] {
-  return holidays.filter((h) => h.date === isoDate);
 }
 
 export function holidaysInRange(

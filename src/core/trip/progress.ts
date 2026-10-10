@@ -5,26 +5,16 @@ const EARTH_RADIUS_KM = 6371;
 const DEG_TO_RAD = Math.PI / 180;
 
 export interface TripProgress {
-  
   legIndex: number;
-  
   projected: LatLon;
-  
   alongLegKm: number;
-  
   legKm: number;
-  
   distanceToNextKm: number;
-  
   directDistanceToNextKm: number;
-  
   nextVertexIndex: number;
-  
   bearingToNextDeg: number;
-  
   offRouteKm: number;
 }
-
 
 export function tripProgress(live: LatLon, chain: LatLon[], minLegIndex = 0): TripProgress | null {
   if (chain.length < 2) return null;
@@ -34,8 +24,6 @@ export function tripProgress(live: LatLon, chain: LatLon[], minLegIndex = 0): Tr
   for (let i = firstLeg; i < chain.length - 1; i++) {
     const a = chain[i];
     const b = chain[i + 1];
-    
-    
     const cosLat = Math.cos(a.lat * DEG_TO_RAD);
     const bx = (b.lon - a.lon) * DEG_TO_RAD * cosLat * EARTH_RADIUS_KM;
     const by = (b.lat - a.lat) * DEG_TO_RAD * EARTH_RADIUS_KM;

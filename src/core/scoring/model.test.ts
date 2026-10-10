@@ -32,8 +32,6 @@ describe('SCORE_FACTORS', () => {
     expect(influences).toEqual(descending);
   });
 
-  
-  
   it('derives every influence from SCORE_WEIGHTS, not a hardcoded copy', () => {
     const weightOf: Record<ScorePartId, number> = {
       sun: SCORE_WEIGHTS.sun,
@@ -74,8 +72,6 @@ describe('score model versioning', () => {
     }
   });
 
-  
-  
   it('is at v2 or later now that rain amount is scored', () => {
     expect(SCORE_WEIGHTS.rainAmount).toBeGreaterThan(0);
     expect(SCORE_MODEL_VERSION).toBeGreaterThanOrEqual(2);

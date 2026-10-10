@@ -9,7 +9,7 @@ describe('haversineKm', () => {
     expect(haversineKm(VILNIUS, VILNIUS)).toBe(0);
   });
 
-  it('matches the known Vilnius–Kaunas distance (~92 km)', () => {
+  it('matches the known Vilnius-Kaunas distance (~92 km)', () => {
     const distance = haversineKm(VILNIUS, KAUNAS);
     expect(distance).toBeGreaterThan(88);
     expect(distance).toBeLessThan(96);

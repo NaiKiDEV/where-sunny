@@ -3,7 +3,6 @@ import { addStop, moveStopToDay, orderedStops, stopDay, type Trip } from './trip
 import { decodeSharedTrip, encodeTrip } from './share';
 import type { Place } from '../types';
 
-
 function encodePayload(payload: unknown): string {
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let binary = '';
@@ -24,14 +23,14 @@ function makeTrip(): Trip {
     createdAt: '2026-07-12T00:00:00Z',
   };
   t = addStop(t, place('c1', 'Davos', 46.8, 9.83, 1560));
-  t = addStop(t, place('c2', 'Café Bär', 46.0, 7.75)); // unicode + no elevation
+  t = addStop(t, place('c2', 'Café Bär', 46.0, 7.75));
   return t;
 }
 
 describe('encodeTrip / decodeSharedTrip', () => {
   it('round-trips name, origin, and stops through a URL-safe string', () => {
     const encoded = encodeTrip(makeTrip());
-    expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/); // URL-safe, no padding
+    expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
 
     const decoded = decodeSharedTrip(encoded);
     expect(decoded).not.toBeNull();
@@ -41,7 +40,6 @@ describe('encodeTrip / decodeSharedTrip', () => {
     expect(decoded!.stops[0].place.elevation).toBe(1560);
     expect(decoded!.stops[1].place.elevation).toBeUndefined();
     expect(decoded!.stops[0].place.lat).toBeCloseTo(46.8, 3);
-    
     expect(decoded!.stops[0].place.countryCode).toBeUndefined();
   });
 
@@ -107,9 +105,6 @@ describe('itinerary round trip (v2)', () => {
   });
 
   it('ignores the retired `nt` note key rather than choking on it', () => {
-    
-    
-    
     const withNote = {
       v: 2,
       n: 'Noted',

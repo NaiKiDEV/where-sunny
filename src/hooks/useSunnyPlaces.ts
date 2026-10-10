@@ -12,9 +12,7 @@ import { useBannedFilter } from './useBannedFilter';
 import { forecastQueryKey } from './forecastKeys';
 import { useTravelDates } from './useTravelDates';
 
-
 const ORIGIN_GRID_STEP = 0.01;
-
 
 function candidateSetKey(candidates: Candidate[]): string {
   let hash = 5381;
@@ -63,20 +61,6 @@ export function useSunnyPlaces(): SunnyPlacesResult {
 
   const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
   const forecastQuery = useQuery({
     queryKey: forecastQueryKey(
       'forecasts',
@@ -92,17 +76,14 @@ export function useSunnyPlaces(): SunnyPlacesResult {
   });
 
   const comfort = useAppStore((s) => s.comfort);
-  const { codes, isBanned } = useBannedFilter();
+  const { isBanned } = useBannedFilter();
 
-  
-  
   const results = useMemo(() => {
     if (!forecastQuery.data) return [];
     return rankPlaces(candidates, forecastQuery.data.slice(1), dates, comfort).filter(
       (r) => !isBanned(r.place),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forecastQuery.data, candidates, dates, comfort, codes]);
+  }, [forecastQuery.data, candidates, dates, comfort, isBanned]);
 
   const home = useMemo(() => {
     if (!forecastQuery.data?.[0] || !origin || !queryOrigin) return null;

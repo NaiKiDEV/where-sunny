@@ -4,8 +4,7 @@ import { selectCandidates } from './filter';
 import type { TierConfig } from './tiers';
 import { TRAVEL_TIERS } from './tiers';
 
-const ORIGIN = { lat: 54.687, lon: 25.28 }; // Vilnius
-
+const ORIGIN = { lat: 54.687, lon: 25.28 };
 
 const CITIES: Place[] = [
   { key: 'c0', kind: 'city', name: 'Warsaw', country: 'PL', lat: 52.23, lon: 21.01, population: 1_700_000 },
@@ -25,12 +24,10 @@ describe('selectCandidates', () => {
 
   it('day tier applies both radius and population floor', () => {
     const result = selectCandidates(CITIES, ORIGIN, TRAVEL_TIERS.day);
-    
     expect(result.map((c) => c.place.name)).toEqual(['Riga', 'Kaunas']);
   });
 
   it('never yields a candidate in a banned country', () => {
-    
     const result = selectCandidates(CITIES, ORIGIN, TRAVEL_TIERS.day);
     expect(result.some((c) => c.place.name === 'Minsk')).toBe(false);
     expect(result.some((c) => c.place.country === 'BY')).toBe(false);

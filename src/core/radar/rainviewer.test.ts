@@ -3,7 +3,6 @@ import {
   fetchRadarIndex,
   frameTileUrl,
   latestPastFrame,
-  latestRadarTileUrl,
   parseRadarIndex,
   radarFrames,
 } from './rainviewer';
@@ -117,19 +116,5 @@ describe('fetchRadarIndex', () => {
   it('throws on an unusable payload', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ nope: true }));
     await expect(fetchRadarIndex({ fetchImpl })).rejects.toThrow('unexpected shape');
-  });
-});
-
-describe('latestRadarTileUrl', () => {
-  it('resolves the tile template for the latest observed frame', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse(INDEX_JSON));
-    await expect(latestRadarTileUrl({ fetchImpl })).resolves.toBe(
-      `${HOST}/v2/radar/latest/256/{z}/{x}/{y}/2/1_1.png`,
-    );
-  });
-
-  it('resolves null when the feed lists no frames', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ host: HOST, radar: { past: [] } }));
-    await expect(latestRadarTileUrl({ fetchImpl })).resolves.toBeNull();
   });
 });

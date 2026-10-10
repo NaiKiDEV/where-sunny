@@ -42,8 +42,6 @@ describe('fetchSeaTemps (re-exported for trip consumers)', () => {
     const fetchImpl = vi.fn((url: string) => {
       requested.push(url);
       const lat = new URL(url).searchParams.get('latitude') ?? '';
-      
-      
       if (lat.includes(',') || lat === '47.370') {
         return Promise.resolve(jsonResponse({ error: true }, 400));
       }
@@ -51,8 +49,8 @@ describe('fetchSeaTemps (re-exported for trip consumers)', () => {
     });
     const temps = await fetchSeaTemps(
       [
-        { lat: 47.37, lon: 8.54, elevation: 40 }, // lowland, but not modeled
-        { lat: 43.7, lon: 7.26, elevation: 10 }, // coastal
+        { lat: 47.37, lon: 8.54, elevation: 40 },
+        { lat: 43.7, lon: 7.26, elevation: 10 },
       ],
       { fetchImpl: fetchImpl as typeof fetch },
     );

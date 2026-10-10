@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Airport } from '../core/airports/types';
 import { BANNED_COUNTRY_CODES, isBannedPlace, isEffectivelyBanned } from '../core/bannedCountries';
 import { DEFAULT_CURRENCY, inferCurrency } from '../core/currency';
@@ -29,12 +29,11 @@ import {
   renameTrip,
 } from '../core/trip/trip';
 import type { LatLon, Origin, Place, TierId, WindowId } from '../core/types';
+import { createDedupedStorage } from './dedupedStorage';
 
 export const MAX_PINS = 12;
 
-
 export const MAX_RECENT_PLACES = 8;
-
 
 export const DEFAULT_SUGGEST_PARAMS: SolverParams = {
   maxDriveMinutesPerDay: 180,
@@ -50,11 +49,24 @@ function generateId(): string {
   }
 }
 
-
 function omitKey(record: Record<string, string>, key: string): Record<string, string> {
   const next = { ...record };
   delete next[key];
   return next;
+}
+
+function userBanPredicate(userBannedCountries: readonly string[]): (place: Place) => boolean {
+  const codes = new Set(userBannedCountries);
+  return (place) => isEffectivelyBanned(place, codes);
+}
+
+function mapActiveTrip(
+  state: AppState,
+  update: (trip: Trip) => Trip,
+): Pick<AppState, 'trips'> | AppState {
+  const { activeTripId } = state;
+  if (!activeTripId) return state;
+  return { trips: state.trips.map((t) => (t.id === activeTripId ? update(t) : t)) };
 }
 
 function newTrip(name: string | undefined, origin: Origin | null, count: number): Trip {
@@ -67,112 +79,76 @@ function newTrip(name: string | undefined, origin: Origin | null, count: number)
   };
 }
 
-
-
 export type AppTab = 'explore' | 'trips' | 'watching' | 'you';
 
 export type SearchMode = 'origin' | 'explore' | 'airport' | 'flights';
 
-
 export type OverlayMode = 'off' | 'sun' | 'rain' | 'radar';
-
 
 export type YouDetail = 'passport' | 'currency' | 'warmth' | 'sources';
 
-
 export type OverlayStyle = 'glow' | 'field';
-
 
 export interface RadarFrameMeta {
   time: number;
   kind: 'past' | 'forecast';
 }
 
-
 export interface NavFrame {
   coord: LatLon;
-  
   headingDeg: number | null;
-  
   speedMps: number | null;
 }
 
 interface AppState {
   origin: Origin | null;
-  
   flightOriginAirport: Airport | null;
   tier: TierId;
-  
   timeWindow: WindowId;
-  
   dateRange: DateRange | null;
-  
   watchlist: WatchEntry[];
-  
   watchOpenedAt: Record<string, string>;
   comfort: ComfortPrefs;
-  
   appearance: Appearance;
-  
   unit: TempUnit;
-  
   unitSystem: UnitSystem;
-  
   currency: string;
-  
   passportCountry: string | null;
-  
   swUpdatedAt: string | null;
   overlay: OverlayMode;
   overlayStyle: OverlayStyle;
-  
   windArrows: boolean;
-  
   radarFrames: RadarFrameMeta[];
   radarFrameIndex: number;
   radarPlaying: boolean;
   pinned: Place[];
-  
   recentPlaces: Place[];
   selectedPlaceKey: string | null;
-  
   previewPlace: Place | null;
-  searchMode: SearchMode | null; // null = search closed
-  
+  searchMode: SearchMode | null;
   trips: Trip[];
   activeTripId: string | null;
-  
   tab: AppTab;
-  
-  suggestOpen: boolean; // UI: the suggestions surface is showing (not persisted)
-  
+  itineraryOpen: boolean;
+  youDetail: YouDetail | null;
+  suggestOpen: boolean;
   suggestSeedTripId: string | null;
   suggestParams: SolverParams;
-  scoreInfoOpen: boolean; // UI: "how the Sunny Score works" sheet is showing (not persisted)
-  
+  scoreInfoOpen: boolean;
   userBannedCountries: string[];
-  bannedManagerOpen: boolean; // UI: the banned-countries manager is showing (not persisted)
-  
+  bannedManagerOpen: boolean;
   inTripActive: boolean;
-  
   inTripTripId: string | null;
-  
   navFrame: NavFrame | null;
-  
   inTripFollowing: boolean;
   setOrigin: (origin: Origin) => void;
   setFlightOriginAirport: (airport: Airport | null) => void;
   setTier: (tier: TierId) => void;
-  
   setTimeWindow: (timeWindow: WindowId) => void;
-  
   setDateRange: (range: DateRange) => void;
-  
   clearDateRange: () => void;
-  
   addWatch: (place: Place, range: DateRange) => void;
   removeWatch: (id: string) => void;
-  
   pruneWatchlist: () => void;
   setComfort: (comfort: ComfortPrefs) => void;
   setAppearance: (appearance: Appearance) => void;
@@ -184,68 +160,46 @@ interface AppState {
   setOverlay: (overlay: OverlayMode) => void;
   setOverlayStyle: (style: OverlayStyle) => void;
   setWindArrows: (on: boolean) => void;
-  
   setRadarFrames: (frames: RadarFrameMeta[]) => void;
   setRadarFrameIndex: (index: number) => void;
   setRadarPlaying: (playing: boolean) => void;
-  
   stepRadarFrame: () => void;
   addPin: (place: Place) => void;
   removePin: (key: string) => void;
-  
   pushRecentPlace: (place: Place) => void;
-  
   clearRecentPlaces: () => void;
   selectPlace: (key: string | null) => void;
   setPreviewPlace: (place: Place) => void;
-  
   closeDetail: () => void;
   openSearch: (mode: SearchMode) => void;
   closeSearch: () => void;
   createTrip: (name?: string) => void;
-  
   importTrip: (data: { name: string; origin?: Origin; stops: TripStop[] }) => void;
   deleteTrip: (id: string) => void;
   renameActiveTrip: (name: string) => void;
   setActiveTrip: (id: string) => void;
-  
   addToTrip: (place: Place) => void;
   removeFromTrip: (placeKey: string) => void;
-  
   moveTripStopWithinDay: (placeKey: string, delta: -1 | 1) => void;
-  
   moveTripStopToDay: (placeKey: string, targetDay: number) => void;
   optimizeTripOrder: () => void;
-  
   setTab: (tab: AppTab) => void;
-  
-  itineraryOpen: boolean;
   setItineraryOpen: (open: boolean) => void;
   closeTrips: () => void;
-  
-  youDetail: YouDetail | null;
   setYouDetail: (detail: YouDetail | null) => void;
-  
   openSuggest: (seedTripId?: string | null) => void;
   closeSuggest: () => void;
   setSuggestParams: (next: Partial<SolverParams>) => void;
-  
   acceptSuggestion: (suggestion: Suggestion, name?: string) => void;
   openScoreInfo: () => void;
   closeScoreInfo: () => void;
-  
   addUserBan: (code: string) => void;
-  
   removeUserBan: (code: string) => void;
   openBannedManager: () => void;
   closeBannedManager: () => void;
-  
   enterTripView: (tripId: string) => void;
-  
   exitTripView: () => void;
-  
   setNavFrame: (frame: NavFrame) => void;
-  
   setInTripFollowing: (following: boolean) => void;
 }
 
@@ -293,8 +247,6 @@ export const useAppStore = create<AppState>()(
       navFrame: null,
       inTripFollowing: true,
       setOrigin: (origin) =>
-        
-        
         set({
           origin,
           flightOriginAirport: null,
@@ -309,16 +261,12 @@ export const useAppStore = create<AppState>()(
         set((state) => {
           const normalized = normalizeDateRange(range);
           if (!normalized) return state;
-          
-          
-          
-          
           return { dateRange: normalized, selectedPlaceKey: null };
         }),
       clearDateRange: () => set({ dateRange: null, selectedPlaceKey: null }),
       addWatch: (place, range) =>
         set((state) => {
-          if (isEffectivelyBanned(place, new Set(state.userBannedCountries))) return state;
+          if (userBanPredicate(state.userBannedCountries)(place)) return state;
           const normalized = normalizeDateRange(range);
           if (!normalized) return state;
           const entry = createWatchEntry(place, normalized, new Date().toISOString());
@@ -370,7 +318,7 @@ export const useAppStore = create<AppState>()(
         }),
       addPin: (place) =>
         set((state) => {
-          if (isEffectivelyBanned(place, new Set(state.userBannedCountries))) return state;
+          if (userBanPredicate(state.userBannedCountries)(place)) return state;
           if (state.pinned.some((p) => p.key === place.key) || state.pinned.length >= MAX_PINS) {
             return state;
           }
@@ -387,22 +335,19 @@ export const useAppStore = create<AppState>()(
         }),
       pushRecentPlace: (place) =>
         set((state) => {
-          if (isEffectivelyBanned(place, new Set(state.userBannedCountries))) return state;
+          if (userBanPredicate(state.userBannedCountries)(place)) return state;
           const withoutDupe = state.recentPlaces.filter((p) => p.key !== place.key);
           return { recentPlaces: [place, ...withoutDupe].slice(0, MAX_RECENT_PLACES) };
         }),
       clearRecentPlaces: () => set({ recentPlaces: [] }),
       selectPlace: (selectedPlaceKey) =>
         set((state) => {
-          
-          
-          
-          
           const isWatchedPlace =
             selectedPlaceKey !== null && state.pinned.some((p) => p.key === selectedPlaceKey);
           return {
             selectedPlaceKey,
             previewPlace: null,
+            searchMode: selectedPlaceKey === null ? state.searchMode : null,
             watchOpenedAt: isWatchedPlace
               ? { ...state.watchOpenedAt, [selectedPlaceKey]: new Date().toISOString() }
               : state.watchOpenedAt,
@@ -410,7 +355,7 @@ export const useAppStore = create<AppState>()(
         }),
       setPreviewPlace: (previewPlace) =>
         set((state) =>
-          isEffectivelyBanned(previewPlace, new Set(state.userBannedCountries))
+          userBanPredicate(state.userBannedCountries)(previewPlace)
             ? state
             : { previewPlace, selectedPlaceKey: null, searchMode: null },
         ),
@@ -424,14 +369,10 @@ export const useAppStore = create<AppState>()(
         }),
       importTrip: (data) =>
         set((state) => {
-          
-          
-          
-          
-          const userCodes = new Set(state.userBannedCountries);
+          const isBanned = userBanPredicate(state.userBannedCountries);
           const seen = new Set<string>();
           const stops = data.stops.filter((stop) => {
-            if (isEffectivelyBanned(stop.place, userCodes) || seen.has(stop.placeKey)) return false;
+            if (isBanned(stop.place) || seen.has(stop.placeKey)) return false;
             seen.add(stop.placeKey);
             return true;
           });
@@ -451,68 +392,28 @@ export const useAppStore = create<AppState>()(
           return { trips, activeTripId };
         }),
       renameActiveTrip: (name) =>
-        set((state) =>
-          state.activeTripId
-            ? { trips: state.trips.map((t) => (t.id === state.activeTripId ? renameTrip(t, name) : t)) }
-            : state,
-        ),
+        set((state) => mapActiveTrip(state, (t) => renameTrip(t, name))),
       setActiveTrip: (activeTripId) => set({ activeTripId }),
       addToTrip: (place) =>
         set((state) => {
-          if (isEffectivelyBanned(place, new Set(state.userBannedCountries))) return state;
+          if (userBanPredicate(state.userBannedCountries)(place)) return state;
           const hasActive =
             state.activeTripId !== null && state.trips.some((t) => t.id === state.activeTripId);
-          if (hasActive) {
-            return {
-              trips: state.trips.map((t) => (t.id === state.activeTripId ? addStop(t, place) : t)),
-            };
-          }
+          if (hasActive) return mapActiveTrip(state, (t) => addStop(t, place));
           const trip = addStop(newTrip(undefined, state.origin, state.trips.length), place);
           return { trips: [...state.trips, trip], activeTripId: trip.id };
         }),
       removeFromTrip: (placeKey) =>
-        set((state) =>
-          state.activeTripId
-            ? { trips: state.trips.map((t) => (t.id === state.activeTripId ? removeStop(t, placeKey) : t)) }
-            : state,
-        ),
+        set((state) => mapActiveTrip(state, (t) => removeStop(t, placeKey))),
       moveTripStopWithinDay: (placeKey, delta) =>
-        set((state) =>
-          state.activeTripId
-            ? {
-                trips: state.trips.map((t) =>
-                  t.id === state.activeTripId ? moveStopWithinDay(t, placeKey, delta) : t,
-                ),
-              }
-            : state,
-        ),
+        set((state) => mapActiveTrip(state, (t) => moveStopWithinDay(t, placeKey, delta))),
       moveTripStopToDay: (placeKey, targetDay) =>
-        set((state) =>
-          state.activeTripId
-            ? {
-                trips: state.trips.map((t) =>
-                  t.id === state.activeTripId ? moveStopToDay(t, placeKey, targetDay) : t,
-                ),
-              }
-            : state,
-        ),
+        set((state) => mapActiveTrip(state, (t) => moveStopToDay(t, placeKey, targetDay))),
       optimizeTripOrder: () =>
         set((state) => {
-          if (!state.activeTripId) return state;
-          
-          
-          
-          const codes = new Set(state.userBannedCountries);
-          const visible = (stop: TripStop) => !isEffectivelyBanned(stop.place, codes);
-          return {
-            trips: state.trips.map((t) =>
-              t.id === state.activeTripId ? orderByProximity(t, visible) : t,
-            ),
-          };
+          const isBanned = userBanPredicate(state.userBannedCountries);
+          return mapActiveTrip(state, (t) => orderByProximity(t, (stop) => !isBanned(stop.place)));
         }),
-      
-      
-      
       setTab: (tab) =>
         set({
           tab,
@@ -522,9 +423,6 @@ export const useAppStore = create<AppState>()(
           suggestSeedTripId: null,
           itineraryOpen: false,
           youDetail: null,
-          
-          
-          
           searchMode: null,
         }),
       setItineraryOpen: (itineraryOpen) => set({ itineraryOpen }),
@@ -542,8 +440,6 @@ export const useAppStore = create<AppState>()(
       setSuggestParams: (next) =>
         set((state) => ({ suggestParams: { ...state.suggestParams, ...next } })),
       acceptSuggestion: (suggestion, name) => {
-        
-        
         const stops: TripStop[] = suggestion.stops.map((stop) => ({
           placeKey: stop.placeKey,
           place: stop.place,
@@ -553,14 +449,6 @@ export const useAppStore = create<AppState>()(
 
         const state = get();
         const target = state.trips.find((t) => t.id === state.suggestSeedTripId) ?? null;
-        
-        
-        
-        
-        
-        
-        
-        
         const suggested = new Set(stops.map((stop) => stop.placeKey));
         const keepsEverything =
           target !== null && target.stops.every((stop) => suggested.has(stop.placeKey));
@@ -575,8 +463,6 @@ export const useAppStore = create<AppState>()(
           return;
         }
 
-        
-        
         get().importTrip({
           name: name?.trim() || 'Suggested trip',
           origin: state.origin ?? undefined,
@@ -608,16 +494,6 @@ export const useAppStore = create<AppState>()(
           inTripTripId,
           navFrame: null,
           inTripFollowing: true,
-          
-          
-          
-          
-          
-          
-          
-          
-          
-          
           tab: 'explore',
           selectedPlaceKey: null,
           previewPlace: null,
@@ -631,14 +507,13 @@ export const useAppStore = create<AppState>()(
         }),
       exitTripView: () =>
         set({ inTripActive: false, inTripTripId: null, navFrame: null, inTripFollowing: true }),
-      
-      
       setNavFrame: (navFrame) => set((state) => (state.inTripActive ? { navFrame } : state)),
       setInTripFollowing: (inTripFollowing) => set({ inTripFollowing }),
     }),
     {
       name: 'where-sunny-state',
       version: 1,
+      storage: createJSONStorage(() => createDedupedStorage(window.localStorage)),
       partialize: (state) => ({
         origin: state.origin,
         flightOriginAirport: state.flightOriginAirport,
@@ -661,30 +536,9 @@ export const useAppStore = create<AppState>()(
         recentPlaces: state.recentPlaces,
         trips: state.trips,
         activeTripId: state.activeTripId,
-        
-        
-        
         suggestParams: state.suggestParams,
         userBannedCountries: state.userBannedCountries,
       }),
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
-      
       merge: (persisted: unknown, current: AppState): AppState => {
         const merged = { ...current, ...(persisted as object) } as AppState;
         const survivingPinned = merged.pinned.filter((p) => !isBannedPlace(p));
@@ -699,11 +553,6 @@ export const useAppStore = create<AppState>()(
           })),
           dateRange: normalizeDateRange(merged.dateRange),
           watchlist: sanitizeWatchlist(merged.watchlist),
-          
-          
-          
-          
-          
           watchOpenedAt: Object.fromEntries(
             Object.entries(merged.watchOpenedAt ?? {}).filter(([key]) => survivingKeys.has(key)),
           ),

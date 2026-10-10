@@ -1,22 +1,18 @@
 import type { Origin } from '../types';
+import { fromBase64Url, round, toBase64Url } from '../share/base64url';
 import { orderedStops, stopDay, stopSeq, type Trip, type TripStop } from './trip';
 
-
-const COORD_DECIMALS = 3;
 const PAYLOAD_VERSION = 2;
 
 interface SharePlace {
   k: string;
   n: string;
   c: string;
-  
   cc?: string;
   la: number;
   lo: number;
   e?: number;
-  
   d?: number;
-  
   q?: number;
 }
 
@@ -33,26 +29,7 @@ export interface SharedTripData {
   stops: TripStop[];
 }
 
-function round(value: number): number {
-  return Number(value.toFixed(COORD_DECIMALS));
-}
-
-function toBase64Url(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function fromBase64Url(param: string): string {
-  const binary = atob(param.replace(/-/g, '+').replace(/_/g, '/'));
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
-
 export function encodeTrip(trip: Trip): string {
-  
-  
   const ordered = orderedStops(trip);
   const payload: ShareTrip = {
     v: PAYLOAD_VERSION,
@@ -89,7 +66,6 @@ export function decodeSharedTrip(param: string): SharedTripData | null {
       .filter((p) => typeof p.n === 'string' && Number.isFinite(p.la) && Number.isFinite(p.lo))
       .map((p, index) => {
         const key = typeof p.k === 'string' && p.k ? p.k : `s${p.la}_${p.lo}`;
-        
         const day = typeof p.d === 'number' && p.d >= 1 ? Math.floor(p.d) : 1;
         const seq = typeof p.q === 'number' && Number.isFinite(p.q) ? Math.floor(p.q) : index;
         return {

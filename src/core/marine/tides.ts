@@ -1,8 +1,8 @@
 import type { SeaLevelHour } from './marine';
 
 export interface TideEvent {
-  time: string; // destination-local ISO minute time, passed through untouched
-  height: number; // metres relative to mean sea level
+  time: string;
+  height: number;
 }
 
 export interface TideDay {
@@ -21,7 +21,7 @@ interface SeaLevelPoint {
 }
 
 interface Run {
-  start: number; // index into the compacted points, inclusive
+  start: number;
   end: number;
   height: number;
 }
@@ -43,7 +43,7 @@ function findExtrema(points: SeaLevelPoint[]): { highs: TideEvent[]; lows: TideE
   const runs = toRuns(points);
   const highs: TideEvent[] = [];
   const lows: TideEvent[] = [];
-  if (runs.length < 2) return { highs, lows }; // flat or empty: nothing turns
+  if (runs.length < 2) return { highs, lows };
   runs.forEach((run, i) => {
     const prev = runs[i - 1]?.height;
     const next = runs[i + 1]?.height;

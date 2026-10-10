@@ -5,11 +5,11 @@ const API_BASE = 'https://api.open-meteo.com/v1/forecast';
 const HOURLY_VARS = ['temperature_2m', 'cloud_cover', 'precipitation_probability', 'is_day'] as const;
 
 export interface HourPoint {
-  date: string; // YYYY-MM-DD
-  hour: number; // 0–23
+  date: string;
+  hour: number;
   temp: number;
-  cloud: number; // 0–100
-  precipProb: number; // 0–100
+  cloud: number;
+  precipProb: number;
   isDay: boolean;
 }
 
@@ -82,16 +82,16 @@ export const AHEAD_HOURLY_VARS = [
 ] as const;
 
 export interface AheadHour {
-  time: string; // ISO local datetime as returned
-  temp: number; // degC (temperature_2m)
-  feelsLike: number; // degC (apparent_temperature) - for the arrival glance
-  precipMm: number; // mm (precipitation)
-  precipProb: number; // 0–100 (precipitation_probability)
-  weatherCode: number; // WMO
-  windKmh: number; // wind_speed_10m
-  gustKmh: number; // wind_gusts_10m
-  visibilityM: number; // metres
-  isDay: boolean; // is_day === 1
+  time: string;
+  temp: number;
+  feelsLike: number;
+  precipMm: number;
+  precipProb: number;
+  weatherCode: number;
+  windKmh: number;
+  gustKmh: number;
+  visibilityM: number;
+  isDay: boolean;
 }
 
 interface OpenMeteoAheadHourly {

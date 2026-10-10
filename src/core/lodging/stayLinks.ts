@@ -1,12 +1,11 @@
-
 export type StayProvider = 'booking' | 'airbnb' | 'google';
 
 export interface StayQuery {
   placeName: string;
   countryName?: string;
-  checkIn: string; // ISO 'YYYY-MM-DD'
-  checkOut: string; // ISO 'YYYY-MM-DD', strictly after checkIn
-  currency?: string; // ISO 4217, optional (Booking.com only)
+  checkIn: string;
+  checkOut: string;
+  currency?: string;
 }
 
 export interface StayLink {

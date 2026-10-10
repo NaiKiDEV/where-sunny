@@ -132,7 +132,7 @@ describe('parseRouteGeometry', () => {
   it('answers null for anything that would not draw', () => {
     expect(parseRouteGeometry(undefined)).toBeNull();
     expect(parseRouteGeometry(null)).toBeNull();
-    expect(parseRouteGeometry('LINESTRING(1 2)')).toBeNull(); // polyline/WKT, not geojson
+    expect(parseRouteGeometry('LINESTRING(1 2)')).toBeNull();
     expect(parseRouteGeometry({ type: 'Point', coordinates: [1, 2] })).toBeNull();
     expect(parseRouteGeometry({ type: 'LineString' })).toBeNull();
     expect(parseRouteGeometry({ type: 'LineString', coordinates: [] })).toBeNull();

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   loadVisaSummary,
-  parseCsvRequirement,
   parseVisaFile,
   resetVisaSummaryCache,
   visaForDestination,
@@ -19,31 +18,6 @@ const FILE = {
   passport: 'CZ',
   destinations: { JP: { cat: 'vf', days: 90 }, US: { cat: 'eta' }, AF: { cat: 'vr' } },
 };
-
-describe('parseCsvRequirement', () => {
-  it('parses numeric values as visa-free days', () => {
-    expect(parseCsvRequirement('90')).toEqual({ cat: 'vf', days: 90 });
-    expect(parseCsvRequirement('360')).toEqual({ cat: 'vf', days: 360 });
-  });
-
-  it('maps every named category', () => {
-    expect(parseCsvRequirement('visa free')).toEqual({ cat: 'vf' });
-    expect(parseCsvRequirement('visa on arrival')).toEqual({ cat: 'voa' });
-    expect(parseCsvRequirement('e-visa')).toEqual({ cat: 'ev' });
-    expect(parseCsvRequirement('eta')).toEqual({ cat: 'eta' });
-    expect(parseCsvRequirement('visa required')).toEqual({ cat: 'vr' });
-    expect(parseCsvRequirement('no admission')).toEqual({ cat: 'na' });
-  });
-
-  it('resolves the -1 same-country marker to null', () => {
-    expect(parseCsvRequirement('-1')).toBeNull();
-  });
-
-  it('throws on unexpected categories instead of guessing', () => {
-    expect(() => parseCsvRequirement('visa maybe')).toThrow(/Unexpected visa requirement/);
-    expect(() => parseCsvRequirement('')).toThrow(/Unexpected visa requirement/);
-  });
-});
 
 describe('visaLabel', () => {
   it('joins visa-free with the stay length when known', () => {

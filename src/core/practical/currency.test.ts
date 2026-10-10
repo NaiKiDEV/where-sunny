@@ -29,7 +29,7 @@ const ISO_3166_ALPHA2 = (
 describe('COUNTRY_TO_CURRENCY', () => {
   it('covers every assigned ISO 3166 code except Antarctica', () => {
     for (const code of ISO_3166_ALPHA2) {
-      if (code === 'AQ') continue; // no currency, deliberately unmapped
+      if (code === 'AQ') continue;
       expect(COUNTRY_TO_CURRENCY[code], code).toMatch(/^[A-Z]{3}$/);
     }
   });
@@ -41,7 +41,7 @@ describe('COUNTRY_TO_CURRENCY', () => {
   });
 
   it('maps territories to the currency they price in', () => {
-    expect(COUNTRY_TO_CURRENCY.BQ).toBe('USD'); // Caribbean Netherlands uses USD
+    expect(COUNTRY_TO_CURRENCY.BQ).toBe('USD');
     expect(COUNTRY_TO_CURRENCY.EH).toBe('MAD');
     expect(COUNTRY_TO_CURRENCY.SJ).toBe('NOK');
     expect(COUNTRY_TO_CURRENCY.PS).toBe('ILS');

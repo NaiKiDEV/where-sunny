@@ -1,4 +1,3 @@
-
 export interface BestWindowResult {
   startDate: string;
   endDate: string;
@@ -26,6 +25,15 @@ const MS_PER_DAY = 86_400_000;
 export function toDayNumber(isoDate: string): number {
   const [year, month, day] = isoDate.split('-').map(Number);
   return Date.UTC(year, month - 1, day) / MS_PER_DAY;
+}
+
+export function toScoreableDays(
+  entries: readonly { date: string; score: number | null }[],
+): ScoreableDay[] {
+  return entries
+    .filter((entry): entry is { date: string; score: number } => entry.score !== null && Number.isFinite(entry.score))
+    .map((entry) => ({ date: entry.date, score: entry.score, dayNumber: toDayNumber(entry.date) }))
+    .sort((a, b) => a.dayNumber - b.dayNumber);
 }
 
 export function consecutiveRuns(days: ScoreableDay[]): ScoreableDay[][] {

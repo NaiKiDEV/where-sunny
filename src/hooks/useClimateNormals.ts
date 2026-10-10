@@ -8,7 +8,6 @@ export interface ClimateNormalsResult {
   isError: boolean;
 }
 
-
 export function useClimateNormals(coords: LatLon | null, enabled = true): ClimateNormalsResult {
   const query = useQuery({
     queryKey: ['climate-normals', coords?.lat.toFixed(1), coords?.lon.toFixed(1)],

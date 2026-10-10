@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { LatLon } from '../core/types';
+import { toLocalIsoDate } from '../core/scoring/window';
+import type { LatLon, ScoredPlace } from '../core/types';
 import {
   countryDisplayName,
+  datedRowMeta,
   directionsUrl,
   formatDateRangeCompact,
   formatDistance,
   formatDriveTime,
   formatElevation,
+  formatHour,
   formatNights,
   formatRainAmount,
   formatSeaHeight,
@@ -15,6 +18,8 @@ import {
   formatTempBare,
   formatWetHours,
   formatWind,
+  heroSub,
+  rowMeta,
   toDisplayTemp,
   tripDirectionsUrl,
 } from './format';
@@ -277,7 +282,7 @@ describe('tripDirectionsUrl', () => {
     const link = tripDirectionsUrl(meridianChain(11));
     expect(link).toMatchObject({ includedPoints: 11, droppedPoints: 0, truncated: false });
     expect(link?.url).toContain('&origin=40,10&destination=50,10&');
-    expect(link?.url.match(/%7C/g)).toHaveLength(8); // 9 waypoints, 8 separators
+    expect(link?.url.match(/%7C/g)).toHaveLength(8);
   });
 
   it('drops the tail past the cap and says how many did not make it', () => {
@@ -337,5 +342,34 @@ describe('countryDisplayName', () => {
 
   it('returns undefined when nothing resolves', () => {
     expect(countryDisplayName({})).toBeUndefined();
+  });
+});
+
+describe('formatHour', () => {
+  it('zero-pads the hour and appends :00', () => {
+    expect(formatHour(0)).toBe('00:00');
+    expect(formatHour(7)).toBe('07:00');
+    expect(formatHour(21)).toBe('21:00');
+  });
+});
+
+describe('scored place summaries', () => {
+  const scored = {
+    distanceKm: 128.6,
+    best: { date: toLocalIsoDate(new Date()), sunshineDuration: 9 * 3600, tempMax: 21.4 },
+  } as ScoredPlace;
+
+  it('heroSub leads with the day, then sun hours and temperature', () => {
+    expect(heroSub(scored, 'c')).toBe('Today · 9.0h sun · 21°C');
+    expect(heroSub(scored, 'f')).toBe('Today · 9.0h sun · 71°F');
+  });
+
+  it('rowMeta lists sun hours, temperature and distance without a day', () => {
+    expect(rowMeta(scored, 'c', 'metric')).toBe('9.0h sun · 21°C · 129 km');
+    expect(rowMeta(scored, 'f', 'imperial')).toBe('9.0h sun · 71°F · 80 mi');
+  });
+
+  it('datedRowMeta prefixes rowMeta with the day', () => {
+    expect(datedRowMeta(scored, 'c', 'metric')).toBe('Today · 9.0h sun · 21°C · 129 km');
   });
 });

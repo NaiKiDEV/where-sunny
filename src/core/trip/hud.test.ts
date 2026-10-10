@@ -86,8 +86,8 @@ describe('deriveTripHud parked at the home stop of a loop', () => {
     );
     expect(snappedPastCursor.length).toBeGreaterThan(0);
     for (const hud of snappedPastCursor) {
-      expect(hud.progress!.directDistanceToNextKm).toBeLessThan(1); // "arrived home"
-      expect(hud.distanceToNextKm).toBeGreaterThan(50); // ...but we report stop A
+      expect(hud.progress!.directDistanceToNextKm).toBeLessThan(1);
+      expect(hud.distanceToNextKm).toBeGreaterThan(50);
     }
   });
 });
@@ -194,7 +194,7 @@ describe('deriveTripHud with the last stop skipped', () => {
     let run = startRun(LOOP_STOPS, HOME);
     run = replay(run, LOOP_STOPS, chain, travel(HOME, A.place)).run;
     run = replay(run, LOOP_STOPS, chain, travel(A.place, B.place)).run;
-    run = skipToNext(run); // "not going home yet"
+    run = skipToNext(run);
 
     const hud = deriveTripHud({ run, stops: LOOP_STOPS, chain, live: B.place });
 
@@ -253,7 +253,7 @@ describe('deriveTripHud edge frames', () => {
 
     expect(hud.stopCount).toBe(0);
     expect(hud.stopNumber).toBe(1);
-    expect(hud.noStopsLeft).toBe(false); // "no stops to drive to" is a different screen
+    expect(hud.noStopsLeft).toBe(false);
     expect(hud.nextStop).toBeNull();
     expect(hud.finalStopName).toBeNull();
   });

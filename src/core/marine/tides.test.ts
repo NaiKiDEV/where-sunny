@@ -60,8 +60,8 @@ describe('tidesForDay', () => {
 
   it('skips null gaps and still compares across them', () => {
     const heights: (number | null)[] = [...SINE_LIKE];
-    heights[7] = null; // hole right before the peak
-    heights[9] = null; // and right after
+    heights[7] = null;
+    heights[9] = null;
     heights[15] = null;
     const tides = tidesForDay(hoursFor(DATE, heights), DATE);
     expect(tides?.highs.map((h) => h.time)).toContain(`${DATE}T08:00`);
@@ -77,7 +77,7 @@ describe('tidesForDay', () => {
   });
 
   it('suppresses micro-tidal days below the range threshold', () => {
-    const mediterranean = SINE_LIKE.map((h) => h * 0.06); // 0.36 m range
+    const mediterranean = SINE_LIKE.map((h) => h * 0.06);
     expect(tidesForDay(hoursFor(DATE, mediterranean), DATE)).toBeNull();
     expect(MIN_TIDAL_RANGE_M).toBe(0.5);
     expect(NOTABLE_TIDAL_RANGE_M).toBeGreaterThan(MIN_TIDAL_RANGE_M);

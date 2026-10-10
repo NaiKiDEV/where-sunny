@@ -32,7 +32,7 @@ function describeError(err: GeolocationPositionError): string {
     case err.PERMISSION_DENIED:
       return 'Location is off - the trip view needs your position to follow along.';
     case err.POSITION_UNAVAILABLE:
-      return "Can't get a location fix right now. Trying again…";
+      return "Can't get a location fix right now. Trying again...";
     default:
       return 'Locating timed out - still trying.';
   }

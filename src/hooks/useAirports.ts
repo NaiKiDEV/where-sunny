@@ -10,7 +10,6 @@ export interface AirportsResult {
   isLoading: boolean;
 }
 
-
 function useAirportsNeeded(): boolean {
   const tier = useAppStore((s) => s.tier);
   const searchMode = useAppStore((s) => s.searchMode);
@@ -24,7 +23,6 @@ function useAirportsNeeded(): boolean {
     previewPlace !== null
   );
 }
-
 
 export function useAirports(): AirportsResult {
   const enabled = useAirportsNeeded();

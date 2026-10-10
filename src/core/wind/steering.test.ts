@@ -64,7 +64,7 @@ describe('movementBearing', () => {
     expect(movementBearing(0)).toBe(180);
   });
 
-  it('normalises into 0–360', () => {
+  it('normalises into 0-360', () => {
     expect(movementBearing(200)).toBe(20);
   });
 });

@@ -25,7 +25,6 @@ export const DAILY_VARS = [
   'wind_speed_10m_max',
 ] as const;
 
-
 export const PLACE_DAILY_VARS = [
   ...DAILY_VARS,
   'snowfall_sum',
@@ -51,7 +50,6 @@ export interface OpenMeteoDaily {
   wind_speed_10m_max?: (number | null)[];
   snowfall_sum?: (number | null)[];
   snow_depth_max?: (number | null)[];
-  
   sunrise?: (string | null)[];
   sunset?: (string | null)[];
 }
@@ -69,17 +67,14 @@ export interface FetchForecastOptions {
   timezone?: string;
 }
 
-
 function clampForecastDays(days: number): number {
   return Math.min(Math.max(1, Math.round(days)), MAX_FORECAST_DAYS);
 }
-
 
 export function forecastDaysForRange(range: DateRange, todayIso: string): number {
   const needed = daysUntilRangeStart(range, todayIso) + rangeLengthDays(range);
   return Math.min(Math.max(needed, FORECAST_DAYS), MAX_FORECAST_DAYS);
 }
-
 
 export function systemTimeZone(): string {
   try {
@@ -106,16 +101,13 @@ export function chunkArray<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-
 function optionalNum(value: number | null | undefined): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
-
 function optionalStr(value: string | null | undefined): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
-
 
 const PUBLISHED_MARKERS = [
   'sunshine_duration',
@@ -126,18 +118,15 @@ const PUBLISHED_MARKERS = [
   'weather_code',
 ] as const;
 
-
 function isPublished(daily: OpenMeteoDaily, i: number): boolean {
   return PUBLISHED_MARKERS.some((key) => typeof daily[key]?.[i] === 'number');
 }
-
 
 function publishedLength(daily: OpenMeteoDaily, total: number): number {
   let end = total;
   while (end > 0 && !isPublished(daily, end - 1)) end--;
   return end;
 }
-
 
 export function mapDaily(daily: OpenMeteoDaily): DayForecast[] {
   const time = daily.time ?? [];
@@ -146,8 +135,6 @@ export function mapDaily(daily: OpenMeteoDaily): DayForecast[] {
   for (let i = 0; i < published; i++) {
     const daylight = daily.daylight_duration?.[i] ?? 0;
     const cloud = daily.cloud_cover_mean?.[i] ?? 50;
-    
-    
     const sunshine = daily.sunshine_duration?.[i] ?? Math.max(0, daylight * (1 - cloud / 100));
     days.push({
       date: time[i],
@@ -195,7 +182,6 @@ async function fetchChunk(
   }
 }
 
-
 export async function fetchDailyForecasts(
   coords: LatLon[],
   options: FetchForecastOptions = {},
@@ -222,7 +208,6 @@ export async function fetchDailyForecasts(
 
 export interface FetchPlaceForecastOptions {
   fetchImpl?: typeof fetch;
-  
   forecastDays?: number;
   timezone?: string;
 }
@@ -237,7 +222,6 @@ export function buildPlaceForecastUrl(coord: LatLon, days = FORECAST_DAYS, timez
   });
   return `${API_BASE}?${params}`;
 }
-
 
 export async function fetchPlaceForecast(
   coord: LatLon,

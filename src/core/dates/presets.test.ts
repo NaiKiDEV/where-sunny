@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { windowDates } from '../scoring/window';
 import type { WindowId } from '../types';
-import { matchingWindow, resolveTravelRange, stayWindow, windowRange } from './presets';
+import { resolveTravelRange, stayWindow, windowRange } from './presets';
 
 const FRIDAY = new Date(2026, 6, 10, 15, 30);
 const SUNDAY = new Date(2026, 6, 12);
@@ -22,7 +22,7 @@ describe('windowRange', () => {
   it('stays in step with windowDates for every preset and weekday', () => {
     for (const id of ALL_WINDOWS) {
       for (let dow = 0; dow < 7; dow++) {
-        const now = new Date(2026, 6, 5 + dow); // 2026-07-05 is a Sunday
+        const now = new Date(2026, 6, 5 + dow);
         const dates = windowDates(id, now);
         expect(windowRange(id, now)).toEqual({
           start: dates[0],
@@ -66,30 +66,6 @@ describe('resolveTravelRange', () => {
       start: '2026-07-10',
       end: '2026-07-10',
     });
-  });
-});
-
-describe('matchingWindow', () => {
-  it('recognises each preset span as that preset', () => {
-    for (const id of ALL_WINDOWS) {
-      expect(matchingWindow(windowRange(id, FRIDAY), FRIDAY)).toBe(id);
-    }
-  });
-
-  it('returns null for a custom span', () => {
-    expect(matchingWindow({ start: '2026-08-10', end: '2026-08-24' }, FRIDAY)).toBeNull();
-  });
-
-  it('stops matching once the preset has moved on', () => {
-    const weekendRange = windowRange('weekend', FRIDAY);
-    const laterMonday = new Date(2026, 6, 13);
-    expect(matchingWindow(weekendRange, FRIDAY)).toBe('weekend');
-    expect(matchingWindow(weekendRange, laterMonday)).toBeNull();
-  });
-
-  it('returns null for a corrupt range', () => {
-    const corrupt = { start: '2026-02-30', end: '2026-03-02' };
-    expect(matchingWindow(corrupt, FRIDAY)).toBeNull();
   });
 });
 

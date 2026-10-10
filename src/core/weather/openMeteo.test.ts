@@ -60,7 +60,6 @@ describe('forecastDaysForRange', () => {
   const TODAY = '2026-08-01';
 
   it('keeps the 7-day baseline for a span that fits inside it', () => {
-    
     expect(forecastDaysForRange({ start: TODAY, end: TODAY }, TODAY)).toBe(FORECAST_DAYS);
     expect(forecastDaysForRange({ start: '2026-08-02', end: '2026-08-03' }, TODAY)).toBe(
       FORECAST_DAYS,
@@ -69,7 +68,6 @@ describe('forecastDaysForRange', () => {
   });
 
   it('widens to reach a span sitting late in the horizon', () => {
-    
     expect(forecastDaysForRange({ start: '2026-08-11', end: '2026-08-14' }, TODAY)).toBe(14);
   });
 
@@ -86,7 +84,6 @@ describe('forecastDaysForRange', () => {
   });
 
   it('measures from today for a span that already started', () => {
-    
     expect(forecastDaysForRange({ start: '2026-07-28', end: '2026-08-12' }, TODAY)).toBe(12);
   });
 
@@ -100,9 +97,6 @@ describe('forecastDaysForRange', () => {
     expect(forecastDaysForRange({ start: '2027-01-05', end: '2027-01-08' }, '2026-12-28')).toBe(12);
   });
 
-  
-  
-  
   it('requests enough days to cover every date the scorer will look for', () => {
     const ranges: DateRange[] = [
       { start: TODAY, end: TODAY },
@@ -132,7 +126,6 @@ describe('chunkArray', () => {
 });
 
 const DAYLIGHT = 52_000;
-
 
 function dailyBlock(published: number, unpublished = 0): OpenMeteoDaily {
   const total = published + unpublished;
@@ -164,8 +157,6 @@ describe('mapDaily', () => {
   });
 
   it('drops a trailing day the API has dated but not filled in', () => {
-    
-    
     const days = mapDaily(dailyBlock(15, 1));
     expect(days).toHaveLength(15);
     expect(days.at(-1)?.date).toBe('2026-08-16');
@@ -173,8 +164,6 @@ describe('mapDaily', () => {
   });
 
   it('is not fooled by the astronomical values the API still fills in', () => {
-    
-    
     const block = dailyBlock(15, 1);
     expect(block.daylight_duration?.[15]).toBe(DAYLIGHT);
     expect(block.uv_index_max?.[15]).toBe(5.9);
@@ -192,24 +181,18 @@ describe('mapDaily', () => {
   });
 
   it('keeps a day with null sunshine but real cloud, still estimating sunshine', () => {
-    
-    
     const days = mapDaily({ ...dailyBlock(2), sunshine_duration: [null, null] });
     expect(days).toHaveLength(2);
     expect(days[0].sunshineDuration).toBe(DAYLIGHT * (1 - 20 / 100));
   });
 
   it('keeps a trailing day carrying only one real reading', () => {
-    
     const days = mapDaily({ ...dailyBlock(2, 1), cloud_cover_mean: [20, 20, 90] });
     expect(days).toHaveLength(3);
     expect(days[2]).toMatchObject({ date: '2026-08-04', cloudCoverMean: 90 });
   });
 
   it('keeps an unpublished day in the middle rather than resequencing', () => {
-    
-    
-    
     const days = mapDaily({
       ...dailyBlock(3),
       sunshine_duration: [30_000, null, 30_000],
@@ -220,7 +203,7 @@ describe('mapDaily', () => {
       weather_code: [1, null, 1],
     });
     expect(days.map((d) => d.date)).toEqual(['2026-08-02', '2026-08-03', '2026-08-04']);
-    expect(days[1].cloudCoverMean).toBe(50); // the existing hard default, unchanged
+    expect(days[1].cloudCoverMean).toBe(50);
   });
 
   it('does not mutate the response it was given', () => {
@@ -262,8 +245,6 @@ describe('fetchDailyForecasts', () => {
   });
 
   it('leaves rain amount undefined when the response omits it', async () => {
-    
-    
     const fetchImpl = vi.fn().mockResolvedValue(
       jsonResponse([apiLocation({ precipitation_sum: [null, null], precipitation_hours: undefined })]),
     );
@@ -284,13 +265,10 @@ describe('fetchDailyForecasts', () => {
       .fn()
       .mockResolvedValue(jsonResponse([apiLocation({ sunshine_duration: [null, null] })]));
     const result = await fetchDailyForecasts([COORD_A], { fetchImpl });
-    
     expect(result[0][0].sunshineDuration).toBe(48_000);
   });
 
   it('trims the unpublished tail per location, keeping coordinate alignment', async () => {
-    
-    
     const fetchImpl = vi
       .fn()
       .mockResolvedValue(jsonResponse([{ daily: dailyBlock(15, 1) }, { daily: dailyBlock(16) }]));
@@ -341,9 +319,9 @@ describe('fetchDailyForecasts', () => {
     });
     const result = await fetchDailyForecasts(coords, { fetchImpl: fetchImpl as typeof fetch, batchSize: 2 });
     expect(result).toHaveLength(3);
-    expect(result[0]).toEqual([]); // failed batch → empty placeholders
+    expect(result[0]).toEqual([]);
     expect(result[1]).toEqual([]);
-    expect(result[2].length).toBeGreaterThan(0); // surviving batch intact
+    expect(result[2].length).toBeGreaterThan(0);
   });
 
   it('throws when the location count does not match', async () => {

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   daysUntilRangeStart,
   intersectRanges,
-  isDateInRange,
   isIsoDate,
   makeDateRange,
   MAX_RANGE_DAYS,
@@ -17,12 +16,12 @@ describe('isIsoDate', () => {
   it('accepts real calendar dates', () => {
     expect(isIsoDate('2026-08-10')).toBe(true);
     expect(isIsoDate('2026-12-31')).toBe(true);
-    expect(isIsoDate('2028-02-29')).toBe(true); // 2028 is a leap year
+    expect(isIsoDate('2028-02-29')).toBe(true);
   });
 
   it('rejects impossible days instead of rolling them forward', () => {
     expect(isIsoDate('2026-02-30')).toBe(false);
-    expect(isIsoDate('2027-02-29')).toBe(false); // 2027 is not a leap year
+    expect(isIsoDate('2027-02-29')).toBe(false);
     expect(isIsoDate('2026-04-31')).toBe(false);
     expect(isIsoDate('2026-13-01')).toBe(false);
     expect(isIsoDate('2026-00-10')).toBe(false);
@@ -167,21 +166,6 @@ describe('rangeDates', () => {
   it('caps a pathological range rather than allocating unboundedly', () => {
     const dates = rangeDates({ start: '2026-01-01', end: '2099-01-01' });
     expect(dates).toHaveLength(MAX_RANGE_DAYS);
-  });
-});
-
-describe('isDateInRange', () => {
-  const range = { start: '2026-08-10', end: '2026-08-24' };
-
-  it('includes both ends', () => {
-    expect(isDateInRange('2026-08-10', range)).toBe(true);
-    expect(isDateInRange('2026-08-24', range)).toBe(true);
-    expect(isDateInRange('2026-08-17', range)).toBe(true);
-  });
-
-  it('excludes dates outside', () => {
-    expect(isDateInRange('2026-08-09', range)).toBe(false);
-    expect(isDateInRange('2026-08-25', range)).toBe(false);
   });
 });
 

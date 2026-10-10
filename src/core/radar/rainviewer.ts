@@ -1,4 +1,3 @@
-
 const INDEX_URL = 'https://api.rainviewer.com/public/weather-maps.json';
 
 export const RADAR_REFRESH_MS = 5 * 60 * 1000;
@@ -76,10 +75,4 @@ export async function fetchRadarIndex(opts: FetchRadarOptions = {}): Promise<Rad
   const index = parseRadarIndex(await res.json());
   if (!index) throw new Error('RainViewer index: unexpected shape');
   return index;
-}
-
-export async function latestRadarTileUrl(opts: FetchRadarOptions = {}): Promise<string | null> {
-  const index = await fetchRadarIndex(opts);
-  const frame = latestPastFrame(index);
-  return frame ? frameTileUrl(index.host, frame) : null;
 }

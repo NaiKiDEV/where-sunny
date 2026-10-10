@@ -205,7 +205,7 @@ export function formatMonthRanges(months: number[]): string {
   const parts = ranges.map((r) =>
     r.start === r.end
       ? monthShortName(r.start)
-      : `${monthShortName(r.start)}–${monthShortName(r.end)}`,
+      : `${monthShortName(r.start)}-${monthShortName(r.end)}`,
   );
   if (parts.length === 1) return parts[0];
   return `${parts.slice(0, -1).join(', ')} & ${parts[parts.length - 1]}`;

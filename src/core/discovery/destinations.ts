@@ -36,7 +36,7 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 35.8989,
     lon: 14.5146,
     region: 'Mediterranean',
-    blurb: 'Honey-stone capital with some of Europe’s highest sunshine hours.',
+    blurb: "Honey-stone capital with some of Europe's highest sunshine hours.",
   },
   {
     name: 'Nice',
@@ -72,7 +72,7 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 32.6669,
     lon: -16.9241,
     region: 'Canary Islands & Madeira',
-    blurb: 'Madeira’s mild, sunny climate year-round.',
+    blurb: "Madeira's mild, sunny climate year-round.",
   },
   {
     name: 'Dubai',

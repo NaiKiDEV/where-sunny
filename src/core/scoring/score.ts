@@ -9,18 +9,14 @@ export const SCORE_WEIGHTS = {
   wind: 0.12,
 } as const;
 
-
 const WIND_CALM_KMH = 20;
 const WIND_STRONG_KMH = 55;
-
 
 const RAIN_TRACE_MM = 1;
 const RAIN_SOAKING_MM = 12;
 
-
 const RAIN_BRIEF_H = 1;
 const RAIN_ALL_DAY_H = 8;
-
 
 export interface ComfortPrefs {
   idealMin: number;
@@ -31,10 +27,8 @@ export const DEFAULT_COMFORT: ComfortPrefs = { idealMin: 18, idealMax: 26 };
 
 export interface ComfortPreset extends ComfortPrefs {
   id: string;
-  
   name: string;
 }
-
 
 export const ANY_COMFORT_ID = 'any';
 
@@ -45,14 +39,12 @@ export const COMFORT_PRESETS: ComfortPreset[] = [
   { id: ANY_COMFORT_ID, name: 'Any temp', idealMin: -60, idealMax: 60 },
 ];
 
-
 const COLD_SPAN = 18;
 const HOT_SPAN = 12;
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
-
 
 export function temperatureComfort(tempMax: number, prefs: ComfortPrefs = DEFAULT_COMFORT): number {
   if (Number.isNaN(tempMax)) return 0.5;
@@ -61,17 +53,14 @@ export function temperatureComfort(tempMax: number, prefs: ComfortPrefs = DEFAUL
   return clamp(1 - (tempMax - prefs.idealMax) / HOT_SPAN, 0, 1);
 }
 
-
 function ramp(value: number | undefined, none: number, full: number): number {
   if (value === undefined || !Number.isFinite(value)) return 0;
   return clamp((value - none) / (full - none), 0, 1);
 }
 
-
 export function windPenaltyFactor(windMax: number | undefined): number {
   return ramp(windMax, WIND_CALM_KMH, WIND_STRONG_KMH);
 }
-
 
 export function rainAmountPenaltyFactor(
   precipSum: number | undefined,
@@ -83,11 +72,9 @@ export function rainAmountPenaltyFactor(
   );
 }
 
-
 export function comfortTemp(day: DayForecast): number {
   return day.apparentTempMax ?? day.tempMax;
 }
-
 
 export function scoreDay(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COMFORT): number {
   const sunshineRatio =

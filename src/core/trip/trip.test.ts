@@ -10,8 +10,6 @@ import {
   stopDay,
   stopSeq,
   tripDayCount,
-  tripLegs,
-  tripTotalKm,
   type Trip,
   type TripStop,
 } from './trip';
@@ -53,14 +51,13 @@ describe('addStop / removeStop', () => {
     ['a', 'b', 'c'].forEach((k, i) => (t = addStop(t, place(k, i, i))));
     expect(t.stops.map((s) => s.seq)).toEqual([0, 1, 2]);
 
-    t = removeStop(t, 'a'); // the gap must close, not leave b at seq 1
+    t = removeStop(t, 'a');
     expect(t.stops.map((s) => s.seq)).toEqual([0, 1]);
   });
 });
 
 describe('stopSeq', () => {
   it('falls back to the array index so pre-seq saved trips order unchanged', () => {
-    
     const legacy: TripStop[] = [
       { placeKey: 'a', place: place('a', 0, 0), day: 1 },
       { placeKey: 'b', place: place('b', 1, 1), day: 1 },
@@ -80,9 +77,6 @@ describe('stopSeq', () => {
   });
 
   it('orders a half-migrated trip without dropping anything', () => {
-    
-    
-    
     const stops: TripStop[] = [
       { placeKey: 'a', place: place('a', 0, 0), day: 1 },
       { placeKey: 'b', place: place('b', 1, 1), day: 1 },
@@ -99,7 +93,7 @@ describe('days', () => {
     t = addStop(t, place('b', 1, 1));
     expect(tripDayCount(t)).toBe(1);
     t = moveStopToDay(t, 'b', 2);
-    t = addStop(t, place('c', 2, 2)); // lands on the last day (2)
+    t = addStop(t, place('c', 2, 2));
     expect(dayOf(t, 'c')).toBe(2);
   });
 
@@ -109,8 +103,8 @@ describe('days', () => {
     t = moveStopToDay(t, 'c', 2);
     expect(dayOf(t, 'c')).toBe(2);
     expect(tripDayCount(t)).toBe(2);
-    t = removeStop(t, 'a'); // day 1 still has b, no gap
-    t = removeStop(t, 'b'); // day 1 now empty -> c's day 2 compacts to day 1
+    t = removeStop(t, 'a');
+    t = removeStop(t, 'b');
     expect(stopDay(t.stops[0])).toBe(1);
     expect(tripDayCount(t)).toBe(1);
   });
@@ -135,14 +129,12 @@ describe('moveStopToDay', () => {
   });
 
   it('does not collapse a multi-day trip when a non-last stop moves out', () => {
-    
-    
     let t = trip();
     ['a', 'b'].forEach((k, i) => (t = addStop(t, place(k, i, i))));
     t = moveStopToDay(t, 'b', 2);
     expect(tripDayCount(t)).toBe(2);
 
-    t = addStop(t, place('c', 3, 3)); // day 2, alongside b
+    t = addStop(t, place('c', 3, 3));
     t = moveStopToDay(t, 'b', 3);
     expect(tripDayCount(t)).toBe(3);
     expect(dayOf(t, 'a')).toBe(1);
@@ -154,11 +146,9 @@ describe('moveStopToDay', () => {
     let t = trip();
     ['a', 'b'].forEach((k, i) => (t = addStop(t, place(k, i, i))));
     t = moveStopToDay(t, 'b', 99);
-    expect(dayOf(t, 'b')).toBe(2); // clamped to tripDayCount + 1
+    expect(dayOf(t, 'b')).toBe(2);
     expect(tripDayCount(t)).toBe(2);
 
-    
-    
     const again = moveStopToDay(t, 'b', 99);
     expect(dayOf(again, 'b')).toBe(2);
     expect(tripDayCount(again)).toBe(2);
@@ -176,8 +166,8 @@ describe('moveStopToDay', () => {
   it('lands the stop at the end of the destination day', () => {
     let t = trip();
     ['a', 'b', 'c'].forEach((k, i) => (t = addStop(t, place(k, i, i))));
-    t = moveStopToDay(t, 'a', 2); // a alone on day 2
-    t = moveStopToDay(t, 'b', 2); // b joins it, behind a
+    t = moveStopToDay(t, 'a', 2);
+    t = moveStopToDay(t, 'b', 2);
     expect(keys(orderedStops(t))).toEqual(['c', 'a', 'b']);
   });
 
@@ -224,12 +214,11 @@ describe('moveStopWithinDay', () => {
     t = moveStopToDay(t, 'd', 2);
     expect(keys(orderedStops(t))).toEqual(['a', 'b', 'c', 'd']);
 
-    t = moveStopWithinDay(t, 'd', -1); // swap within day 2 only
+    t = moveStopWithinDay(t, 'd', -1);
     expect(keys(orderedStops(t))).toEqual(['a', 'b', 'd', 'c']);
     expect(dayOf(t, 'a')).toBe(1);
     expect(dayOf(t, 'b')).toBe(1);
 
-    
     expect(moveStopWithinDay(t, 'd', -1)).toBe(t);
   });
 
@@ -244,37 +233,9 @@ describe('moveStopWithinDay', () => {
   });
 });
 
-describe('tripLegs / tripTotalKm', () => {
-  it('includes the origin leg and sums consecutive distances', () => {
-    let t = trip({ origin: { lat: 0, lon: 0, label: 'Home' } });
-    t = addStop(t, place('a', 0, 1, 'A'));
-    t = addStop(t, place('b', 0, 2, 'B'));
-    const legs = tripLegs(t);
-    expect(legs.map((l) => `${l.from}→${l.to}`)).toEqual(['Home→A', 'A→B']);
-    expect(tripTotalKm(t)).toBeCloseTo(legs[0].km + legs[1].km, 5);
-    expect(tripTotalKm(t)).toBeGreaterThan(0);
-  });
-
-  it('omits the origin leg when there is no origin', () => {
-    let t = trip();
-    t = addStop(t, place('a', 0, 1, 'A'));
-    t = addStop(t, place('b', 0, 2, 'B'));
-    expect(tripLegs(t)).toHaveLength(1);
-  });
-
-  it('follows a within-day reorder', () => {
-    let t = trip({ origin: { lat: 0, lon: 0, label: 'Home' } });
-    t = addStop(t, place('a', 0, 1, 'A'));
-    t = addStop(t, place('b', 0, 2, 'B'));
-    t = moveStopWithinDay(t, 'b', -1);
-    expect(tripLegs(t).map((l) => `${l.from}→${l.to}`)).toEqual(['Home→B', 'B→A']);
-  });
-});
-
 describe('orderByProximity', () => {
   it('greedily visits the nearest next stop from the origin', () => {
     let t = trip({ origin: { lat: 0, lon: 0, label: 'Home' } });
-    
     t = addStop(t, place('far', 0, 10, 'Far'));
     t = addStop(t, place('near', 0, 1, 'Near'));
     t = addStop(t, place('mid', 0, 5, 'Mid'));
@@ -296,19 +257,16 @@ describe('orderByProximity', () => {
     t = addStop(t, place('mid', 0, 5));
     t = moveStopToDay(t, 'near', 2);
     t = moveStopToDay(t, 'far', 2);
-    
     expect(keys(orderedStops(orderByProximity(t)))).toEqual(['mid', 'near', 'far']);
   });
 
   it('keeps excluded stops but never routes through them', () => {
     let t = trip({ origin: { lat: 0, lon: 0, label: 'Home' } });
-    t = addStop(t, place('banned', 0, 1)); // nearest, but hidden from the user
+    t = addStop(t, place('banned', 0, 1));
     t = addStop(t, place('far', 0, 10));
     t = addStop(t, place('mid', 0, 5));
 
     const optimized = orderByProximity(t, (s) => s.placeKey !== 'banned');
-    
-    
     expect(keys(orderedStops(optimized))).toEqual(['mid', 'far', 'banned']);
     expect(optimized.stops).toHaveLength(3);
   });

@@ -1,17 +1,13 @@
 import type { ScorePartId } from './explain';
 import { SCORE_WEIGHTS } from './score';
 
-
 export const SCORE_NORM = SCORE_WEIGHTS.sun + SCORE_WEIGHTS.temp;
 
 export interface ScoreModelRevision {
   version: number;
-  
   date: string;
-  
   summary: string;
 }
-
 
 export const SCORE_MODEL_REVISIONS: ScoreModelRevision[] = [
   {
@@ -28,7 +24,6 @@ export const SCORE_MODEL_REVISIONS: ScoreModelRevision[] = [
   },
 ];
 
-
 export const CURRENT_SCORE_MODEL = SCORE_MODEL_REVISIONS[SCORE_MODEL_REVISIONS.length - 1];
 
 export const SCORE_MODEL_VERSION = CURRENT_SCORE_MODEL.version;
@@ -38,17 +33,13 @@ export type FactorDirection = 'boost' | 'penalty';
 export interface ScoreFactor {
   id: ScorePartId;
   direction: FactorDirection;
-  
   influence: number;
-  
   blurb: string;
 }
-
 
 function influenceOf(weight: number): number {
   return Math.round((weight / SCORE_NORM) * 100);
 }
-
 
 const FACTOR_COPY: Record<ScorePartId, { direction: FactorDirection; weight: number; blurb: string }> = {
   sun: {
@@ -85,7 +76,6 @@ const FACTOR_COPY: Record<ScorePartId, { direction: FactorDirection; weight: num
     blurb: 'Average cloud cover across the day - a gentle nudge on top of the sunshine reading.',
   },
 };
-
 
 export const SCORE_FACTORS: ScoreFactor[] = (Object.keys(FACTOR_COPY) as ScorePartId[])
   .map((id) => ({

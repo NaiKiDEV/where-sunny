@@ -73,7 +73,7 @@ describe('bannedCountries', () => {
   describe('codeOf', () => {
     it('prefers countryCode, falls back to country, uppercases and trims', () => {
       expect(codeOf({ countryCode: 'fr', country: 'France' })).toBe('FR');
-      expect(codeOf({ country: 'lt' })).toBe('LT'); // bundled cities carry the code in `country`
+      expect(codeOf({ country: 'lt' })).toBe('LT');
       expect(codeOf({ country: ' pl ' })).toBe('PL');
       expect(codeOf({})).toBe('');
     });
@@ -104,7 +104,7 @@ describe('bannedCountries', () => {
 
     it('blocks a user code on both a city place and a geocoded place', () => {
       const codes = effectiveBannedCodes(['FR']);
-      expect(isEffectivelyBanned({ country: 'FR' }, codes)).toBe(true); // bundled city
+      expect(isEffectivelyBanned({ country: 'FR' }, codes)).toBe(true);
       expect(isEffectivelyBanned({ countryCode: 'FR', country: 'France' }, codes)).toBe(true);
     });
 

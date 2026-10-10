@@ -45,7 +45,7 @@ describe('buildPlaceForecastUrl', () => {
     expect(url).toContain('timezone=auto');
   });
 
-  it('encodes an explicit horizon and timezone, clamping days to 1–16', () => {
+  it('encodes an explicit horizon and timezone, clamping days to 1-16', () => {
     expect(buildPlaceForecastUrl(COORD, 16, 'Europe/Vilnius')).toContain('forecast_days=16');
     expect(buildPlaceForecastUrl(COORD, 16, 'Europe/Vilnius')).toContain('timezone=Europe%2FVilnius');
     expect(buildPlaceForecastUrl(COORD, 99)).toContain('forecast_days=16');

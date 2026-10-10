@@ -6,24 +6,19 @@ import {
   type ScoreableDay,
   searchWindows,
   toDayNumber,
+  toScoreableDays,
 } from './windowSearch';
 
-
-
-
-export interface DateRange {
+export interface WindowRange {
   startDate: string;
   endDate: string;
 }
 
-
 export interface RankablePlace<TPlace> {
-  
   key: string;
   place: TPlace;
   days: BestWindowEntry[];
 }
-
 
 export interface RankableForecastPlace<TPlace> {
   key: string;
@@ -31,17 +26,12 @@ export interface RankableForecastPlace<TPlace> {
   days: DayForecast[];
 }
 
-
 export interface RangeCoverage {
-  
   requestedDays: number;
-  
   coveredDays: number;
-  
   firstCoveredDate: string | null;
   lastCoveredDate: string | null;
 }
-
 
 export type RangeCoverageStatus =
   | 'covered'
@@ -50,13 +40,11 @@ export type RangeCoverageStatus =
   | 'beyond-forecast'
   | 'uncovered';
 
-
 export type UnrankedReason = 'no-data' | 'no-window' | 'below-floor';
 
 export interface RankedWindow<TPlace> {
   key: string;
   place: TPlace;
-  
   window: BestWindowResult;
   coverage: RangeCoverage;
 }
@@ -69,21 +57,12 @@ export interface UnrankedPlace<TPlace> {
 }
 
 export interface WindowRanking<TPlace> {
-  
-  range: DateRange;
-  
+  range: WindowRange;
   entries: RankedWindow<TPlace>[];
-  
   unranked: UnrankedPlace<TPlace>[];
-  
   coverage: RangeCoverage;
   status: RangeCoverageStatus;
 }
-
-
-
-
-
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -95,25 +74,21 @@ function isScoreable(entry: BestWindowEntry): boolean {
   return entry.score !== null && Number.isFinite(entry.score) && isIsoDate(entry.date);
 }
 
-
-function normalizeRange(range: DateRange): DateRange | null {
+function normalizeRange(range: WindowRange): WindowRange | null {
   if (!isIsoDate(range.startDate) || !isIsoDate(range.endDate)) return null;
   return range.startDate <= range.endDate
     ? { startDate: range.startDate, endDate: range.endDate }
     : { startDate: range.endDate, endDate: range.startDate };
 }
 
-
-function scoreableInRange(entries: BestWindowEntry[], range: DateRange): ScoreableDay[] {
-  const sorted = entries
-    .filter(
+function scoreableInRange(entries: BestWindowEntry[], range: WindowRange): ScoreableDay[] {
+  const sorted = toScoreableDays(
+    entries.filter(
       (entry) => isScoreable(entry) && entry.date >= range.startDate && entry.date <= range.endDate,
-    )
-    .map((entry) => ({ date: entry.date, score: entry.score!, dayNumber: toDayNumber(entry.date) }))
-    .sort((a, b) => a.dayNumber - b.dayNumber);
+    ),
+  );
   return sorted.filter((day, index) => index === 0 || day.date !== sorted[index - 1].date);
 }
-
 
 function forecastBounds<TPlace>(places: RankablePlace<TPlace>[]): {
   first: string | null;
@@ -142,7 +117,7 @@ function coverageOf(days: { date: string }[], requestedDays: number): RangeCover
 
 function coverageStatus(
   coverage: RangeCoverage,
-  range: DateRange,
+  range: WindowRange,
   bounds: { first: string | null; last: string | null },
 ): RangeCoverageStatus {
   if (coverage.coveredDays > 0) {
@@ -153,7 +128,6 @@ function coverageStatus(
   return 'uncovered';
 }
 
-
 export function compareRankedWindows(a: RankedWindow<unknown>, b: RankedWindow<unknown>): number {
   if (a.window.avgScore !== b.window.avgScore) return b.window.avgScore - a.window.avgScore;
   if (a.window.length !== b.window.length) return b.window.length - a.window.length;
@@ -161,10 +135,9 @@ export function compareRankedWindows(a: RankedWindow<unknown>, b: RankedWindow<u
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 }
 
-
 export function rankWindows<TPlace>(
   places: RankablePlace<TPlace>[],
-  range: DateRange,
+  range: WindowRange,
   lengths: number[] = DEFAULT_WINDOW_LENGTHS,
 ): WindowRanking<TPlace> {
   const normalized = normalizeRange(range);
@@ -222,10 +195,9 @@ export function rankWindows<TPlace>(
   };
 }
 
-
 export function rankForecastWindows<TPlace>(
   places: RankableForecastPlace<TPlace>[],
-  range: DateRange,
+  range: WindowRange,
   prefs: ComfortPrefs = DEFAULT_COMFORT,
   lengths: number[] = DEFAULT_WINDOW_LENGTHS,
 ): WindowRanking<TPlace> {

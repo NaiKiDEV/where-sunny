@@ -14,7 +14,6 @@ export interface PinnedPlacesResult {
   isLoading: boolean;
 }
 
-
 export function usePinnedPlaces(): PinnedPlacesResult {
   const pinned = useAppStore((s) => s.pinned);
   const origin = useAppStore((s) => s.origin);
@@ -24,10 +23,6 @@ export function usePinnedPlaces(): PinnedPlacesResult {
 
   const { dates, forecastDays } = useTravelDates(timeWindow);
 
-  
-  
-  
-  
   const pinKeys = pinned.map((p) => p.key).join(',');
   const forecastQuery = useQuery({
     queryKey: forecastQueryKey('forecasts-pins', [pinKeys], forecastDays),
@@ -36,10 +31,8 @@ export function usePinnedPlaces(): PinnedPlacesResult {
     queryFn: () => fetchDailyForecasts(pinned, { days: forecastDays }),
   });
 
-  const { codes, isBanned } = useBannedFilter();
+  const { isBanned } = useBannedFilter();
 
-  
-  
   const pinnedScored = useMemo(() => {
     if (!forecastQuery.data) return [];
     const scored: ScoredPlace[] = [];
@@ -48,9 +41,8 @@ export function usePinnedPlaces(): PinnedPlacesResult {
       const result = scorePlace({ place, distanceKm }, forecastQuery.data[i], dates, comfort);
       if (result) scored.push(result);
     });
-    return scored.filter((p) => !isBanned(p.place)); // user's own order, not score order
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forecastQuery.data, pinned, origin, dates, comfort, codes]);
+    return scored.filter((p) => !isBanned(p.place));
+  }, [forecastQuery.data, pinned, origin, dates, comfort, isBanned]);
 
   return { pinnedScored, isLoading: pinned.length > 0 && forecastQuery.isLoading };
 }

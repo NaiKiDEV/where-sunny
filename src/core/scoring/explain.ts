@@ -17,24 +17,18 @@ export type ScorePartId = 'sun' | 'warmth' | 'cloud' | 'rain' | 'rainAmount' | '
 
 export interface ScorePart {
   id: ScorePartId;
-  
   points: number;
-  
   maxPoints: number;
 }
 
 export interface ScoreBreakdown {
   parts: ScorePart[];
-  
   score: number;
-  
   raw: number;
-  
   isCapped: boolean;
   sunshineRatio: number;
   comfort: number;
 }
-
 
 export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COMFORT): ScoreBreakdown {
   const sunshineRatio =
@@ -56,8 +50,6 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
     },
   ];
 
-  
-  
   if (day.precipSum !== undefined || day.precipHours !== undefined) {
     floats.push({
       id: 'rainAmount',
@@ -68,8 +60,6 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
     });
   }
 
-  
-  
   if (day.windMax !== undefined) {
     floats.push({
       id: 'wind',
@@ -84,14 +74,11 @@ export function explainScore(day: DayForecast, prefs: ComfortPrefs = DEFAULT_COM
 
   const parts: ScorePart[] = floats.map((f) => ({
     id: f.id,
-    
-    
     points: Math.round(f.value) || 0,
     maxPoints: Math.round(f.max),
   }));
 
   if (!isCapped) {
-    
     let diff = score - parts.reduce((sum, p) => sum + p.points, 0);
     const byRemainder = floats
       .map((f, i) => ({ i, remainder: f.value - Math.round(f.value) }))

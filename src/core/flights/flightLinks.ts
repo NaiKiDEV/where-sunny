@@ -1,16 +1,15 @@
-
 export type CabinClass = 'economy' | 'premium-economy' | 'business' | 'first';
 export type FlightProvider = 'google' | 'skyscanner' | 'kayak';
 
 export interface FlightQuery {
   origin: string;
   destination: string;
-  departDate: string; // ISO 'YYYY-MM-DD'
-  returnDate?: string; // ISO 'YYYY-MM-DD'; presence = round-trip
-  adults?: number; // default 1
-  cabin?: CabinClass; // default 'economy'
-  currency?: string; // ISO 4217, optional (Google/Skyscanner)
-  market?: string; // ISO 3166-1 alpha-2, optional (Skyscanner)
+  departDate: string;
+  returnDate?: string;
+  adults?: number;
+  cabin?: CabinClass;
+  currency?: string;
+  market?: string;
 }
 
 export interface FlightLink {

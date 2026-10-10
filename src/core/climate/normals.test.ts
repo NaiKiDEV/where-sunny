@@ -190,15 +190,15 @@ describe('monthScore / bestMonths', () => {
 
 describe('formatMonthRanges', () => {
   it('collapses consecutive months into ranges', () => {
-    expect(formatMonthRanges([6, 7, 8])).toBe('Jun–Aug');
-    expect(formatMonthRanges([5, 6, 9])).toBe('May–Jun & Sep');
+    expect(formatMonthRanges([6, 7, 8])).toBe('Jun-Aug');
+    expect(formatMonthRanges([5, 6, 9])).toBe('May-Jun & Sep');
     expect(formatMonthRanges([4])).toBe('Apr');
     expect(formatMonthRanges([])).toBe('');
   });
 
-  it('wraps a December–January run across the new year', () => {
-    expect(formatMonthRanges([1, 11, 12])).toBe('Nov–Jan');
-    expect(formatMonthRanges([1, 2, 7, 12])).toBe('Jul & Dec–Feb');
+  it('wraps a December-January run across the new year', () => {
+    expect(formatMonthRanges([1, 11, 12])).toBe('Nov-Jan');
+    expect(formatMonthRanges([1, 2, 7, 12])).toBe('Jul & Dec-Feb');
   });
 });
 

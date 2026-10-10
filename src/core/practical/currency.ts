@@ -1,4 +1,3 @@
-
 import { COUNTRY_CURRENCY } from '../currency';
 
 const API_URL = 'https://api.frankfurter.dev/v1/latest';

@@ -1,4 +1,3 @@
-
 import { haversineKm } from '../geo';
 import { MIN_AVG_SCORE } from '../outlook/windowSearch';
 import { estimatedDriveKm, estimatedDriveMinutes } from '../routing/estimate';

@@ -4,24 +4,18 @@ import type { DateRange } from '../dates/range';
 import { normalizeDateRange } from '../dates/range';
 import type { Place } from '../types';
 
-
 export const MAX_WATCHLIST = 12;
 
-
 export interface WatchEntry {
-  
   id: string;
-  
   place: Place;
   range: DateRange;
-  
   createdAt: string;
 }
 
 export function watchEntryId(placeKey: string, range: DateRange): string {
   return `${placeKey}|${range.start}|${range.end}`;
 }
-
 
 export function createWatchEntry(
   place: Place,
@@ -33,7 +27,6 @@ export function createWatchEntry(
   return { id: watchEntryId(place.key, normalized), place, range: normalized, createdAt };
 }
 
-
 export function isWatchEntry(value: unknown): value is WatchEntry {
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as Partial<WatchEntry>;
@@ -42,7 +35,6 @@ export function isWatchEntry(value: unknown): value is WatchEntry {
   if (typeof entry.place.key !== 'string') return false;
   return normalizeDateRange(entry.range) !== null;
 }
-
 
 export function hasEnteredHorizon(
   entry: WatchEntry,
@@ -53,11 +45,9 @@ export function hasEnteredHorizon(
   return status === 'within' || status === 'partial';
 }
 
-
 export function isPastWatch(entry: WatchEntry, todayIso: string): boolean {
   return entry.range.end < todayIso;
 }
-
 
 export function sortWatchlist(entries: readonly WatchEntry[]): WatchEntry[] {
   return [...entries].sort(
@@ -65,7 +55,6 @@ export function sortWatchlist(entries: readonly WatchEntry[]): WatchEntry[] {
       a.range.start.localeCompare(b.range.start) || a.place.name.localeCompare(b.place.name),
   );
 }
-
 
 export function addToWatchlist(
   entries: readonly WatchEntry[],
@@ -83,11 +72,9 @@ export function removeFromWatchlist(entries: readonly WatchEntry[], id: string):
   return entries.filter((e) => e.id !== id);
 }
 
-
 export function prunePastWatches(entries: readonly WatchEntry[], todayIso: string): WatchEntry[] {
   return entries.filter((e) => !isPastWatch(e, todayIso));
 }
-
 
 export function watchesInHorizon(
   entries: readonly WatchEntry[],
@@ -96,7 +83,6 @@ export function watchesInHorizon(
 ): WatchEntry[] {
   return sortWatchlist(entries.filter((e) => hasEnteredHorizon(e, todayIso, horizonDays)));
 }
-
 
 export function sanitizeWatchlist(value: unknown): WatchEntry[] {
   if (!Array.isArray(value)) return [];

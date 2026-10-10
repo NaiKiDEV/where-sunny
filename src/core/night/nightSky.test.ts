@@ -63,7 +63,7 @@ describe('moonPhaseLabel', () => {
 });
 
 describe('nightSkyOutlook', () => {
-  const lowLat = { lat: 38, lon: 23 }; // 1-hour twilight trim
+  const lowLat = { lat: 38, lon: 23 };
 
   it('finds a clear window that crosses midnight', () => {
     const hours = buildNight(
@@ -73,7 +73,7 @@ describe('nightSkyOutlook', () => {
     );
     const outlook = nightSkyOutlook(hours, '2026-08-12', lowLat);
     expect(outlook.clearWindow).toEqual({ from: 22, to: 2 });
-    expect(outlook.avgCloudCover).toBe(49); // mean of the 8 trimmed dark hours
+    expect(outlook.avgCloudCover).toBe(49);
   });
 
   it('rates a long clear window on a new-moon night as great (2026-08-12 total solar eclipse)', () => {

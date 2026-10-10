@@ -3,7 +3,6 @@ import { haversineKm } from '../geo';
 import type { LatLon } from '../types';
 import { tripProgress } from './progress';
 
-
 const EAST_LEG: LatLon[] = [
   { lat: 0, lon: 0 },
   { lat: 0, lon: 2 },
@@ -50,17 +49,11 @@ describe('tripProgress', () => {
     expect(p.legIndex).toBe(0);
     expect(p.projected.lon).toBeCloseTo(2, 6);
     expect(p.alongLegKm).toBeCloseTo(p.legKm, 5);
-    
-    
-    
-    
     expect(p.distanceToNextKm).toBeCloseTo(0, 6);
     expect(p.directDistanceToNextKm).toBeGreaterThan(100);
   });
 
   it('reports the direct distance to the next vertex independently of the projection', () => {
-    
-    
     const p = tripProgress({ lat: 0.5, lon: 1 }, EAST_LEG)!;
     expect(p.distanceToNextKm).toBeCloseTo(p.legKm / 2, 5);
     expect(p.directDistanceToNextKm).toBeGreaterThan(p.distanceToNextKm);
@@ -68,40 +61,33 @@ describe('tripProgress', () => {
   });
 
   describe('minLegIndex', () => {
-    
-    
     const LOOP: LatLon[] = [
-      { lat: 0, lon: 0 }, // Home (anchor)
-      { lat: 0, lon: 1 }, // A
-      { lat: 1, lon: 1 }, // B
-      { lat: 0, lon: 0 }, // Home again
+      { lat: 0, lon: 0 },
+      { lat: 0, lon: 1 },
+      { lat: 1, lon: 1 },
+      { lat: 0, lon: 0 },
     ];
 
     it('snaps a driver still parked at home onto the closing leg of a loop', () => {
-      
-      
       const p = tripProgress({ lat: 0.0003, lon: 0.0003 }, LOOP)!;
       expect(p.legIndex).toBe(2);
       expect(p.nextVertexIndex).toBe(3);
-      expect(p.directDistanceToNextKm).toBeLessThan(0.1); // reads as "arrived home"
+      expect(p.directDistanceToNextKm).toBeLessThan(0.1);
     });
 
     it('cannot save the loop start on its own - that is the run cursor guard job', () => {
-      
-      
       const p = tripProgress({ lat: 0.0003, lon: 0.0003 }, LOOP, 0)!;
       expect(p.legIndex).toBe(2);
     });
 
     it('never picks a leg before minLegIndex, even when a nearer one exists', () => {
-      
       const atStopA: LatLon = { lat: 0, lon: 1 };
-      expect(tripProgress(atStopA, LOOP)!.legIndex).toBe(0); // unconstrained: perfect fit on leg 0
+      expect(tripProgress(atStopA, LOOP)!.legIndex).toBe(0);
 
       const p = tripProgress(atStopA, LOOP, 2)!;
       expect(p.legIndex).toBe(2);
       expect(p.nextVertexIndex).toBe(3);
-      expect(p.offRouteKm).toBeGreaterThan(1); // honest: we are well off the closing leg
+      expect(p.offRouteKm).toBeGreaterThan(1);
     });
 
     it('clamps an out-of-range minLegIndex into the available leg range', () => {
@@ -112,21 +98,20 @@ describe('tripProgress', () => {
 
   it('selects the nearest-perpendicular of three segments (leg 1 wins over leg 0)', () => {
     const chain: LatLon[] = [
-      { lat: 0, lon: 0 }, // leg 0: east
-      { lat: 0, lon: 1 }, // leg 1: north
-      { lat: 1, lon: 1 }, // leg 2: east
+      { lat: 0, lon: 0 },
+      { lat: 0, lon: 1 },
+      { lat: 1, lon: 1 },
       { lat: 1, lon: 2 },
     ];
     const p = tripProgress({ lat: 0.5, lon: 1.05 }, chain)!;
     expect(p.legIndex).toBe(1);
     expect(p.nextVertexIndex).toBe(2);
     expect(p.projected.lat).toBeCloseTo(0.5, 5);
-    expect(p.bearingToNextDeg).toBeCloseTo(0, 1); // heading north toward vertex 2
+    expect(p.bearingToNextDeg).toBeCloseTo(0, 1);
   });
 
   it('reports a plausible off-route distance for a point beside the route', () => {
     const p = tripProgress({ lat: 1, lon: 1 }, EAST_LEG)!;
-    
     expect(p.offRouteKm).toBeGreaterThan(100);
     expect(p.offRouteKm).toBeLessThan(120);
   });

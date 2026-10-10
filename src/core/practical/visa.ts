@@ -1,4 +1,3 @@
-
 const ISO2_RE = /^[A-Z]{2}$/;
 
 export type VisaCategory = 'vf' | 'voa' | 'ev' | 'eta' | 'vr' | 'na';
@@ -14,28 +13,6 @@ export interface VisaSummary {
 }
 
 const CATEGORIES: ReadonlySet<string> = new Set(['vf', 'voa', 'ev', 'eta', 'vr', 'na']);
-
-export function parseCsvRequirement(raw: string): VisaRequirement | null {
-  const value = raw.trim().toLowerCase();
-  if (value === '-1') return null;
-  if (/^\d+$/.test(value)) return { cat: 'vf', days: Number(value) };
-  switch (value) {
-    case 'visa free':
-      return { cat: 'vf' };
-    case 'visa on arrival':
-      return { cat: 'voa' };
-    case 'e-visa':
-      return { cat: 'ev' };
-    case 'eta':
-      return { cat: 'eta' };
-    case 'visa required':
-      return { cat: 'vr' };
-    case 'no admission':
-      return { cat: 'na' };
-    default:
-      throw new Error(`Unexpected visa requirement "${raw}"`);
-  }
-}
 
 function isVisaRequirement(value: unknown): value is VisaRequirement {
   if (typeof value !== 'object' || value === null) return false;
@@ -106,7 +83,7 @@ async function fetchVisaSummary(
 ): Promise<VisaSummary | null> {
   const dir = baseUrl ?? `${import.meta.env.BASE_URL}data/visa/`;
   const res = await fetchImpl(`${dir}${code}.json`);
-  if (res.status === 404) return null; // passport not in the dataset - stay silent
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Failed to load visa data: HTTP ${res.status}`);
   return parseVisaFile(await res.json());
 }

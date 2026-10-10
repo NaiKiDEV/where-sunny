@@ -83,7 +83,7 @@ export function clampExtract(extract: string, maxChars = MAX_EXTRACT_CHARS): str
   if (text.length <= maxChars) return text;
   const cut = text.slice(0, maxChars);
   const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'));
-  return lastStop > 0 ? cut.slice(0, lastStop + 1) : `${cut.trimEnd()}…`;
+  return lastStop > 0 ? cut.slice(0, lastStop + 1) : `${cut.trimEnd()}...`;
 }
 
 function toGuide(

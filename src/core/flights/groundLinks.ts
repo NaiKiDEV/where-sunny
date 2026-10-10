@@ -1,4 +1,3 @@
-
 export const GROUND_LINK_MAX_KM = 800;
 
 const ROME2RIO_BASE = 'https://www.rome2rio.com/map';

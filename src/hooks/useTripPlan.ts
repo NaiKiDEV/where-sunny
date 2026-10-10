@@ -11,7 +11,7 @@ import { useTravelDates } from './useTravelDates';
 
 export interface StopInsight {
   plan: StopPlan;
-  sunrise?: string; // clock on the assigned day
+  sunrise?: string;
   sunset?: string;
   seaTempC?: number;
 }
@@ -22,21 +22,16 @@ export interface TripPlan {
   error: Error | null;
 }
 
-
 export function useTripPlan(trip: Trip | null): TripPlan {
   const comfort = useAppStore((s) => s.comfort);
   const stops = trip?.stops ?? [];
   const keyPart = stops.map((s) => s.placeKey).join(',');
-  
-  
   const coords = stops.map((s) => ({
     lat: s.place.lat,
     lon: s.place.lon,
     elevation: s.place.elevation,
   }));
 
-  
-  
   const { dates, forecastDays } = useTravelDates('week');
 
   const forecastQuery = useQuery({
@@ -45,7 +40,6 @@ export function useTripPlan(trip: Trip | null): TripPlan {
     queryFn: () => fetchTripForecasts(coords, { days: forecastDays }),
   });
 
-  
   const seaQuery = useQuery({
     queryKey: ['trip-sea', keyPart],
     enabled: stops.length > 0,
@@ -59,8 +53,6 @@ export function useTripPlan(trip: Trip | null): TripPlan {
     const plans = planTrip(stops, scoredByStop, dates);
     plans.forEach((plan, i) => {
       const forecast = forecastQuery.data![i];
-      
-      
       const sea = seaQuery.data?.[i];
       map.set(plan.placeKey, {
         plan,
@@ -70,7 +62,6 @@ export function useTripPlan(trip: Trip | null): TripPlan {
       });
     });
     return map;
-    
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forecastQuery.data, seaQuery.data, comfort, dates, keyPart]);
 

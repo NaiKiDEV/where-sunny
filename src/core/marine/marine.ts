@@ -1,4 +1,3 @@
-
 import type { LatLon } from '../types';
 
 const MARINE_BASE = 'https://marine-api.open-meteo.com/v1/marine';
@@ -14,24 +13,21 @@ const WAVE_CALM_BELOW_M = 0.5;
 const WAVE_ROUGH_ABOVE_M = 1.25;
 
 export interface MarineDay {
-  date: string; // YYYY-MM-DD
-  seaTempMax: number | null; // °C, null where the model has no sea
-  waveHeightMax: number | null; // metres, significant wave height
+  date: string;
+  seaTempMax: number | null;
+  waveHeightMax: number | null;
 }
 
 export interface SeaLevelHour {
-  time: string; // destination-local ISO minute time, e.g. '2026-07-16T14:00'
-  height: number | null; // metres relative to mean sea level, null inland
+  time: string;
+  height: number | null;
 }
-
 
 export interface MarineDaySeries extends Array<MarineDay> {
   seaLevels?: SeaLevelHour[];
 }
 
-
 export type SwimBand = 'cold' | 'fresh' | 'pleasant' | 'warm';
-
 
 export type WaveComfort = 'calm' | 'moderate' | 'rough';
 
@@ -39,7 +35,6 @@ export interface FetchMarineOptions {
   fetchImpl?: typeof fetch;
   days?: number;
   timezone?: string;
-  
   includeSeaLevel?: boolean;
 }
 
@@ -55,7 +50,6 @@ export function waveComfort(waveHeightM: number): WaveComfort {
   if (waveHeightM <= WAVE_ROUGH_ABOVE_M) return 'moderate';
   return 'rough';
 }
-
 
 export function isLikelyCoastal(place: { elevation?: number }): boolean {
   return place.elevation === undefined || place.elevation <= MAX_COASTAL_ELEVATION_M;
@@ -105,7 +99,6 @@ export function parseMarineDaily(json: unknown): MarineDay[] {
     .filter((day) => day.date !== '');
 }
 
-
 export function parseSeaLevelHours(json: unknown): SeaLevelHour[] {
   const hourly = (json as MarineDailyJson).hourly ?? {};
   return (hourly.time ?? [])
@@ -115,7 +108,6 @@ export function parseSeaLevelHours(json: unknown): SeaLevelHour[] {
     }))
     .filter((hour) => hour.time !== '');
 }
-
 
 export async function fetchMarineDaily(
   coord: LatLon,
@@ -136,7 +128,6 @@ export async function fetchMarineDaily(
   return parsed;
 }
 
-
 export function buildMarineUrl(coords: LatLon[]): string {
   const params = new URLSearchParams({
     latitude: coords.map((c) => c.lat.toFixed(3)).join(','),
@@ -152,12 +143,10 @@ export function parseSeaTemp(json: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-
 export function parseSeaTemps(json: unknown, count: number): (number | null)[] {
   const locations = (Array.isArray(json) ? json : [json]) as unknown[];
   return Array.from({ length: count }, (_, i) => parseSeaTemp(locations[i]));
 }
-
 
 export type SeaTempProbe = LatLon & { elevation?: number };
 
@@ -185,7 +174,6 @@ async function probeSeparately(
   );
   return settled.map((r) => (r.status === 'fulfilled' ? r.value : null));
 }
-
 
 export async function fetchSeaTemps(
   coords: SeaTempProbe[],

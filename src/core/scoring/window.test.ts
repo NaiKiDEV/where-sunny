@@ -38,7 +38,7 @@ describe('windowDates', () => {
   it('every window fits inside the 7-day forecast horizon', () => {
     for (const id of ['today', 'tomorrow', 'weekend', 'week'] as const) {
       for (let dow = 0; dow < 7; dow++) {
-        const now = new Date(2026, 6, 5 + dow); // 2026-07-05 is a Sunday
+        const now = new Date(2026, 6, 5 + dow);
         const horizon = windowDates('week', now);
         for (const date of windowDates(id, now)) {
           expect(horizon).toContain(date);
@@ -75,7 +75,7 @@ describe('windowRange', () => {
   it('agrees with windowDates for every preset and weekday', () => {
     for (const id of ['today', 'tomorrow', 'weekend', 'week'] as const) {
       for (let dow = 0; dow < 7; dow++) {
-        const now = new Date(2026, 6, 5 + dow); // 2026-07-05 is a Sunday
+        const now = new Date(2026, 6, 5 + dow);
         const dates = windowDates(id, now);
         const range = windowRange(id, now);
         expect(range.start).toBe(dates[0]);

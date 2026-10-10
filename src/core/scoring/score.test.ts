@@ -23,7 +23,7 @@ function day(overrides: Partial<DayForecast> = {}): DayForecast {
 }
 
 describe('temperatureComfort', () => {
-  it('is 1 across the 18–26 °C plateau', () => {
+  it('is 1 across the 18-26 °C plateau', () => {
     expect(temperatureComfort(18)).toBe(1);
     expect(temperatureComfort(22)).toBe(1);
     expect(temperatureComfort(26)).toBe(1);
@@ -91,7 +91,7 @@ describe('scoreDay', () => {
     expect(score).toBeGreaterThanOrEqual(0);
   });
 
-  it('stays within 0–100', () => {
+  it('stays within 0-100', () => {
     for (let cloud = 0; cloud <= 100; cloud += 25) {
       for (let rain = 0; rain <= 100; rain += 25) {
         const score = scoreDay(day({ cloudCoverMean: cloud, precipProbMax: rain }));
@@ -102,12 +102,10 @@ describe('scoreDay', () => {
   });
 
   it('scores identically when enriched fields are absent (backward compatible)', () => {
-    
     expect(scoreDay(day({ tempMax: 22 }))).toBe(scoreDay(day({ tempMax: 22, windMax: 5 })));
   });
 
   it('reads feels-like temperature for comfort when present', () => {
-    
     const dryBulbComfortable = scoreDay(day({ tempMax: 20 }));
     const feelsFrigid = scoreDay(day({ tempMax: 20, apparentTempMax: 2 }));
     expect(feelsFrigid).toBeLessThan(dryBulbComfortable);
@@ -121,9 +119,6 @@ describe('scoreDay', () => {
 });
 
 describe('scoreDay rain amount (model v2)', () => {
-  
-  
-  
   it('does not move the score of a day with no precipitation', () => {
     const baseline = scoreDay(day());
     expect(scoreDay(day({ precipSum: 0, precipHours: 0 }))).toBe(baseline);
@@ -132,8 +127,6 @@ describe('scoreDay rain amount (model v2)', () => {
   });
 
   it('scores a cached pre-v2 forecast exactly as it scores a dry one', () => {
-    
-    
     const cached = day({ precipProbMax: 70, windMax: 12 });
     const dry = day({ precipProbMax: 70, windMax: 12, precipSum: 0, precipHours: 0 });
     expect(scoreDay(cached)).toBe(scoreDay(dry));
@@ -146,7 +139,6 @@ describe('scoreDay rain amount (model v2)', () => {
   });
 
   it('clearly punishes a downpour beyond what probability alone does', () => {
-    
     const drizzle = scoreDay(day({ precipProbMax: 80, precipSum: 0.3, precipHours: 1 }));
     const downpour = scoreDay(day({ precipProbMax: 80, precipSum: 25, precipHours: 9 }));
     expect(drizzle - downpour).toBeGreaterThanOrEqual(15);
@@ -160,7 +152,7 @@ describe('scoreDay rain amount (model v2)', () => {
     expect(wetAndLikely).toBeLessThan(dryAndLikely);
   });
 
-  it('stays within 0–100 across the rain grid', () => {
+  it('stays within 0-100 across the rain grid', () => {
     for (const mm of [0, 0.5, 5, 20, 80]) {
       for (const hours of [0, 1, 4, 12, 24]) {
         for (const prob of [0, 50, 100]) {
@@ -189,9 +181,7 @@ describe('rainAmountPenaltyFactor', () => {
   });
 
   it('takes the worse of the two readings, not their average', () => {
-    
     expect(rainAmountPenaltyFactor(12, 1)).toBe(1);
-    
     expect(rainAmountPenaltyFactor(0.5, 8)).toBe(1);
   });
 

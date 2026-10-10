@@ -1,6 +1,6 @@
 import { type ComfortPrefs, DEFAULT_COMFORT, scoreDays } from '../scoring/score';
 import type { DayForecast } from '../types';
-import { type BestWindowResult, searchWindows, toDayNumber } from './windowSearch';
+import { type BestWindowResult, searchWindows, toScoreableDays } from './windowSearch';
 
 export type { BestWindowResult };
 
@@ -17,10 +17,7 @@ export function bestWindow(
   entries: BestWindowEntry[],
   lengths: number[] = DEFAULT_WINDOW_LENGTHS,
 ): BestWindowResult | null {
-  const scoreable = entries
-    .filter((entry) => entry.score !== null && Number.isFinite(entry.score))
-    .map((entry) => ({ date: entry.date, score: entry.score!, dayNumber: toDayNumber(entry.date) }))
-    .sort((a, b) => a.dayNumber - b.dayNumber);
+  const scoreable = toScoreableDays(entries);
   if (scoreable.length < MIN_SCOREABLE_DAYS) return null;
 
   return searchWindows(scoreable, lengths).best;

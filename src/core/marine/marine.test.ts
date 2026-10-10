@@ -221,8 +221,8 @@ describe('fetchSeaTemps', () => {
     });
     const temps = await fetchSeaTemps(
       [
-        { lat: 46.8, lon: 9.83, elevation: 1200 }, // alpine
-        { lat: 43.7, lon: 7.26, elevation: 10 }, // coastal
+        { lat: 46.8, lon: 9.83, elevation: 1200 },
+        { lat: 43.7, lon: 7.26, elevation: 10 },
       ],
       { fetchImpl: fetchImpl as typeof fetch },
     );
@@ -246,8 +246,6 @@ describe('fetchSeaTemps', () => {
   });
 
   it('falls back to per-stop probes so one rejected coordinate cannot blank the rest', async () => {
-    
-    
     const fetchImpl = vi.fn((url: string) => {
       const lat = new URL(url).searchParams.get('latitude') ?? '';
       if (lat.includes(',')) return Promise.resolve(jsonResponse({ error: true }, 400));
@@ -261,7 +259,7 @@ describe('fetchSeaTemps', () => {
       ],
       { fetchImpl: fetchImpl as typeof fetch },
     );
-    expect(fetchImpl).toHaveBeenCalledTimes(3); // one batch + one per stop
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(temps[0]).toBeNull();
     expect(temps[1]).toBeCloseTo(21.4, 5);
   });

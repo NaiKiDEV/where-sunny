@@ -26,7 +26,6 @@ function fix(coord: LatLon, accuracyM: number | null = 12): RunFix {
   return { coord, accuracyM };
 }
 
-
 function jitter(center: LatLon, count: number, accuracyM: number | null = 12): RunFix[] {
   return Array.from({ length: count }, (_, i) =>
     fix(
@@ -38,7 +37,6 @@ function jitter(center: LatLon, count: number, accuracyM: number | null = 12): R
     ),
   );
 }
-
 
 function travel(from: LatLon, to: LatLon, accuracyM: number | null = 12): RunFix[] {
   const steps = 6;
@@ -65,8 +63,6 @@ const HOME_STOP = stop('home', HOME.lat, HOME.lon);
 
 describe('startRun cursor seeding', () => {
   it('does not seed past the final stop of a loop just because you are standing on it', () => {
-    
-    
     const stops = [A, B, HOME_STOP];
     const run = startRun(stops, HOME);
 
@@ -90,7 +86,7 @@ describe('startRun cursor seeding', () => {
 
     expect(run.cursor).toBe(1);
     expect(run.arrivals).toEqual({ a: '2026-07-31T09:00:00.000Z' });
-    expect(run.departed).toBe(true); // B is 111 km away, no fix needed to prove it
+    expect(run.departed).toBe(true);
   });
 
   it('completes a single-stop trip the driver is already standing at', () => {
@@ -103,7 +99,7 @@ describe('startRun cursor seeding', () => {
   });
 
   it('scans a prefix only - a later stop underfoot is still driven to', () => {
-    const stops = [B, A]; // driver is at A, but B comes first
+    const stops = [B, A];
     const run = startRun(stops, { lat: 0, lon: 0 });
 
     expect(run.cursor).toBe(0);
@@ -115,7 +111,6 @@ describe('startRun cursor seeding', () => {
     const run = startRun(stops, null);
 
     expect(run.departed).toBe(false);
-    
     const after = drive(run, stops, jitter({ lat: 0, lon: 0 }, 30));
     expect(after.departed).toBe(false);
     expect(after.arrivals).toEqual({});
@@ -136,7 +131,7 @@ describe('departure guard and latched arrival', () => {
     run = applyFix(run, stops, fix({ lat: 0, lon: 0 }), 'second');
     expect(run.arrivals).toEqual({ a: 'second' });
     expect(run.cursor).toBe(1);
-    expect(run.departed).toBe(false); // must leave A again before B can latch
+    expect(run.departed).toBe(false);
   });
 
   it('resets the streak when a fix strays back out of the radius', () => {
@@ -144,7 +139,7 @@ describe('departure guard and latched arrival', () => {
     run = applyFix(run, stops, fix({ lat: 0, lon: 0 }), 't1');
     expect(run.nearFixes).toBe(1);
 
-    run = applyFix(run, stops, fix({ lat: 0.05, lon: 0 }), 't2'); // ~5.6 km out
+    run = applyFix(run, stops, fix({ lat: 0.05, lon: 0 }), 't2');
     expect(run.nearFixes).toBe(0);
     expect(run.arrivals).toEqual({});
   });
@@ -155,7 +150,6 @@ describe('departure guard and latched arrival', () => {
     const latched = run.arrivals.a;
     expect(latched).toBeDefined();
 
-    
     run = goBack(run);
     run = drive(run, stops, jitter({ lat: 0, lon: 0 }, 40));
     expect(run.arrivals.a).toBe(latched);
@@ -210,8 +204,6 @@ describe('GPS accuracy gate', () => {
 });
 
 describe('collinear out-and-back', () => {
-  
-  
   const MID = stop('mid', 0.5, 0);
   const FAR = stop('far', 1, 0);
   const BACK = stop('back', 0, 0);
@@ -233,7 +225,6 @@ describe('collinear out-and-back', () => {
     expect(run.cursor).toBe(2);
     expect(isTripComplete(run, stops)).toBe(false);
 
-    
     const beforeRetrace = run.arrivals;
     run = drive(run, stops, travel(AT_FAR, AT_MID));
     expect(run.arrivals).toEqual(beforeRetrace);
@@ -284,12 +275,10 @@ describe('manual overrides', () => {
 
     run = drive(run, stops, travel({ lat: 1, lon: 0 }, HOME));
     expect(isTripComplete(run, stops)).toBe(true);
-    expect(hasArrived(run, 'a')).toBe(false); // skipped stays skipped
+    expect(hasArrived(run, 'a')).toBe(false);
   });
 
   it('latches a stop the driver skips straight onto', () => {
-    
-    
     const atB: LatLon = { lat: 1, lon: 0 };
     let run = startRun(stops, atB);
     expect(run.cursor).toBe(0);
@@ -320,7 +309,6 @@ describe('manual overrides', () => {
     expect(run.departed).toBe(true);
     expect(skipToNext(run).departed).toBe(true);
     expect(goBack(skipToNext(run)).departed).toBe(true);
-    
     expect(skipToNext(run).nearFixes).toBe(0);
   });
 

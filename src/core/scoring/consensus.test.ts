@@ -59,7 +59,7 @@ describe('modelConsensus', () => {
     const consensus = modelConsensus([
       model('a', 'A', [day('2026-07-11', 0.9), day('2026-07-12', 0.9)]),
       model('b', 'B', [day('2026-07-11', 0.85), day('2026-07-12', 0.85)]),
-      model('c', 'C', [day('2026-07-11', 0.88)]), // missing the second date
+      model('c', 'C', [day('2026-07-11', 0.88)]),
     ]);
 
     expect(consensus[0].modelCount).toBe(3);

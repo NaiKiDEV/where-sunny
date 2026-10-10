@@ -24,12 +24,10 @@ function addDays(date: Date, days: number): Date {
   return next;
 }
 
-
 export function addIsoDays(isoDate: string, days: number): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   return toLocalIsoDate(new Date(y, m - 1, d + days));
 }
-
 
 export function windowDates(windowId: WindowId, now = new Date()): string[] {
   switch (windowId) {
@@ -47,7 +45,6 @@ export function windowDates(windowId: WindowId, now = new Date()): string[] {
     }
   }
 }
-
 
 export function windowRange(windowId: WindowId, now = new Date()): DateRange {
   const dates = windowDates(windowId, now);
