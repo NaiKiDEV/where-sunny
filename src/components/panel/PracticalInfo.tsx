@@ -1,21 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
-import { Car, Clock3, Coins, PhoneCall, Plug, Stamp, type LucideIcon } from "lucide-react";
-import { useCallback, useSyncExternalStore, type ReactNode } from "react";
-import { codeOf } from "../../core/bannedCountries";
+import { useQuery } from '@tanstack/react-query';
+import { Car, Clock3, Coins, PhoneCall, Plug, Stamp, type LucideIcon } from 'lucide-react';
+import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
+import { codeOf } from '../../core/bannedCountries';
 import {
   factsToShow,
   fetchCountryFacts,
   homeCountryCode,
-} from "../../core/practical/countryFacts";
-import { destinationCurrency, formatRate } from "../../core/practical/currency";
+} from '../../core/practical/countryFacts';
+import { destinationCurrency, formatRate } from '../../core/practical/currency';
 import {
   loadVisaSummary,
   visaForDestination,
   visaLabel,
-} from "../../core/practical/visa";
-import type { Place } from "../../core/types";
-import { useExchangeRate } from "../../hooks/useExchangeRate";
-import { useAppStore } from "../../state/store";
+} from '../../core/practical/visa';
+import type { Place } from '../../core/types';
+import { useExchangeRate } from '../../hooks/useExchangeRate';
+import { useAppStore } from '../../state/store';
 
 const CLOCK_TICK_MS = 30_000;
 
@@ -32,33 +32,33 @@ function formatZonedTime(
   try {
     return new Intl.DateTimeFormat(undefined, {
       timeZone,
-      hour: "2-digit",
-      minute: "2-digit",
+      hour: '2-digit',
+      minute: '2-digit',
     }).format(now);
   } catch {
-    return null; // zone name the runtime does not know
+    return null;
   }
 }
 
 function zoneOffsetMinutes(now: Date, timeZone: string): number | null {
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = new Intl.DateTimeFormat('en-US', {
       timeZone,
       hour12: false,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
     }).formatToParts(now);
     const get = (type: string) =>
       Number(parts.find((p) => p.type === type)?.value ?? NaN);
     const wallClockUtc = Date.UTC(
-      get("year"),
-      get("month") - 1,
-      get("day"),
-      get("hour") % 24,
-      get("minute"),
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      get('hour') % 24,
+      get('minute'),
     );
     if (Number.isNaN(wallClockUtc)) return null;
     const nowToMinute = Math.floor(now.getTime() / 60_000) * 60_000;
@@ -80,20 +80,20 @@ function offsetDeltaLabel(
   const hours = Math.abs(deltaMinutes) / 60;
   const magnitude = Number.isInteger(hours)
     ? String(hours)
-    : hours.toFixed(2).replace(/0+$/, "");
-  return `${magnitude} h ${deltaMinutes > 0 ? "ahead" : "behind"}`;
+    : hours.toFixed(2).replace(/0+$/, '');
+  return `${magnitude} h ${deltaMinutes > 0 ? 'ahead' : 'behind'}`;
 }
 
 function useZonedTime(timeZone: string | undefined): string | null {
   const subscribe = useCallback((onChange: () => void) => {
     const interval = setInterval(onChange, CLOCK_TICK_MS);
     const onVisibility = () => {
-      if (document.visibilityState === "visible") onChange();
+      if (document.visibilityState === 'visible') onChange();
     };
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
   return useSyncExternalStore(subscribe, () =>
@@ -136,7 +136,7 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
   const homeCode = homeCountryCode(origin);
 
   const factsQuery = useQuery({
-    queryKey: ["country-facts"],
+    queryKey: ['country-facts'],
     queryFn: () => fetchCountryFacts(),
     staleTime: Infinity,
     gcTime: Infinity,
@@ -153,9 +153,9 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
     : null;
 
   const visaEnabled =
-    passportCountry !== null && destCode !== "" && destCode !== passportCountry;
+    passportCountry !== null && destCode !== '' && destCode !== passportCountry;
   const visaQuery = useQuery({
-    queryKey: ["visa-summary", passportCountry],
+    queryKey: ['visa-summary', passportCountry],
     enabled: visaEnabled,
     staleTime: Infinity,
     gcTime: Infinity,
@@ -197,7 +197,7 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
         key="plugs"
         icon={Plug}
         label="Sockets"
-        value={`Type ${facts.plugs.types.join(" · ")} · ${facts.plugs.voltage} V`}
+        value={`Type ${facts.plugs.types.join(' · ')} · ${facts.plugs.voltage} V`}
       />,
     );
   }
@@ -212,7 +212,7 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
         key="emergency"
         icon={PhoneCall}
         label="Emergency"
-        value={facts.emergency.join(" · ")}
+        value={facts.emergency.join(' · ')}
       />,
     );
   }

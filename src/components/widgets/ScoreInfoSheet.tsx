@@ -1,9 +1,9 @@
-import { useRef } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
-import { SCORE_FACTORS } from "../../core/scoring/model";
-import { SCORE_PART_META } from "../panel/scoreParts";
-import { useAppStore } from "../../state/store";
+import { useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { SCORE_FACTORS } from '../../core/scoring/model';
+import { SCORE_PART_META } from '../panel/scoreParts';
+import { useAppStore } from '../../state/store';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
 
 const MAX_INFLUENCE = Math.max(
@@ -52,7 +52,7 @@ export function ScoreInfoSheet() {
         <ol className="score-info-factors">
           {SCORE_FACTORS.map((factor) => {
             const meta = SCORE_PART_META[factor.id];
-            const isBoost = factor.direction === "boost";
+            const isBoost = factor.direction === 'boost';
             const width = Math.round((factor.influence / MAX_INFLUENCE) * 100);
             return (
               <li key={factor.id} className="score-info-factor">
@@ -65,10 +65,10 @@ export function ScoreInfoSheet() {
                       {meta.label}
                     </span>
                     <span
-                      className={`score-info-factor-tag${isBoost ? "" : " is-penalty"}`}
+                      className={`score-info-factor-tag${isBoost ? '' : ' is-penalty'}`}
                     >
-                      {isBoost ? "adds up to" : "subtracts up to"}{" "}
-                      {isBoost ? "+" : "-"}
+                      {isBoost ? 'adds up to' : 'subtracts up to'}{' '}
+                      {isBoost ? '+' : '-'}
                       {factor.influence}
                     </span>
                   </div>

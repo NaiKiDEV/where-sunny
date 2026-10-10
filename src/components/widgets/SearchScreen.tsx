@@ -30,7 +30,6 @@ const DEST_TABS: { id: DestMode; label: string }[] = [
   { id: 'flights', label: 'Flights' },
 ];
 
-
 const HINTS: Record<DestMode, string> = {
   explore: 'Any town, beach or trailhead · we score it the same way we score home.',
   airport:
@@ -53,7 +52,6 @@ function matchToPlace(match: GeoMatch): Place {
   };
 }
 
-
 function airportPinKey(airport: Airport): string {
   return `p:${airport.key}`;
 }
@@ -61,7 +59,6 @@ function airportPinKey(airport: Airport): string {
 interface ResultRowProps {
   icon: LucideIcon;
   name: string;
-  
   code?: string;
   meta: string;
   isWatched: boolean;
@@ -70,7 +67,6 @@ interface ResultRowProps {
   onTogglePin: () => void;
   pinLabel: string;
 }
-
 
 function ResultRow({
   icon,
@@ -98,7 +94,6 @@ function ResultRow({
     </li>
   );
 }
-
 
 export function SearchScreen() {
   const searchMode = useAppStore((s) => s.searchMode);
@@ -134,19 +129,13 @@ export function SearchScreen() {
     () => (isAirport && trimmed.length >= MIN_QUERY ? searchAirports(trimmed, airports) : []),
     [isAirport, trimmed, airports],
   );
-  
   const visibleMatches = matches.filter(
     (m) => !isBanned({ country: m.country, countryCode: m.countryCode }),
   );
 
-  
-  
-  
   useEscapeKey(isOpen, closeSearch);
   useReturnFocus(isOpen);
 
-  
-  
   useEffect(() => {
     if (!isOpen || isAirport || isFlights) return;
     if (trimmed.length < MIN_QUERY) {
@@ -156,8 +145,6 @@ export function SearchScreen() {
     }
     setSearching(true);
     setSearchError(null);
-    
-    
     let cancelled = false;
     const handle = setTimeout(async () => {
       try {
@@ -177,7 +164,7 @@ export function SearchScreen() {
 
   if (!isOpen) return null;
 
-  const placeholder = isAirport ? 'Airport code or name - e.g. FRA' : 'Search a city or town…';
+  const placeholder = isAirport ? 'Airport code or name - e.g. FRA' : 'Search a city or town...';
   const ariaLabel = isOrigin
     ? 'Set your starting point'
     : isAirport
@@ -192,8 +179,6 @@ export function SearchScreen() {
       setOrigin({ lat: match.lat, lon: match.lon, label: match.name });
     } else {
       const place = matchToPlace(match);
-      
-      
       pushRecentPlace(place);
       if (pinnedKeys.has(place.key)) selectPlace(place.key);
       else setPreviewPlace(place);
@@ -211,7 +196,6 @@ export function SearchScreen() {
 
   const pickAirport = (airport: Airport) => {
     const watchKey = airportPinKey(airport);
-    
     pushRecentPlace(airportToPlace(airport));
     if (pinnedKeys.has(watchKey)) selectPlace(watchKey);
     else setPreviewPlace(airportToPlace(airport));
@@ -225,21 +209,14 @@ export function SearchScreen() {
     else addPin({ ...airportToPlace(airport), kind: 'pin', key });
   };
 
-  
-  
   const hasQuery = trimmed.length >= MIN_QUERY;
   const showAirportEmpty = isAirport && hasQuery && !airportsLoading && airportMatches.length === 0;
   const showPlaceEmpty =
     !isAirport && !isFlights && hasQuery && !isSearching && !searchError && visibleMatches.length === 0;
-  
-  
   const isAllBanned = showPlaceEmpty && matches.length > 0;
 
   return (
     <FullscreenView ariaLabel={ariaLabel} docked className="search-screen">
-      {/* Origin has no tabs and no drawn design to lean on, so its title stays a
-          block of its own above the field rather than sharing the row the way
-          the flights title (which replaces the field) does. */}
       {isOrigin && <h2 className="search-title">Where are you starting from?</h2>}
       <div className="search-row">
         {isFlights ? (
@@ -272,7 +249,7 @@ export function SearchScreen() {
       {isOrigin && (
         <ButtonGhost
           icon={MapPin}
-          label={geoStatus === 'locating' ? 'Locating…' : 'Use my location'}
+          label={geoStatus === 'locating' ? 'Locating...' : 'Use my location'}
           onClick={locate}
           disabled={geoStatus === 'locating'}
         />
@@ -285,8 +262,8 @@ export function SearchScreen() {
       )}
       {geoError && <p className="search-error">{geoError}</p>}
       {searchError && <p className="search-error">{searchError}</p>}
-      {isSearching && <p className="search-hint">Searching…</p>}
-      {isAirport && airportsLoading && hasQuery && <p className="search-hint">Loading airport list…</p>}
+      {isSearching && <p className="search-hint">Searching...</p>}
+      {isAirport && airportsLoading && hasQuery && <p className="search-hint">Loading airport list...</p>}
 
       {isFlights ? (
         <FlightSearch />
@@ -363,11 +340,6 @@ export function SearchScreen() {
               )}
             </section>
           )}
-          {/* Recents and the ranked shortlist stay put while a query runs - the
-              design shows all three at once (node tBiTU), because a recent is a
-              way back to somewhere you already looked at, not a stand-in for a
-              search you have not typed yet. Origin mode skips both: they lead to
-              a place detail, which is not what "where do you start" is asking. */}
           {!isOrigin && (
             <>
               <SearchRecents />

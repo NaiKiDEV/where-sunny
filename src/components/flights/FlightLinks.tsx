@@ -116,7 +116,7 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
         <AirportPicker
           airports={airports}
           placeholder={
-            picking === 'origin' ? 'Search departure airport…' : 'Search arrival airport…'
+            picking === 'origin' ? 'Search departure airport...' : 'Search arrival airport...'
           }
           allowAuto={picking === 'origin' ? flightOriginAirport !== null : destOverride !== null}
           onSelect={selectAirport}

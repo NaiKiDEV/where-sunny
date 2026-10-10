@@ -17,7 +17,7 @@ export function levelLabel(consensus: DayConsensus): string {
 
 export function ConsensusBlock({ consensus, isLoading }: { consensus?: DayConsensus; isLoading: boolean }) {
   if (isLoading) {
-    return <div className="consensus consensus-loading">Checking forecast models…</div>;
+    return <div className="consensus consensus-loading">Checking forecast models...</div>;
   }
   if (!consensus || consensus.scores.length < 2) return null;
 

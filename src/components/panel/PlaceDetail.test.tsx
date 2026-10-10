@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 function isoDate(offsetDays: number): string {
-  const d = new Date(2026, 5, 1); // 2026-06-01, local time - no DST/UTC edge nearby
+  const d = new Date(2026, 5, 1);
   d.setDate(d.getDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }

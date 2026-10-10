@@ -44,7 +44,7 @@ export function SuggestedDestinations() {
                 <span className="suggest-chip-flag" aria-hidden>
                   {countryFlag(d.countryCode)}
                 </span>
-                <span className="suggest-chip-name">{d.name}</span>
+                <span>{d.name}</span>
                 <span className="suggest-chip-country">{d.country}</span>
               </button>
             ))}

@@ -186,14 +186,6 @@ export function YouView() {
         <SectionLabel text="The app" />
         <div className="you-group-card">
           <SettingRow icon={Info} label="How the sun score works" onClick={openScoreInfo} />
-          {/* lib/pwa.ts now records the moment a fresh worker actually took
-              over (the `activated` statechange, not merely when an update
-              check ran) - value is omitted entirely until that has happened
-              at least once since the listener was attached. The design shows
-              a chevron here too (node xhfzn), but there is no destination for
-              it to open - no check-for-update action, no offline-status
-              sheet - so it stays a plain, non-interactive row rather than a
-              chevron promising a screen that does not exist. */}
           <SettingRow
             icon={CloudDownload}
             label="Works offline"

@@ -32,8 +32,6 @@ export function WeatherLayerControl() {
 
   return (
     <div className="layer-control">
-      {/* haspopup is "dialog", not "menu": the panel is a radiogroup plus a
-          switch, so "menu" would promise arrow-key menu semantics we do not have. */}
       <button
         type="button"
         className={`icon-chip layer-control-trigger${isActive ? ' is-active' : ''}`}
@@ -47,9 +45,6 @@ export function WeatherLayerControl() {
       {isOpen && (
         <>
           <div className="menu-backdrop" onClick={() => setOpen(false)} />
-          {/* Selecting an overlay mode dismisses the popover (a menu-item
-              activation); toggling wind arrows does not, so the effect on the
-              map behind it can be judged and undone without reopening. */}
           <OverlayPopover
             options={OVERLAY_OPTIONS}
             value={overlay}

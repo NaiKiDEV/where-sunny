@@ -1,21 +1,16 @@
 import type { ReactNode } from 'react';
 
 interface SectionLabelAction {
-  
   label: string;
   onClick: () => void;
 }
 
 interface SectionLabelProps {
-  
   text: string;
-  
   meta?: ReactNode;
-  
   action?: SectionLabelAction;
   className?: string;
 }
-
 
 export function SectionLabel({ text, meta, action, className }: SectionLabelProps) {
   const classes = className ? `section-label ${className}` : 'section-label';

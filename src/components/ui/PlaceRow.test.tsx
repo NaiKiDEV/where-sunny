@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlaceRow } from './PlaceRow';
 
 afterEach(cleanup);
@@ -25,6 +25,24 @@ describe('PlaceRow', () => {
       <PlaceRow name="Cádiz" flag="ES" meta="13h sun · 28° · 1 940 km" score={92} onClick={() => {}} />
     );
     expect(container.querySelector('button.place-row')).not.toBeNull();
+  });
+
+  it('calls onSelect with its place key when clicked', () => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <PlaceRow
+        name="Cádiz"
+        flag="ES"
+        meta="13h sun · 28° · 1 940 km"
+        score={92}
+        placeKey="c1"
+        onSelect={onSelect}
+      />
+    );
+    const button = container.querySelector('button.place-row');
+    expect(button).not.toBeNull();
+    fireEvent.click(button!);
+    expect(onSelect).toHaveBeenCalledWith('c1');
   });
 
   it('renders a plain, non-button element when onClick is omitted', () => {

@@ -6,7 +6,6 @@ import { useAppStore } from '../../state/store';
 import { RecentPlaceChip } from '../ui/RecentPlaceChip';
 import { SectionLabel } from '../ui/SectionLabel';
 
-
 export function SearchRecents() {
   const recentPlaces = useAppStore((s) => s.recentPlaces);
   const clearRecentPlaces = useAppStore((s) => s.clearRecentPlaces);
@@ -14,8 +13,6 @@ export function SearchRecents() {
   const closeSearch = useAppStore((s) => s.closeSearch);
   const { isBanned } = useBannedFilter();
 
-  
-  
   const recents = useMemo(() => recentPlaces.filter((p) => !isBanned(p)), [recentPlaces, isBanned]);
 
   if (recents.length === 0) return null;

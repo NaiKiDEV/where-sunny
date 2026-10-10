@@ -73,7 +73,7 @@ describe('ConsensusBlock', () => {
   it('shows the quiet loading line while loading', () => {
     render(<ConsensusBlock consensus={undefined} isLoading />);
 
-    expect(screen.getByText('Checking forecast models…')).toBeTruthy();
+    expect(screen.getByText('Checking forecast models...')).toBeTruthy();
   });
 
   it('renders nothing for fewer than two model scores', () => {

@@ -15,7 +15,6 @@ import { scoreColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
 import { SectionLabel } from '../ui/SectionLabel';
 
-
 const BAR_MAX_PX = 26;
 const SUN_SCALE_HOURS = 12;
 
@@ -29,7 +28,6 @@ interface ClimateProfileProps {
 function rainDotCount(rainDays: number): number {
   return Math.min(MAX_RAIN_DOTS, Math.round(rainDays / RAIN_DAYS_PER_DOT));
 }
-
 
 function brightestMonth(monthly: MonthlyNormal[]): number | null {
   if (monthly.length === 0) return null;
@@ -74,7 +72,6 @@ function MonthColumn({
   );
 }
 
-
 export function ClimateProfile({ coords }: ClimateProfileProps) {
   const { normals, isLoading, isError } = useClimateNormals(coords);
   const unit = useAppStore((s) => s.unit);
@@ -92,7 +89,7 @@ export function ClimateProfile({ coords }: ClimateProfileProps) {
         }
       />
 
-      {isLoading && <p className="climate-note">Reading ten years of weather…</p>}
+      {isLoading && <p className="climate-note">Reading ten years of weather...</p>}
       {isError && <p className="climate-note">Couldn&rsquo;t load climate history.</p>}
 
       {normals && (
@@ -107,7 +104,7 @@ export function ClimateProfile({ coords }: ClimateProfileProps) {
             {normals.years && (
               <span className="climate-years">
                 {' '}
-                · {normals.years.start}–{normals.years.end} normals
+                · {normals.years.start}-{normals.years.end} normals
               </span>
             )}
           </p>
@@ -117,7 +114,6 @@ export function ClimateProfile({ coords }: ClimateProfileProps) {
     </section>
   );
 }
-
 
 function seasonSentence(note: SeasonNote): string {
   const peak = formatMonthRanges(note.peakMonths);

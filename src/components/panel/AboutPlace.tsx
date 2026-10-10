@@ -20,7 +20,7 @@ export function AboutPlace({ place }: AboutPlaceProps) {
   if (isLoading) {
     return (
       <section className="about-place" aria-label={`About ${place.name}`}>
-        <p className="about-place-note">Fetching an introduction…</p>
+        <p className="about-place-note">Fetching an introduction...</p>
       </section>
     );
   }

@@ -7,48 +7,28 @@ import { applyFix, goBack, skipToNext, startRun, type TripRun } from '../../core
 import type { LatLon } from '../../core/types';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { useLiveLocation } from '../../hooks/useLiveLocation';
+import { useInTripTrip } from '../../hooks/useActiveTrip';
 import { useRouteAhead } from '../../hooks/useRouteAhead';
 import { useTripPlan } from '../../hooks/useTripPlan';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { formatDistance } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { ButtonGhost } from '../ui/ButtonGhost';
+import { useEscapeKey } from '../widgets/overlayHooks';
 import { ArrivalCard } from './ArrivalCard';
+import { addMinutesToClock, arrivesAfterSunset, estimateEtaMinutes } from './arrivalTiming';
 import { DriveSheetPlaceholder } from './DriveSheetPlaceholder';
 import { RecenterChip } from './RecenterChip';
 import { RoadAheadStrip } from './RoadAheadStrip';
 import { TripProgressHeader } from './TripProgressHeader';
 
-
-const MIN_ETA_SPEED_MPS = 1;
-const MINUTES_PER_DAY = 24 * 60;
-
-
 interface RunSession {
   tripId: string;
   run: TripRun;
-  
   fix: LatLon;
 }
 
-
-function clockToMinutes(hhmm: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(hhmm);
-  if (!match) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-
-function addMinutesToClock(mins: number): string {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() + mins);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-
 export function InTripView() {
-  const trips = useAppStore((s) => s.trips);
-  const inTripTripId = useAppStore((s) => s.inTripTripId);
   const following = useAppStore((s) => s.inTripFollowing);
   const setNavFrame = useAppStore((s) => s.setNavFrame);
   const setFollowing = useAppStore((s) => s.setInTripFollowing);
@@ -56,34 +36,21 @@ export function InTripView() {
   const system = useAppStore((s) => s.unitSystem);
   const { isBanned } = useBannedFilter();
 
-  const trip = trips.find((t) => t.id === inTripTripId) ?? null;
+  const trip = useInTripTrip();
   const tripId = trip?.id ?? null;
   const live = useLiveLocation(true);
   useWakeLock(true);
 
-  
   useEffect(() => {
     if (live.coord) {
       setNavFrame({ coord: live.coord, headingDeg: live.headingDeg, speedMps: live.speedMps });
     }
   }, [live.coord, live.headingDeg, live.speedMps, setNavFrame]);
 
-  
-  
-  
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') exitTripView();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exitTripView]);
+  useEscapeKey(true, exitTripView);
 
   const plan = useTripPlan(trip);
 
-  
-  
-  
   const orderedStopList = useMemo(
     () => (trip ? orderedStops(trip).filter((s) => !isBanned(s.place)) : []),
     [trip, isBanned],
@@ -96,15 +63,10 @@ export function InTripView() {
     if (tripId === null || coord === null || orderedStopList.length === 0) return;
     setSession((prev) => {
       if (prev === null || prev.tripId !== tripId) {
-        
-        
-        
         return { tripId, run: startRun(orderedStopList, coord), fix: coord };
       }
       if (prev.fix === coord) return prev;
       const run = applyFix(prev.run, orderedStopList, { coord, accuracyM: live.accuracyM });
-      
-      
       return run === prev.run ? prev : { tripId, run, fix: coord };
     });
   }, [tripId, orderedStopList, live.coord, live.accuracyM]);
@@ -115,10 +77,6 @@ export function InTripView() {
 
   const run = session !== null && session.tripId === tripId ? session.run : null;
 
-  
-  
-  
-  
   const anchor: LatLon | null = trip?.origin
     ? { lat: trip.origin.lat, lon: trip.origin.lon }
     : live.coord;
@@ -126,11 +84,6 @@ export function InTripView() {
     ? [anchor, ...orderedStopList.map((s) => ({ lat: s.place.lat, lon: s.place.lon }))]
     : [];
 
-  
-  
-  
-  
-  
   const {
     cursor,
     stopCount,
@@ -149,11 +102,7 @@ export function InTripView() {
   const insight = nextStop ? plan.byKey.get(nextStop.placeKey) ?? null : null;
   const headingForAhead = live.headingDeg ?? progress?.bearingToNextDeg ?? null;
 
-  
-  const etaMinutes =
-    distanceToNextKm !== null && live.speedMps && live.speedMps > MIN_ETA_SPEED_MPS
-      ? Math.round((distanceToNextKm * 1000) / live.speedMps / 60)
-      : null;
+  const etaMinutes = estimateEtaMinutes(distanceToNextKm, live.speedMps);
 
   const nextStopCoord: LatLon | null = nextStop
     ? { lat: nextStop.place.lat, lon: nextStop.place.lon }
@@ -167,46 +116,31 @@ export function InTripView() {
     enabled: true,
   });
 
-  
+  const now = new Date();
   const sunGlare =
     live.coord !== null && headingForAhead !== null
-      ? sunGlareAhead(live.coord, headingForAhead, new Date())
+      ? sunGlareAhead(live.coord, headingForAhead, now)
       : false;
 
-  
-  
-  const sunsetMinutes = insight?.sunset ? clockToMinutes(insight.sunset) : null;
-  const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
-  const arrivalMinutes = etaMinutes !== null ? nowMinutes + etaMinutes : null;
-  const afterSunset = arrivalHour
-    ? !arrivalHour.isDay
-    : arrivalMinutes !== null &&
-      sunsetMinutes !== null &&
-      arrivalMinutes < MINUTES_PER_DAY &&
-      arrivalMinutes > sunsetMinutes;
+  const afterSunset = arrivesAfterSunset({
+    arrivalIsDay: arrivalHour?.isDay ?? null,
+    etaMinutes,
+    sunsetClock: insight?.sunset ?? null,
+    now,
+  });
 
-  const arrivalClock = etaMinutes !== null ? addMinutesToClock(etaMinutes) : null;
+  const arrivalClock = etaMinutes !== null ? addMinutesToClock(now, etaMinutes) : null;
 
   const locating = live.coord === null && (live.status === 'locating' || live.status === 'idle');
-  
-  
-  
   const blockedMessage =
     live.coord === null
       ? locating
-        ? 'Locating you…'
+        ? 'Locating you...'
         : (live.error ?? 'Location unavailable')
       : stopCount === 0
-        ? // Every stop is hidden by the banned-country filter, so there is
-          
-          'No stops to drive to on this trip.'
+        ? 'No stops to drive to on this trip.'
         : null;
 
-  
-  
-  
-  
-  
   const completedLegs = Math.min(cursor, stopCount);
   const progressText =
     stopCount > 0
@@ -227,10 +161,6 @@ export function InTripView() {
           visible={!following && live.status === 'tracking'}
           onRecenter={() => setFollowing(true)}
         />
-        {/* The sheet is always mounted, holding its full height from the first
-            frame. It used to be replaced by a small floating line of text while
-            the first fix landed, which moved the map under the driver's thumb
-            the moment the real card took over. */}
         <div className="intrip-sheet">
           {blockedMessage !== null ? (
             <DriveSheetPlaceholder message={blockedMessage} busy={locating} />
@@ -260,10 +190,6 @@ export function InTripView() {
                   </div>
                 </div>
               )}
-              {/* Arrival sits alongside the road-ahead flags, never in place of
-                  them - swapping the whole HUD out meant one bad fix wiped the
-                  view - so RoadAheadStrip renders on its own, not nested inside
-                  the nextStop check below. */}
               {nextStop && (
                 <ArrivalCard
                   stop={nextStop}
@@ -282,8 +208,6 @@ export function InTripView() {
                 pending={roadPending}
               />
               {nextStop && (
-                
-                
                 <div className="intrip-nav">
                   <ButtonGhost
                     icon={ChevronLeft}

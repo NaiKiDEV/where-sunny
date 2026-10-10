@@ -9,12 +9,9 @@ const FAHRENHEIT_PER_CELSIUS = 1.8;
 
 interface AnomalyNoteProps {
   coords: LatLon;
-  
   date: string;
-  
   forecastTmax: number;
 }
-
 
 export function AnomalyNote({ coords, date, forecastTmax }: AnomalyNoteProps) {
   const { normals } = useClimateNormals(coords, false);
@@ -24,8 +21,6 @@ export function AnomalyNote({ coords, date, forecastTmax }: AnomalyNoteProps) {
   const result = anomaly(forecastTmax, dateNormal(normals, date));
   if (!result) return null;
 
-  
-  
   const shownDelta = Math.round(
     Math.abs(unit === 'f' ? result.deltaC * FAHRENHEIT_PER_CELSIUS : result.deltaC),
   );

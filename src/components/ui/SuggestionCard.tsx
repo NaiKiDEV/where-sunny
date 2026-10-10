@@ -51,11 +51,6 @@ export function SuggestionCard({
       <p className="suggestion-offer-name">{name}</p>
       <p className="suggestion-offer-stops">{stops}</p>
 
-      {/* The spine, restored: positioned right after identity (kind/name/
-          stops) and ahead of the day-by-day detail below, same order
-          HomeAnchor uses for its own identity -> verdict -> proof sequence.
-          Omitted by the caller (undefined homeScore) rather than plotting a
-          baseline against itself for the "staying put" offer. */}
       {homeScore !== undefined && (
         <div className="suggestion-offer-compare">
           <CompareBarRow label="Home" score={homeScore} />

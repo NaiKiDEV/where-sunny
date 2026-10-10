@@ -11,10 +11,9 @@ import {
   Route,
   Thermometer,
 } from 'lucide-react';
-import type { ScoredDay, ScoredPlace } from '../../core/types';
-import { isNotableTerrain, terrainOf, TERRAIN_LABEL } from '../../core/candidates/feature';
+import type { ScoredPlace } from '../../core/types';
 import { outlookDays } from '../../core/outlook/outlook';
-import { explainScore } from '../../core/scoring/explain';
+import { useActiveTrip } from '../../hooks/useActiveTrip';
 import { useDestinationGuide } from '../../hooks/useDestinationGuide';
 import { useDriveRoute } from '../../hooks/useDriveRoute';
 import { useMarine } from '../../hooks/useMarine';
@@ -24,20 +23,12 @@ import { usePlaceInsight } from '../../hooks/usePlaceInsight';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import {
   countryDisplayName,
-  dayLabel,
-  describeWeather,
   directionsUrl,
-  formatDistance,
-  formatDriveTime,
   formatElevation,
-  formatSunHours,
   formatTemp,
   formatTempBare,
   formatWeekendDate,
-  formatWind,
   shortDayLabel,
-  type TempUnit,
-  uvBand,
 } from '../../lib/format';
 import { scoreWord } from '../../lib/scoreLabel';
 import { sunTimesLine, verdictLine } from '../../lib/verdict';
@@ -54,14 +45,25 @@ import { AnomalyNote } from './AnomalyNote';
 import { BestWindowChip } from './BestWindowChip';
 import { CalendarNote } from './CalendarNote';
 import { ClimateProfile } from './ClimateProfile';
-import { ConsensusBlock, levelLabel } from './ConsensusBlock';
+import { ConsensusBlock } from './ConsensusBlock';
 import { DetailHero } from './DetailHero';
 import { DetailSection } from './DetailSection';
 import { NearbyPoi } from './NearbyPoi';
 import { NightSkyNote } from './NightSkyNote';
+import {
+  buildAboutPreview,
+  buildElevationText,
+  buildGlanceStats,
+  buildScorePreview,
+  buildSeaAirSkyPreview,
+  dayCellAriaLabel,
+  driveTimeText,
+  inPairs,
+  pickSeaTemp,
+  placeMetaLine,
+} from './placeDetailModel';
 import { PracticalInfo } from './PracticalInfo';
 import { ScoreBreakdown } from './ScoreBreakdown';
-import { SCORE_PART_META } from './scoreParts';
 import { SeaConditions } from './SeaConditions';
 import { SharePlaceButton } from './SharePlaceButton';
 import { SnowNote } from './SnowNote';
@@ -69,37 +71,9 @@ import { StayLinks } from './StayLinks';
 import { SunTimeline } from './SunTimeline';
 import { WatchDatesButton } from './WatchDatesButton';
 
-
-function truncatePreview(text: string, maxLength: number): string {
-  if (text.length <= maxLength) return text;
-  const cut = text.slice(0, maxLength);
-  const lastSpace = cut.lastIndexOf(' ');
-  return `${cut.slice(0, lastSpace > 0 ? lastSpace : maxLength)}…`;
-}
-
-
 const LOGISTICS_PREVIEW = 'Local time, sockets, visa · flight and stay links';
 
-
 const WARM_NIGHT_MIN_C = 22;
-
-
-interface GlanceStat {
-  label: string;
-  value: string;
-}
-
-
-function inPairs(stats: readonly GlanceStat[]): GlanceStat[][] {
-  const rows: GlanceStat[][] = [];
-  for (let i = 0; i < stats.length; i += 2) rows.push(stats.slice(i, i + 2));
-  return rows;
-}
-
-function dayCellAriaLabel(day: ScoredDay, unit: TempUnit, lowerConfidence = false): string {
-  const base = `${shortDayLabel(day.date)}, ${describeWeather(day.weatherCode)}, ${formatTemp(day.tempMax, unit)}, sun score ${day.score}`;
-  return lowerConfidence ? `${base}, lower confidence` : base;
-}
 
 export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const closeDetail = useAppStore((s) => s.closeDetail);
@@ -113,17 +87,12 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const pinned = useAppStore((s) => s.pinned);
   const addPin = useAppStore((s) => s.addPin);
   const removePin = useAppStore((s) => s.removePin);
-  const trips = useAppStore((s) => s.trips);
-  const activeTripId = useAppStore((s) => s.activeTripId);
   const addToTrip = useAppStore((s) => s.addToTrip);
   const removeFromTrip = useAppStore((s) => s.removeFromTrip);
 
   const [activeDate, setActiveDate] = useState(scored.best.date);
   const dayStripRef = useRef<HTMLDivElement>(null);
   const day = scored.days.find((d) => d.date === activeDate) ?? scored.best;
-  
-  
-  
   const travel = useTravelDates(timeWindow);
   const windowDates = new Set(travel.dates);
 
@@ -132,45 +101,22 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
   const consensus = insight.consensusByDate.get(day.date);
   const hours = insight.hoursByDate.get(day.date) ?? [];
 
-  
-  
-  
-  
-  
   const outlookTail = extended.forecast
     ? outlookDays(extended.forecast.days, scored.days[scored.days.length - 1]?.date, comfort)
     : [];
 
-  
-  
-  
-  
   const extendedDay = extended.forecast?.days.find((d) => d.date === day.date) ?? null;
 
   const { place } = scored;
-  const terrain = terrainOf(place.elevation);
-  const elevationText =
-    place.elevation === undefined
-      ? null
-      : `${isNotableTerrain(terrain) ? `${TERRAIN_LABEL[terrain]} · ` : ''}${formatElevation(place.elevation, system)}`;
+  const elevationText = buildElevationText(place, system);
   const isHome = place.kind === 'home';
   const pinKey = place.kind === 'pin' ? place.key : `p:${place.key}`;
   const isPinned = pinned.some((p) => p.key === pinKey);
   const countryName = countryDisplayName(place);
 
-  
-  
-  
   const { days: seaDays } = useMarine(isHome ? null : place);
-  const activeSeaTemp =
-    (seaDays?.find((d) => d.date === day.date && d.seaTempMax !== null) ??
-      seaDays?.find((d) => d.seaTempMax !== null))?.seaTempMax ?? null;
+  const activeSeaTemp = pickSeaTemp(seaDays, day.date);
 
-  
-  
-  
-  
-  
   const isAirport = place.kind === 'airport';
   const { guide: aboutGuide } = useDestinationGuide(isAirport ? null : place);
   const { poi: nearbyPoi } = useNearbyPoi(isAirport ? null : place);
@@ -183,25 +129,16 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         ]
       : null,
   );
-  const driveText = driveRoute
-    ? driveRoute.totalMinutes < 60
-      ? `${formatDriveTime(driveRoute.totalMinutes)} drive`
-      : `about ${formatDriveTime(driveRoute.totalMinutes)} by car`
-    : null;
+  const driveText = driveTimeText(driveRoute?.totalMinutes);
 
-  
-  
-  
-  
-  const metaLine = [
-    isHome ? 'Your starting point' : `${formatDistance(scored.distanceKm, system)} away`,
+  const metaLine = placeMetaLine({
+    scored,
+    isHome,
+    system,
     driveText,
-    `best on ${dayLabel(scored.best.date)}`,
     elevationText,
     countryName,
-  ]
-    .filter((part): part is string => Boolean(part))
-    .join(' · ');
+  });
 
   const togglePin = () => {
     if (isPinned) {
@@ -211,15 +148,12 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     }
   };
 
-  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
+  const activeTrip = useActiveTrip();
   const inTrip = activeTrip?.stops.some((s) => s.placeKey === place.key) ?? false;
   const toggleTrip = () => (inTrip ? removeFromTrip(place.key) : addToTrip(place));
 
   const startFromHere = () => setOrigin({ lat: place.lat, lon: place.lon, label: place.name });
 
-  
-  
-  
   const onDayStripKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const dates = scored.days.map((d) => d.date);
     const last = dates.length - 1;
@@ -237,56 +171,12 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     dayStripRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
-  
-  
-  
-  
-  
-  
-  
-  
-  const glanceStats: GlanceStat[] = [
-    { label: 'Sunshine', value: formatSunHours(day.sunshineDuration) },
-    { label: 'Rain chance', value: `${Math.round(day.precipProbMax)}%` },
-    day.apparentTempMax === undefined
-      ? null
-      : { label: 'Feels like', value: formatTemp(day.apparentTempMax, unit) },
-    day.uvIndexMax === undefined
-      ? null
-      : {
-          label: 'UV index',
-          value: `${Math.round(day.uvIndexMax)} · ${uvBand(day.uvIndexMax)}`,
-        },
-    day.windMax === undefined ? null : { label: 'Wind', value: formatWind(day.windMax, system) },
-    activeSeaTemp === null ? null : { label: 'Sea', value: formatTemp(activeSeaTemp, unit) },
-  ].filter((stat): stat is GlanceStat => stat !== null);
-
-  const scoreBreakdown = explainScore(day, comfort);
-  const scorePreview = scoreBreakdown.parts
-    .slice()
-    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
-    .slice(0, 3)
-    .map((part) => `${SCORE_PART_META[part.id].label} ${part.points > 0 ? '+' : ''}${part.points}`)
-    .join(' · ');
-  const seaAirSkyPreview =
-    [
-      activeSeaTemp !== null ? `${formatTemp(activeSeaTemp, unit)} water` : null,
-      consensus && consensus.scores.length >= 2 ? levelLabel(consensus) : null,
-    ]
-      .filter((part): part is string => part !== null)
-      .join(' · ') || undefined;
-  const aboutPreview =
-    [
-      aboutGuide ? truncatePreview(aboutGuide.extract, 60) : null,
-      nearbyPoi.length > 0 ? `${nearbyPoi.length} ${nearbyPoi.length === 1 ? 'place' : 'places'} nearby` : null,
-    ]
-      .filter((part): part is string => part !== null)
-      .join(' · ') || undefined;
+  const glanceStats = buildGlanceStats({ day, seaTemp: activeSeaTemp, unit, system });
+  const scorePreview = buildScorePreview(day, comfort);
+  const seaAirSkyPreview = buildSeaAirSkyPreview(activeSeaTemp, consensus, unit);
+  const aboutPreview = buildAboutPreview(aboutGuide, nearbyPoi);
 
   return (
-    
-    
-    
     <div className="place-detail reveal-group">
       <DetailHero
         name={place.name}
@@ -303,21 +193,12 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         share={<SharePlaceButton place={place} />}
       />
 
-      {/* Renders only while part of the picked span is still past the forecast
-          horizon - see WatchDatesButton. Collapses via :empty when the button
-          itself renders nothing. */}
       {!isHome && (
         <div className="watch-dates-row">
           <WatchDatesButton place={place} range={travel.range} />
         </div>
       )}
 
-      {/* Below the verdict, not between it and the header: design node QSDA5
-          draws nav + title + verdict as ONE "Detail Hero" frame carrying one
-          continuous warm wash, and B8 files this block under "conditional,
-          shown in place" rather than inside that hero. Rendered above it, the
-          card split the wash in two and every attempt to close that seam had
-          to special-case the sibling order. */}
       {place.airport && (
         <div className="airport-info">
           <div className="airport-codes">
@@ -367,14 +248,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </div>
       )}
 
-      {/* Merged 16-day scale (B8 "one continuous scale") - the old 7-day chip
-          row and the separate beyond-a-week OutlookStrip are now one strip.
-          Days 1-7 (scored.days) are real tabs: selecting one drives every
-          dated section below. Days 8-16 (outlookTail) are the same score
-          model but cannot drive anything - Hour by hour, sea/air/consensus
-          and the glance grid have no data out there - so they render as
-          disabled, dashed, non-tab cells rather than pretend to be selectable
-          (see PlaceDetail's file header note and DESIGN-LANGUAGE §7.1). */}
       <div className="day-strip-wrap">
         <div className="day-strip-label-row">
           <span className="day-strip-label">Next 16 days</span>
@@ -428,14 +301,13 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       <BestWindowChip
         forecast={extended.forecast}
         onSelectDay={(d) => {
-          
           if (scored.days.some((x) => x.date === d)) setActiveDate(d);
         }}
       />
 
       <DetailSection icon={Clock} label="Hour by hour" defaultOpen>
         {insight.isLoadingHours ? (
-          <p className="sun-timeline-note">Loading hour-by-hour…</p>
+          <p className="sun-timeline-note">Loading hour-by-hour...</p>
         ) : hours.length > 0 ? (
           <SunTimeline hours={hours} />
         ) : (
@@ -456,12 +328,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </div>
       </DetailSection>
 
-      {/* Design node Nkzc0 "At A Glance" - the screen's ONE stat grid. An
-          identical dl used to sit inside Hour by hour above, repeating feels
-          like, UV and wind two rows apart; the design draws no grid there at
-          all. Cloud cover and daylight, the only two facts that block held
-          alone, are stated by "Why this score" ("8% cloud cover", "13 h of
-          15 h daylight" - the design's own Part Detail lines). */}
       <div className="glance-grid-wrap">
         {inPairs(glanceStats).map((row) => (
           <div className="glance-row" key={row[0].label}>
@@ -472,9 +338,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         ))}
       </div>
 
-      {/* The "More" list: several DetailSections read as one bordered card with
-          hairline dividers (detail-section.css) - Hour by hour stays outside it
-          as the one section that opens by default. */}
       <div className="detail-section-list">
         <DetailSection icon={Gauge} label="Why this score" preview={scorePreview}>
           <ScoreBreakdown day={day} />
@@ -504,10 +367,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
               range={travel.range}
               currency={currency}
             />
-            {/* Design node XoBQi "Logistics Actions": a 2-up row closing the
-                section, not one content-width link. Directions sits on the
-                raised surface and Start from here on the plain one, which is
-                what separates the outbound link from the local state change. */}
             <div className="logistics-actions">
               <a
                 className="detail-directions button-ghost button-ghost--raised touch-target"
@@ -524,11 +383,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         )}
       </div>
 
-      {/* Anchored near the thumb: the one action worth a full-width CTA, and
-          beside it the icon-only "start from here" pill the design draws
-          (node zzCm3 - 52x48, no label; the labelled twin lives in the
-          logistics section above). Hidden entirely for home - you cannot add
-          home to a trip or start a trip from home. */}
       {!isHome && (
         <div className="detail-action-bar">
           <ButtonPrimary

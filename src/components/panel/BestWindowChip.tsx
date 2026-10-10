@@ -6,7 +6,6 @@ import { dayOfMonth, shortDayLabel } from '../../lib/format';
 import { scoreColor, scoreTextColor } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
 
-
 export function BestWindowLine({
   avg,
   className,
@@ -14,9 +13,7 @@ export function BestWindowLine({
   children,
 }: {
   avg: number;
-  
   className?: string;
-  
   onClick?: () => void;
   children: ReactNode;
 }) {
@@ -44,14 +41,11 @@ export function BestWindowLine({
   );
 }
 
-
 export function BestWindowChip({
   forecast,
   onSelectDay,
 }: {
-  
   forecast: PlaceForecast | null;
-  
   onSelectDay?: (date: string) => void;
 }) {
   const comfort = useAppStore((s) => s.comfort);

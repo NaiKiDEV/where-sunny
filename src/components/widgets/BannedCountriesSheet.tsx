@@ -51,7 +51,7 @@ export function BannedCountriesSheet() {
     <div className="score-info-backdrop" onClick={close}>
       <div
         ref={sheetRef}
-        className="score-info-sheet banned-sheet"
+        className="score-info-sheet"
         role="dialog"
         aria-modal="true"
         aria-label="Banned countries"
@@ -124,7 +124,7 @@ export function BannedCountriesSheet() {
           <input
             className="search-input banned-add-input"
             type="search"
-            placeholder="Search a country to ban…"
+            placeholder="Search a country to ban..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search a country to ban"

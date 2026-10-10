@@ -23,8 +23,6 @@ export function DriveSheetPlaceholder({ message, busy }: DriveSheetPlaceholderPr
               {message}
             </p>
           </div>
-          {/* Fills the Score Seal's slot, so the row keeps its weight on the
-              right and the card does not reflow when the real seal arrives. */}
           <span className={busy ? 'intrip-locating is-busy' : 'intrip-locating'} aria-hidden>
             <LocateFixed size={26} strokeWidth={2} />
           </span>
@@ -49,9 +47,6 @@ export function DriveSheetPlaceholder({ message, busy }: DriveSheetPlaceholderPr
         </div>
       </section>
 
-      {/* Disabled rather than absent: the row is part of the card's height, and
-          a control that appears mid-drive is a control the driver has to
-          re-find. */}
       <div className="intrip-nav">
         <ButtonGhost
           icon={ChevronLeft}

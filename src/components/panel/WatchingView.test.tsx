@@ -39,8 +39,6 @@ function scoredPlace(): ScoredPlace {
   return { place: PLACE, distanceKm: 12, days: [day], windowDays: [day], best: day, score: 82 };
 }
 
-
-
 let pinnedPlacesResult: { pinnedScored: ScoredPlace[]; isLoading: boolean } = {
   pinnedScored: [],
   isLoading: false,
@@ -72,8 +70,6 @@ describe('WatchingView header', () => {
 
     expect(document.querySelector('.screen-header--large')).not.toBeNull();
 
-    
-    
     const action = document.querySelector('.screen-header .screen-header-action');
     expect(action?.getAttribute('aria-label')).toBe('Watch a place');
     expect(action?.textContent).toBe('Add');
@@ -105,9 +101,6 @@ describe('WatchingView header', () => {
 });
 
 describe('WatchingView hero', () => {
-  
-  
-  
   it('opens the lead place, the same way the rows below it do', () => {
     useAppStore.setState({ pinned: [PLACE] });
     pinnedPlacesResult = { pinnedScored: [scoredPlace()], isLoading: false };

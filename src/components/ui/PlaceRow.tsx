@@ -1,14 +1,28 @@
+import { memo } from 'react';
+
 interface PlaceRowProps {
   name: string;
   flag: string;
   meta: string;
   score: number;
   rank?: number;
+  placeKey?: string;
+  onSelect?: (placeKey: string) => void;
   onClick?: () => void;
   className?: string;
 }
 
-export function PlaceRow({ name, flag, meta, score, rank, onClick, className }: PlaceRowProps) {
+export const PlaceRow = memo(function PlaceRow({
+  name,
+  flag,
+  meta,
+  score,
+  rank,
+  placeKey,
+  onSelect,
+  onClick,
+  className,
+}: PlaceRowProps) {
   const roundedScore = Math.round(score);
   const classes = ['place-row', className].filter(Boolean).join(' ');
   const label = [
@@ -35,9 +49,11 @@ export function PlaceRow({ name, flag, meta, score, rank, onClick, className }: 
     </span>
   );
 
-  if (onClick) {
+  const handleClick = onSelect && placeKey !== undefined ? () => onSelect(placeKey) : onClick;
+
+  if (handleClick) {
     return (
-      <button type="button" className={classes} aria-label={label} onClick={onClick}>
+      <button type="button" className={classes} aria-label={label} onClick={handleClick}>
         {content}
       </button>
     );
@@ -48,4 +64,4 @@ export function PlaceRow({ name, flag, meta, score, rank, onClick, className }: 
       {content}
     </div>
   );
-}
+});

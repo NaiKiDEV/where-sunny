@@ -9,12 +9,10 @@ import { useLocalDate } from '../../hooks/useLocalDate';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import {
   countryDisplayName,
-  dayLabel,
+  datedRowMeta,
   formatDistance,
-  formatSunHours,
-  formatTemp,
   formatWeekendDate,
-  type TempUnit,
+  heroSub,
   type UnitSystem,
 } from '../../lib/format';
 import { useAppStore } from '../../state/store';
@@ -129,16 +127,6 @@ function PartialHorizonHint({
   );
 }
 
-function heroSub(scored: ScoredPlace, unit: TempUnit): string {
-  const { best } = scored;
-  return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)}`;
-}
-
-function rowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
-  const { best, distanceKm } = scored;
-  return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)} · ${formatDistance(distanceKm, system)}`;
-}
-
 function exploreTitle(range: DateRange): string {
   if (range.start === range.end) return formatWeekendDate(range.start);
   return `${formatWeekendDate(range.start)} - ${formatWeekendDate(range.end)}`;
@@ -211,8 +199,6 @@ export function ResultsList({
     return (
       <div className="results-list reveal-group">
         {header}
-        {/* A followed span maturing is exactly the news a user with
-            unforecastable dates picked wants, so it outlives the early return. */}
         <WatchlistNote />
         <OutOfHorizonMessage range={range} todayIso={todayIso} />
       </div>
@@ -244,9 +230,6 @@ export function ResultsList({
         </div>
       ) : (
         <>
-          {/* HeroCard has no onClick of its own, so this wraps it the way
-              PlaceRow wraps its content internally - one composed control,
-              one accessible name (mirrors RankedWindowsView's hero button). */}
           <button
             type="button"
             className="results-hero-button"
@@ -273,9 +256,10 @@ export function ResultsList({
                       rank={index + 2}
                       name={scored.place.name}
                       flag={codeOf(scored.place)}
-                      meta={rowMeta(scored, unit, unitSystem)}
+                      meta={datedRowMeta(scored, unit, unitSystem)}
                       score={scored.score}
-                      onClick={() => selectPlace(scored.place.key)}
+                      placeKey={scored.place.key}
+                      onSelect={selectPlace}
                     />
                   </li>
                 ))}
@@ -296,19 +280,6 @@ export function ResultsList({
         </>
       )}
 
-      {/* Design node LCFwk, "Home Verdict": last in the list, after every
-          Place Row - it states where you are, it does not compete with the
-          Hero Card above for the screen's headline result (see HomeAnchor.tsx
-          and panel.css for the quieter treatment that goes with the move).
-          gaFxs's own tree omits this node entirely on the "at rest" sheet
-          height, but that is not a data-driven gate here: it is the same
-          scrollable content, cropped to a shorter sheet (gaFxs's Sheet frame
-          is 448px tall vs PdJsc's 726px - both bottom-anchored on the same
-          844px canvas). Being last already reproduces that - it sits below
-          the fold at rest and appears on scroll/expand - without an explicit
-          isExpanded gate, which would hide it on desktop's panel (no sheet,
-          no "at rest" state at all) and remove the compare bar's one home-vs-
-          best comparison for most of the app's usage. */}
       {home && <HomeAnchor home={home} best={results[0] ?? null} />}
     </div>
   );

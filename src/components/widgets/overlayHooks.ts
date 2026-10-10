@@ -1,7 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-
-
 const FOCUSABLE = [
   'a[href]',
   'button:not([disabled])',
@@ -11,10 +9,7 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
-
 export function useEscapeKey(isOpen: boolean, onEscape: () => void): void {
-  
-  
   const handlerRef = useRef(onEscape);
   useEffect(() => {
     handlerRef.current = onEscape;
@@ -30,19 +25,15 @@ export function useEscapeKey(isOpen: boolean, onEscape: () => void): void {
   }, [isOpen]);
 }
 
-
 export function useReturnFocus(isOpen: boolean): void {
   useEffect(() => {
     if (!isOpen) return;
     const restoreTo = document.activeElement as HTMLElement | null;
     return () => {
-      
-      
       restoreTo?.focus?.();
     };
   }, [isOpen]);
 }
-
 
 export function useFocusTrap(
   isOpen: boolean,
@@ -61,8 +52,6 @@ export function useFocusTrap(
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
-      
-      
       const items = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)];
       if (items.length === 0) {
         event.preventDefault();
@@ -81,12 +70,9 @@ export function useFocusTrap(
       }
     };
 
-    
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
-      
-      
       restoreTo?.focus?.();
     };
   }, [isOpen, containerRef, initialFocusRef]);

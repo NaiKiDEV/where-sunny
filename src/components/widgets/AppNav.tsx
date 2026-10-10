@@ -3,13 +3,12 @@ import { TabBar, type TabBarItem } from '../ui/TabBar';
 import type { AppTab } from '../../state/store';
 import { useAppStore } from '../../state/store';
 
-const TABS: TabBarItem[] = [
+const TABS: TabBarItem<AppTab>[] = [
   { id: 'explore', label: 'Explore', icon: Sun },
   { id: 'trips', label: 'Trips', icon: Route },
   { id: 'watching', label: 'Watching', icon: Star },
   { id: 'you', label: 'You', icon: Settings },
 ];
-
 
 export function AppNav() {
   const tab = useAppStore((s) => s.tab);
@@ -31,8 +30,6 @@ export function AppNav() {
     youDetail !== null;
   if (pushed) return null;
 
-  
-  
   const items = TABS.map((item) =>
     item.id === 'trips' && tripCount > 0 ? { ...item, badge: tripCount } : item,
   );
@@ -42,7 +39,7 @@ export function AppNav() {
       <TabBar
         items={items}
         value={tab}
-        onChange={(id) => setTab(id as AppTab)}
+        onChange={setTab}
         ariaLabel="Main navigation"
       />
     </div>

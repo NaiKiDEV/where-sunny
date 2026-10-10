@@ -44,7 +44,7 @@ export function WelcomeOverlay() {
         <div className="welcome-actions">
           <ButtonPrimary
             icon={LocateFixed}
-            label={isLocating ? 'Locating…' : 'Use my location'}
+            label={isLocating ? 'Locating...' : 'Use my location'}
             onClick={locate}
             disabled={isLocating}
             fullWidth
@@ -78,8 +78,6 @@ export function WelcomeOverlay() {
             description="Save a place and we tell you when its forecast turns brighter than it was."
           />
         </div>
-        {/* Not part of the 01 First run design node - kept from the v1 screen so a
-            user without geolocation still has a one-tap way into a place. */}
         <SuggestedDestinations />
         <p className="welcome-attribution">
           Weather by Open-Meteo · Places from GeoNames · Map © OpenStreetMap contributors

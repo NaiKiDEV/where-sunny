@@ -1,21 +1,27 @@
 import type { LucideIcon } from 'lucide-react';
 
-export interface TabBarItem {
-  id: string;
+export interface TabBarItem<T extends string = string> {
+  id: T;
   label: string;
   icon: LucideIcon;
   badge?: number;
 }
 
-export interface TabBarProps {
-  items: TabBarItem[];
-  value: string;
-  onChange: (id: string) => void;
+export interface TabBarProps<T extends string = string> {
+  items: TabBarItem<T>[];
+  value: T;
+  onChange: (id: T) => void;
   ariaLabel: string;
   className?: string;
 }
 
-export function TabBar({ items, value, onChange, ariaLabel, className }: TabBarProps) {
+export function TabBar<T extends string>({
+  items,
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: TabBarProps<T>) {
   const classes = className ? `tab-bar ${className}` : 'tab-bar';
 
   return (
@@ -42,10 +48,6 @@ export function TabBar({ items, value, onChange, ariaLabel, className }: TabBarP
               )}
             </span>
             <span className="tab-bar-label">{item.label}</span>
-            {/* The badge sits as a visual overlay on the icon, never inside the
-                visible label - but it still has to reach assistive tech. A
-                visually-hidden suffix reads as "Trips, 3" instead of splicing a
-                bare digit into the label or replacing it via aria-label. */}
             {hasBadge && <span className="visually-hidden">{`, ${item.badge}`}</span>}
           </button>
         );

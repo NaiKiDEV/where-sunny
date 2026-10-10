@@ -18,7 +18,6 @@ import { useAppStore } from '../../state/store';
 interface FlagVisual {
   Icon: LucideIcon;
   label: string;
-  
   hazard: boolean;
 }
 
@@ -32,14 +31,10 @@ const FLAG_VISUALS: Record<RoadFlagKind, FlagVisual> = {
 
 interface RoadAheadStripProps {
   flags: RoadFlag[];
-  
   glare: boolean;
-  
   tempTrend: TempTrend | null;
-  
   pending: boolean;
 }
-
 
 export function RoadAheadStrip({ flags, glare, tempTrend, pending }: RoadAheadStripProps) {
   const system = useAppStore((s) => s.unitSystem);
@@ -48,11 +43,6 @@ export function RoadAheadStrip({ flags, glare, tempTrend, pending }: RoadAheadSt
   const nothingToFlag = flags.length === 0 && !glare && !tempTrend;
   const TrendIcon = tempTrend?.direction === 'cooling' ? ThermometerSnowflake : ThermometerSun;
 
-  
-  
-  
-  
-  
   return (
     <section className="intrip-road-ahead" aria-label="Conditions on the road ahead">
       <p className="intrip-section-label">Road ahead</p>
@@ -86,7 +76,7 @@ export function RoadAheadStrip({ flags, glare, tempTrend, pending }: RoadAheadSt
           <span className="intrip-road-flag is-quiet">
             {!pending && <Check size={15} strokeWidth={2} aria-hidden />}
             <span className="intrip-road-flag-label">
-              {pending ? 'Checking the road ahead…' : 'Nothing to flag'}
+              {pending ? 'Checking the road ahead...' : 'Nothing to flag'}
             </span>
           </span>
         )}

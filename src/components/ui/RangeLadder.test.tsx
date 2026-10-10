@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { RangeLadder, type RangeLadderStep } from './RangeLadder';
 
 afterEach(cleanup);
@@ -38,21 +38,5 @@ describe('RangeLadder', () => {
   it('renders the pre-formatted reach text as given, without reformatting it', () => {
     render(<RangeLadder steps={steps} value="day" onChange={() => {}} ariaLabel="Travel range" />);
     expect(screen.getByText('1 000 km')).not.toBeNull();
-  });
-
-  it('scrolls the newly selected step into view - jsdom stubs scrollIntoView, so this only proves it is called, not the geometry', () => {
-    const scrollIntoView = vi.fn();
-    HTMLElement.prototype.scrollIntoView = scrollIntoView;
-
-    const { rerender } = render(
-      <RangeLadder steps={steps} value="nearby" onChange={() => {}} ariaLabel="Travel range" />,
-    );
-    scrollIntoView.mockClear();
-
-    rerender(
-      <RangeLadder steps={steps} value="getaway" onChange={() => {}} ariaLabel="Travel range" />,
-    );
-
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
   });
 });

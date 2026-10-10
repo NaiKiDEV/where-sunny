@@ -36,7 +36,6 @@ const WAVE_LABEL: Record<WaveComfort, string> = {
 
 interface SeaConditionsProps {
   place: Place;
-  
   activeDate: string;
   unit: TempUnit;
   system: UnitSystem;
@@ -47,16 +46,14 @@ function waveNote(day: MarineDay, system: UnitSystem): string | null {
   return `${WAVE_LABEL[waveComfort(day.waveHeightMax)]} · ${formatSeaHeight(day.waveHeightMax, system)}`;
 }
 
-
 export function SeaConditions({ place, activeDate, unit, system }: SeaConditionsProps) {
   const { days, seaLevels, isLoading, isError } = useMarine(place);
   const [expanded, setExpanded] = useState(false);
 
   if (isLoading) {
-    return <DetailFactRow icon={Waves} label="Sea" value="Checking sea conditions…" />;
+    return <DetailFactRow icon={Waves} label="Sea" value="Checking sea conditions..." />;
   }
 
-  
   if (isError || !days) return null;
 
   const active =
@@ -66,7 +63,6 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
 
   const band = swimBand(active.seaTempMax);
   const note = waveNote(active, system);
-  
   const tides = seaLevels ? tidesForDay(seaLevels, activeDate) : null;
   const canExpand = days.length > 1 || tides !== null;
 
@@ -83,9 +79,6 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
         expanded={canExpand ? expanded : undefined}
       />
 
-      {/* Inside the expansion, not under the collapsed row: the four rows in
-          this section are one divided list, and a stray line between two of
-          them broke the rhythm the hairlines exist to give. */}
       {expanded && tides && (
         <p className="sea-tides">
           High tide {tides.highs.map((h) => formatClock(h.time)).join(', ')} · low{' '}

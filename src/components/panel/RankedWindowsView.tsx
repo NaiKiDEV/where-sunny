@@ -217,11 +217,6 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
   return (
     <div className="ranked-windows reveal-group">
       <div className="ranked-header-row">
-        {/* Design node k93KT disables both the grabber and the trailing slot on
-            its Screen Header and shows no back control at all - but the screen
-            still needs one to return to the results list, so this borrows the
-            back-button shape used elsewhere in the v2 design (Sug Back / Itin
-            Back / CH Back) rather than inventing a new one. */}
         <button type="button" className="ranked-back touch-target" onClick={onBack} aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} aria-hidden />
         </button>
@@ -289,7 +284,8 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
                       flag={codeOf(entry.place.place)}
                       meta={windowMeta(entry.window)}
                       score={entry.window.avgScore}
-                      onClick={() => selectPlace(entry.place.place.key)}
+                      placeKey={entry.place.place.key}
+                      onSelect={selectPlace}
                     />
                     {note && <p className="ranked-row-note">{note}</p>}
                   </li>
@@ -307,8 +303,6 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
 
       {softestDay && <p className="ranked-write-off">{softestDay}</p>}
 
-      {/* A place the user shortlisted that did not rank says why rather than
-          silently vanishing (DESIGN-LANGUAGE §8). */}
       {ranking.unranked.length > 0 && (
         <section aria-label="Places that did not rank">
           <SectionLabel text="Not ranked" meta={ranking.unranked.length} />

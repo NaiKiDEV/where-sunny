@@ -4,16 +4,13 @@ import { meteorNote } from '../../core/night/meteors';
 import { moonPhaseLabel, nightSkyOutlook } from '../../core/night/nightSky';
 import type { LatLon } from '../../core/types';
 import type { HourPoint } from '../../core/weather/hourly';
+import { formatHour } from '../../lib/format';
 import { InsetNote } from '../ui/InsetNote';
 
 interface NightSkyNoteProps {
   hoursByDate: Map<string, HourPoint[]>;
   date: string;
   coords: LatLon;
-}
-
-function formatHour(hour: number): string {
-  return `${String(hour).padStart(2, '0')}:00`;
 }
 
 export function NightSkyNote({ hoursByDate, date, coords }: NightSkyNoteProps) {
@@ -35,7 +32,7 @@ export function NightSkyNote({ hoursByDate, date, coords }: NightSkyNoteProps) {
       {outlook.clearWindow ? (
         <>
           {outlook.band === 'great' ? 'Clear night sky' : 'Fairly clear night'}{' '}
-          {formatHour(outlook.clearWindow.from)}–{formatHour(outlook.clearWindow.to)} · {moon}
+          {formatHour(outlook.clearWindow.from)}-{formatHour(outlook.clearWindow.to)} · {moon}
           {meteor !== null && <> · {meteor}</>}
         </>
       ) : (

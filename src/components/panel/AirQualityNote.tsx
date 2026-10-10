@@ -19,11 +19,8 @@ const AQI_BAND_LABEL: Record<AqiBand, string> = {
 };
 
 interface AirQualityNoteProps {
-  
   coords: LatLon | null;
-  
   activeDate: string;
-  
   windowDates: string[];
 }
 
@@ -33,7 +30,6 @@ const POLLEN_NOUN: Record<DominantPollen['kind'], string> = {
   olive: 'Olive',
   ragweed: 'Ragweed',
 };
-
 
 const US_AQI_GOOD_MAX = 50;
 const US_AQI_FAIR_MAX = 100;
@@ -49,10 +45,8 @@ function usAqiBand(aqi: number): AqiBand {
 interface DayAqi {
   band: AqiBand;
   value: number;
-  
   scale: 'european' | 'us';
 }
-
 
 function aqiOf(day: AirDaySummary): DayAqi | null {
   if (day.maxEuropeanAqi !== null) {
@@ -63,7 +57,6 @@ function aqiOf(day: AirDaySummary): DayAqi | null {
   }
   return null;
 }
-
 
 function isNoteworthy(day: AirDaySummary): boolean {
   const aqi = aqiOf(day);
@@ -77,7 +70,6 @@ function bandClass(band: AqiBand): string {
 function pollenClass(level: DominantPollen['level']): string {
   return `air-badge air-badge-pollen-${level}`;
 }
-
 
 function airFactValue(day: AirDaySummary): string {
   const aqi = aqiOf(day);
@@ -115,12 +107,10 @@ function DayBadges({ day, showNumeric = false }: { day: AirDaySummary; showNumer
   );
 }
 
-
 export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNoteProps) {
   const { days, isLoading, isError } = useAirQuality(coords);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  
   if (isLoading || isError) return null;
 
   const inWindow = new Set(windowDates);
@@ -129,12 +119,8 @@ export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNo
   );
   const noteworthy = windowDays.filter(isNoteworthy);
   if (noteworthy.length === 0) return null;
-  
-  
   const isUsScale = windowDays.some((d) => aqiOf(d)?.scale === 'us');
 
-  
-  
   const shownDay = noteworthy.find((d) => d.date === activeDate) ?? noteworthy[0];
   const dayHint = shownDay.date !== activeDate ? ` · ${dayLabel(shownDay.date)}` : '';
   const value = `${airFactValue(shownDay)}${dayHint}`;

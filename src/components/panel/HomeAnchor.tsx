@@ -32,9 +32,6 @@ export function HomeAnchor({ home, best }: { home: ScoredPlace; best: ScoredPlac
             {scoreWord(home.score)} · {formatSunHours(home.best.sunshineDuration)} of sun · staying put
           </span>
         </div>
-        {/* Quiet on purpose (design node LCFwk, "Home Verdict"): a plain number,
-            not scoreColor's fill+ink pair - this card states the score, it
-            does not compete with the Hero Card for the score-coded verdict. */}
         <span className="home-anchor-score">{home.score}</span>
       </div>
       <p className="home-anchor-verdict">{verdict(home, best)}</p>

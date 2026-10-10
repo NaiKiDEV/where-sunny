@@ -8,7 +8,7 @@ export interface StayLinksProps {
   placeName: string;
   countryName?: string;
   range: DateRange;
-  currency?: string; // ISO 4217
+  currency?: string;
 }
 
 export function StayLinks({ placeName, countryName, range, currency }: StayLinksProps) {

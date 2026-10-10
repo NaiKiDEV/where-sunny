@@ -1,16 +1,12 @@
 import { useRef, useState } from 'react';
 import { hourBrightness, type HourPoint } from '../../core/weather/hourly';
-import { formatTemp } from '../../lib/format';
+import { formatHour, formatTemp } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { SunBar } from '../ui/SunBar';
 
 const RAIN_THRESHOLD = 40;
 
 const HOUR_BAR_HEIGHT = 60;
-
-function formatHour(hour: number): string {
-  return `${String(hour).padStart(2, '0')}:00`;
-}
 
 export function SunTimeline({ hours }: { hours: HourPoint[] }) {
   const trackRef = useRef<HTMLDivElement>(null);

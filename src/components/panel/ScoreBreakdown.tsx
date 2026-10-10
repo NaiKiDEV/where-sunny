@@ -15,7 +15,6 @@ import { scoreWord } from '../../lib/scoreLabel';
 import { useAppStore } from '../../state/store';
 import { SCORE_PART_META } from './scoreParts';
 
-
 function rainAmountDetail(day: ScoredDay, system: UnitSystem): string {
   const isDry = !day.precipHours && !day.precipSum;
   if (isDry) return 'no rain in the forecast';
@@ -41,7 +40,7 @@ function partDetail(
       const felt = comfortTemp(day);
       const temp = formatTemp(felt, unit);
       const feelsNote = day.apparentTempMax === undefined ? '' : ' feels-like';
-      const zone = `${formatTempBare(idealMin, unit)}–${formatTempBare(idealMax, unit)}`;
+      const zone = `${formatTempBare(idealMin, unit)}-${formatTempBare(idealMax, unit)}`;
       if (felt < idealMin) return `${temp}${feelsNote} - cooler than your ${zone} zone`;
       if (felt > idealMax) return `${temp}${feelsNote} - hotter than your ${zone} zone`;
       return `${temp}${feelsNote} - in your comfort zone`;
@@ -56,7 +55,6 @@ function partDetail(
       return day.windMax === undefined ? '' : `${formatWind(day.windMax, system)} peak wind`;
   }
 }
-
 
 export function ScoreBreakdown({ day }: { day: ScoredDay }) {
   const comfort = useAppStore((s) => s.comfort);
@@ -92,11 +90,6 @@ export function ScoreBreakdown({ day }: { day: ScoredDay }) {
           );
         })}
       </div>
-      {/* Node kQ1vb closes the body with one summary line. The capped case is
-          folded into it rather than kept as the separate block it used to be:
-          the design draws exactly one closing line here, and "0 out of 100"
-          with no explanation is the one moment this section owes the reader a
-          sentence. */}
       <p className="breakdown-total">
         {breakdown.score} out of 100 · {scoreWord(breakdown.score)}
         {breakdown.isCapped && ' · penalties bottom it out'}

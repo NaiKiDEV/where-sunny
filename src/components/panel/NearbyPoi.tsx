@@ -9,7 +9,7 @@ export function NearbyPoi({ coords }: { coords: LatLon }) {
     return (
       <section className="poi" aria-label="Nearby attractions">
         <SectionLabel text="Within a short walk" />
-        <p className="poi-note">Finding nearby places…</p>
+        <p className="poi-note">Finding nearby places...</p>
       </section>
     );
   }

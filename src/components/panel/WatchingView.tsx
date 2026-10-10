@@ -6,16 +6,12 @@ import { useLocalDate } from '../../hooks/useLocalDate';
 import { usePinnedPlaces } from '../../hooks/usePinnedPlaces';
 import {
   countryDisplayName,
-  dayLabel,
   formatDateRangeCompact,
   formatDistance,
-  formatSunHours,
-  formatTemp,
-  type TempUnit,
-  type UnitSystem,
+  heroSub,
+  rowMeta,
 } from '../../lib/format';
 import { formatRelativeTime } from '../../lib/pwa';
-import type { ScoredPlace } from '../../core/types';
 import { useAppStore } from '../../state/store';
 import { ButtonGhost } from '../ui/ButtonGhost';
 import { HeroCard } from '../ui/HeroCard';
@@ -24,19 +20,6 @@ import { PlaceRow } from '../ui/PlaceRow';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SectionLabel } from '../ui/SectionLabel';
 
-
-function heroSub(scored: ScoredPlace, unit: TempUnit): string {
-  const { best } = scored;
-  return `${dayLabel(best.date)} · ${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)}`;
-}
-
-
-function rowMeta(scored: ScoredPlace, unit: TempUnit, system: UnitSystem): string {
-  const { best, distanceKm } = scored;
-  return `${formatSunHours(best.sunshineDuration)} sun · ${formatTemp(best.tempMax, unit)} · ${formatDistance(distanceKm, system)}`;
-}
-
-
 function watchlistFootnote(entries: WatchEntry[]): string | null {
   if (entries.length === 0) return null;
   const [next] = entries;
@@ -44,7 +27,6 @@ function watchlistFootnote(entries: WatchEntry[]): string | null {
   if (entries.length === 1) return `Also following ${next.place.name} for ${span}`;
   return `Also following ${entries.length} date spans - next is ${next.place.name}, ${span}`;
 }
-
 
 export function watchingKicker(pinnedCount: number, openedLabel: string | null): string | undefined {
   if (pinnedCount === 0) return undefined;
@@ -64,9 +46,6 @@ export function WatchingView() {
   const todayIso = useLocalDate();
   const { pinnedScored, isLoading } = usePinnedPlaces();
 
-  
-  
-  
   useEffect(() => {
     pruneWatchlist();
   }, [pruneWatchlist, todayIso]);
@@ -85,10 +64,6 @@ export function WatchingView() {
   const hasPins = pinnedScored.length > 0;
   const footnote = watchlistFootnote(activeWatches);
 
-  
-  
-  
-  
   const heroOpenedIso = hero ? watchOpenedAt[hero.place.key] : undefined;
   const heroOpenedLabel = heroOpenedIso ? formatRelativeTime(heroOpenedIso) : null;
 
@@ -106,7 +81,7 @@ export function WatchingView() {
         }}
       />
 
-      {isLoading && <p className="watching-loading">Loading watched places…</p>}
+      {isLoading && <p className="watching-loading">Loading watched places...</p>}
 
       {!isLoading && !hasPins && (
         <div className="watching-empty">
@@ -124,9 +99,6 @@ export function WatchingView() {
       )}
 
       {!isLoading && hero && (
-        
-        
-        
         <button
           type="button"
           className="watching-hero-button"
@@ -149,13 +121,14 @@ export function WatchingView() {
           <SectionLabel text="Also watching" meta={rest.length} />
           <ol className="watching-list">
             {rest.map((scored) => (
-              <li key={scored.place.key} className="watching-row">
+              <li key={scored.place.key}>
                 <PlaceRow
                   name={scored.place.name}
                   flag={codeOf(scored.place)}
                   meta={rowMeta(scored, unit, unitSystem)}
                   score={scored.score}
-                  onClick={() => selectPlace(scored.place.key)}
+                  placeKey={scored.place.key}
+                  onSelect={selectPlace}
                 />
               </li>
             ))}

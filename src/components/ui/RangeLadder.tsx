@@ -1,26 +1,25 @@
-import { useEffect, useRef } from 'react';
-
-export interface RangeLadderStep {
-  id: string;
+export interface RangeLadderStep<T extends string = string> {
+  id: T;
   label: string;
   reach: string;
 }
 
-interface RangeLadderProps {
-  steps: RangeLadderStep[];
-  value: string;
-  onChange: (id: string) => void;
+interface RangeLadderProps<T extends string> {
+  steps: RangeLadderStep<T>[];
+  value: T;
+  onChange: (id: T) => void;
   ariaLabel: string;
   className?: string;
 }
 
-export function RangeLadder({ steps, value, onChange, ariaLabel, className }: RangeLadderProps) {
+export function RangeLadder<T extends string>({
+  steps,
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: RangeLadderProps<T>) {
   const classes = ['range-ladder', className].filter(Boolean).join(' ');
-  const selectedRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    selectedRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [value]);
 
   return (
     <div role="radiogroup" aria-label={ariaLabel} className={classes}>
@@ -32,7 +31,6 @@ export function RangeLadder({ steps, value, onChange, ariaLabel, className }: Ra
             type="button"
             role="radio"
             aria-checked={isSelected}
-            ref={isSelected ? selectedRef : undefined}
             className={`range-ladder-step touch-target${isSelected ? ' is-selected' : ''}`}
             onClick={() => onChange(step.id)}
           >

@@ -122,8 +122,6 @@ interface ParameterControlsProps {
 function ParameterControls({ params, onParamsChange, dateControl }: ParameterControlsProps) {
   return (
     <section className='trip-suggest-controls' aria-label='Trip preferences'>
-      {/* The dates control reads and writes the store, and this component reads
-          nothing, so it arrives already built rather than being imported here. */}
       {dateControl && (
         <div className='trip-suggest-row trip-suggest-dates'>
           <span className='trip-suggest-label'>Dates</span>
@@ -241,7 +239,7 @@ function Answer({ result, isLoading, params, unitSystem, onUse }: AnswerProps) {
     return (
       <p className='trip-suggest-status' role='status'>
         {isLoading
-          ? 'Working out where the sun is…'
+          ? 'Working out where the sun is...'
           : 'This needs a starting point and travel dates - set both and suggestions appear here.'}
       </p>
     );
