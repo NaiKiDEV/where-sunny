@@ -21,15 +21,10 @@
   animation: reveal-rise var(--dur-base) var(--ease-out);
 }
 
-.detail-section-body :is(.stay-links, .flight-links, .breakdown) {
+.detail-section-body .breakdown {
+  padding: 0;
   border: none;
   background: transparent;
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.detail-section-body .breakdown {
-  padding-block: 0;
 }
 
 .detail-section-body > .divided-list {

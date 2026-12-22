@@ -7,7 +7,6 @@ import {
   type FlightLink,
 } from '../../core/flights/flightLinks';
 import { buildRome2RioLink } from '../../core/flights/groundLinks';
-import { GroundTransportLink } from './FlightLinks';
 import { useAirports } from '../../hooks/useAirports';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import { formatDistance } from '../../lib/format';
@@ -15,8 +14,8 @@ import { useAppStore } from '../../state/store';
 import { SectionLabel } from '../ui/SectionLabel';
 import {
   AirportPicker,
-  FlightProviderLinks,
   RouteEnd,
+  RouteLinks,
   type Endpoint,
 } from './RouteControls';
 
@@ -182,12 +181,7 @@ export function FlightSearch() {
       {links.length > 0 || groundUrl !== null ? (
         <>
           <SectionLabel text="Compare prices" meta="opens in a new tab" />
-          <FlightProviderLinks links={links} />
-          {groundUrl !== null && (
-            <div className="flight-ground-link">
-              <GroundTransportLink url={groundUrl} />
-            </div>
-          )}
+          <RouteLinks links={links} groundUrl={groundUrl} />
         </>
       ) : (
         !isLoading &&

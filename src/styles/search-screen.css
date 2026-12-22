@@ -87,12 +87,6 @@
   gap: var(--space-4);
 }
 
-.search-screen .flight-route {
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
-}
-
 .flight-search-dates {
   display: flex;
   gap: var(--space-3);
@@ -164,39 +158,8 @@
   outline: none;
 }
 
-.search-screen .flight-provider-links {
-  gap: var(--space-2);
-}
-
-.search-screen .flight-provider-links .airport-link {
-  display: inline-flex;
-  align-items: center;
-  padding: 9px 13px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-line);
-  background: var(--color-surface-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--color-ink);
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    filter var(--dur-fast) var(--ease-standard);
-}
-
-.search-screen .flight-provider-links .airport-link:hover {
-  border-color: var(--color-ink-2);
-  filter: brightness(1.06);
-  text-decoration: none;
-}
-
-.search-screen .flight-ground-link .airport-link--ground {
-  font-size: 13px;
-  color: var(--color-amber-text);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .flight-date-box,
-  .search-screen .flight-provider-links .airport-link {
+  .flight-date-box {
     transition: none;
   }
 }

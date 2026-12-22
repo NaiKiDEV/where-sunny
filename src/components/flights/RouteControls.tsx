@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, TrainFront } from 'lucide-react';
 import { searchAirports } from '../../core/airports/search';
 import type { Airport } from '../../core/airports/types';
 import type { FlightLink } from '../../core/flights/flightLinks';
+import { LinkPill } from '../ui/LinkPill';
 
 export interface Endpoint {
   code?: string;
@@ -111,21 +112,16 @@ export function RouteEnd({
   );
 }
 
-export function FlightProviderLinks({ links }: { links: FlightLink[] }) {
-  if (links.length === 0) return null;
+export function RouteLinks({ links, groundUrl }: { links: FlightLink[]; groundUrl: string | null }) {
+  if (links.length === 0 && groundUrl === null) return null;
   return (
-    <div className="flight-provider-links">
+    <div className="link-pills">
       {links.map((link) => (
-        <a
-          key={link.provider}
-          className="airport-link"
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {link.label} ↗
-        </a>
+        <LinkPill key={link.provider} href={link.url} label={link.label} />
       ))}
+      {groundUrl !== null && (
+        <LinkPill href={groundUrl} label="Trains, buses & ferries" icon={TrainFront} />
+      )}
     </div>
   );
 }

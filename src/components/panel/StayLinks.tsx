@@ -3,6 +3,8 @@ import { stayWindow } from '../../core/dates/presets';
 import type { DateRange } from '../../core/dates/range';
 import { buildStayLinks, type StayLink } from '../../core/lodging/stayLinks';
 import { formatWeekendDate } from '../../lib/format';
+import { LinkPill } from '../ui/LinkPill';
+import { TopicHead } from '../ui/TopicHead';
 
 export interface StayLinksProps {
   placeName: string;
@@ -21,24 +23,15 @@ export function StayLinks({ placeName, countryName, range, currency }: StayLinks
   }
 
   return (
-    <section className="stay-links" aria-label="Where to stay">
-      <div className="stay-links-head">
-        <BedDouble size={15} strokeWidth={2} aria-hidden />
-        <span>
-          Where to stay · {formatWeekendDate(checkIn)} - {formatWeekendDate(checkOut)}
-        </span>
-      </div>
-      <div className="stay-provider-links">
+    <section className="topic" aria-label="Where to stay">
+      <TopicHead
+        icon={BedDouble}
+        title="Where to stay"
+        meta={`${formatWeekendDate(checkIn)} - ${formatWeekendDate(checkOut)}`}
+      />
+      <div className="link-pills">
         {links.map((link) => (
-          <a
-            key={link.provider}
-            className="stay-link"
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {link.label} ↗
-          </a>
+          <LinkPill key={link.provider} href={link.url} label={link.label} />
         ))}
       </div>
     </section>

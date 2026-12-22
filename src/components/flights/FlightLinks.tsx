@@ -10,7 +10,8 @@ import type { Place } from '../../core/types';
 import { useAirports } from '../../hooks/useAirports';
 import { formatDistance, formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
-import { AirportPicker, FlightProviderLinks, RouteEnd, type Endpoint } from './RouteControls';
+import { TopicHead } from '../ui/TopicHead';
+import { AirportPicker, RouteEnd, RouteLinks, type Endpoint } from './RouteControls';
 
 type PickerTarget = 'origin' | 'destination';
 
@@ -91,15 +92,16 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
   };
 
   return (
-    <div className="flight-links">
-      <div className="flight-links-head">
-        <Plane size={15} strokeWidth={2} aria-hidden />
-        <span>
-          {returnDate
-            ? `Flights · ${formatWeekendDate(range.start)} - ${formatWeekendDate(returnDate)}`
-            : `Flights · departing ${formatWeekendDate(range.start)}`}
-        </span>
-      </div>
+    <section className="topic" aria-label="Flights">
+      <TopicHead
+        icon={Plane}
+        title="Flights"
+        meta={
+          returnDate
+            ? `${formatWeekendDate(range.start)} - ${formatWeekendDate(returnDate)}`
+            : `Departing ${formatWeekendDate(range.start)}`
+        }
+      />
       <div className="flight-route divided-list">
         <RouteEnd
           side="From"
@@ -130,44 +132,18 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
           />
         </RouteEnd>
       </div>
-      {sameAirport ? (
-        <>
-          {groundUrl !== null && (
-            <div className="flight-provider-links">
-              <GroundTransportLink url={groundUrl} />
-            </div>
-          )}
-          <p className="flight-links-note">
-            This is your departure airport. Pick a different arrival airport.
-          </p>
-        </>
-      ) : (
-        (links.length > 0 || groundUrl !== null) && (
-          <div className="flight-provider-links">
-            <FlightProviderLinks links={links} />
-            {groundUrl !== null && <GroundTransportLink url={groundUrl} />}
-          </div>
-        )
+      {sameAirport && (
+        <p className="flight-links-note">
+          This is your departure airport. Pick a different arrival airport.
+        </p>
       )}
+      <RouteLinks links={links} groundUrl={groundUrl} />
       {!sameAirport && (!originEnd.code || !destEnd.code) && (
         <p className="flight-links-note">
           No airport with scheduled flights within {formatDistance(MAX_FLIGHT_AIRPORT_KM, system)} -
           Google searches by place name instead.
         </p>
       )}
-    </div>
-  );
-}
-
-export function GroundTransportLink({ url }: { url: string }) {
-  return (
-    <a
-      className="airport-link airport-link--ground"
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Trains, buses & ferries ↗
-    </a>
+    </section>
   );
 }

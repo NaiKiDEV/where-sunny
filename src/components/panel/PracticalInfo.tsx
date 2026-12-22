@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Car, Clock3, Coins, PhoneCall, Plug, Stamp, type LucideIcon } from 'lucide-react';
+import { BookOpen, Car, Clock3, Coins, PhoneCall, Plug, Stamp, type LucideIcon } from 'lucide-react';
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import { codeOf } from '../../core/bannedCountries';
 import {
@@ -16,6 +16,7 @@ import {
 import type { Place } from '../../core/types';
 import { useExchangeRate } from '../../hooks/useExchangeRate';
 import { useAppStore } from '../../state/store';
+import { TopicHead } from '../ui/TopicHead';
 
 const CLOCK_TICK_MS = 30_000;
 
@@ -106,19 +107,22 @@ function PracticalRow({
   label,
   value,
   hint,
+  note,
 }: {
   icon: LucideIcon;
   label: string;
   value: ReactNode;
   hint?: string;
+  note?: string;
 }) {
   return (
     <div className="practical-item">
-      <Icon size={16} strokeWidth={2} aria-hidden />
+      <Icon size={14} strokeWidth={2} aria-hidden />
       <span className="practical-label">{label}</span>
       <span className="practical-value">
         {value}
-        {hint && <span className="practical-hint">{hint}</span>}
+        {hint && <span className="practical-hint"> ({hint})</span>}
+        {note && <span className="practical-note">{note}</span>}
       </span>
     </div>
   );
@@ -216,22 +220,24 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
       />,
     );
   }
-  if (visa) {
+  if (visa && visaSummary) {
     items.push(
-      <PracticalRow key="visa" icon={Stamp} label="Passport" value={visaLabel(visa)} />,
+      <PracticalRow
+        key="visa"
+        icon={Stamp}
+        label="Passport"
+        value={visaLabel(visa)}
+        note={`Check official sources. Data from ${visaSummary.generated.slice(0, 4)}`}
+      />,
     );
   }
 
   if (items.length === 0) return null;
 
   return (
-    <section className="practical-info" aria-label="Practical info">
-      {items}
-      {visa && visaSummary && (
-        <p className="practical-note">
-          Check official sources. Data from {visaSummary.generated.slice(0, 4)}
-        </p>
-      )}
+    <section className="topic" aria-label="Good to know">
+      <TopicHead icon={BookOpen} title="Good to know" />
+      <div className="practical-info">{items}</div>
     </section>
   );
 }
