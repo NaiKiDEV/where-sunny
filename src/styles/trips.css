@@ -40,12 +40,20 @@
   border: none;
   border-bottom: 2px solid transparent;
   padding: 2px 0;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
   transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .trip-name-input:hover,
 .trip-name-input:focus-visible {
   border-bottom-color: var(--color-line-strong);
+}
+
+.itinerary-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .itinerary-dates {
@@ -107,6 +115,7 @@
 .itinerary-dot {
   width: 14px;
   height: 14px;
+  margin-top: 3px;
   flex-shrink: 0;
   border-radius: var(--radius-pill);
   box-shadow: 0 0 0 3px var(--color-surface);
@@ -150,9 +159,7 @@
   font-family: var(--font-ui);
   font-weight: 600;
   color: var(--color-ink-3);
-  font-size: 10.5px;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  font-size: 12.5px;
 }
 
 .trip-day-note {
@@ -199,6 +206,10 @@
   gap: var(--space-2);
 }
 
+.trip-stop + .trip-stop {
+  margin-top: var(--space-2);
+}
+
 .trip-stop > .trip-leg {
   align-self: flex-start;
 }
@@ -208,7 +219,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding-left: 14px;
+}
+
+.trip-stop-badges:empty {
+  display: none;
 }
 
 .trip-stop-better {
@@ -220,10 +234,10 @@
 .trip-stop-stay {
   display: inline-flex;
   align-items: center;
-  padding-left: 14px;
   font-size: var(--text-xs);
   font-weight: 600;
-  color: var(--color-sky-text);
+  color: var(--color-amber-text);
+  text-decoration: none;
 }
 
 .trip-stop-stay:hover {
@@ -316,30 +330,6 @@
   animation-name: popover-in-up;
 }
 
-.trip-footer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.trip-footer-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.trip-footer-tools > .button-ghost {
-  flex: 1 1 auto;
-}
-
-.trip-footer-danger {
-  display: flex;
-  align-items: center;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-line);
-}
-
-.trip-action-danger .button-ghost-icon,
 .trip-action-danger .button-ghost-label {
   color: var(--color-danger);
 }
@@ -348,15 +338,49 @@
   border-color: var(--color-danger);
 }
 
-.trip-confirm {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+.itinerary-header-action,
+.trip-menu {
+  flex: none;
+  margin-block: -6px;
+}
+
+.itinerary-header-action,
+.trip-menu-trigger {
+  background: transparent;
+}
+
+.trip-menu {
+  position: relative;
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.trip-menu .menu-popover {
+  left: auto;
+  right: var(--space-2);
+  width: 200px;
+}
+
+.trip-menu .menu-popover.trip-menu-confirm {
+  gap: var(--space-3);
+  width: 220px;
+  padding: var(--space-3);
+}
+
+.trip-menu-question {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.trip-menu-choices {
+  display: flex;
   gap: var(--space-2);
 }
 
-.trip-confirm-text {
-  font-size: var(--text-sm);
-  font-weight: 650;
-  color: var(--color-ink);
+.trip-menu-choices > * {
+  flex: 1;
+}
+
+.trip-stop-actions .trip-stop-stay {
+  margin-inline: var(--space-2) auto;
 }

@@ -133,6 +133,7 @@ interface AppState {
   youDetail: YouDetail | null;
   suggestOpen: boolean;
   suggestSeedTripId: string | null;
+  suggestPreview: Suggestion | null;
   suggestParams: SolverParams;
   scoreInfoOpen: boolean;
   userBannedCountries: string[];
@@ -189,6 +190,7 @@ interface AppState {
   setYouDetail: (detail: YouDetail | null) => void;
   openSuggest: (seedTripId?: string | null) => void;
   closeSuggest: () => void;
+  setSuggestPreview: (suggestion: Suggestion | null) => void;
   setSuggestParams: (next: Partial<SolverParams>) => void;
   acceptSuggestion: (suggestion: Suggestion, name?: string) => void;
   openScoreInfo: () => void;
@@ -238,6 +240,7 @@ export const useAppStore = create<AppState>()(
       youDetail: null,
       suggestOpen: false,
       suggestSeedTripId: null,
+      suggestPreview: null,
       suggestParams: DEFAULT_SUGGEST_PARAMS,
       scoreInfoOpen: false,
       userBannedCountries: [],
@@ -421,22 +424,32 @@ export const useAppStore = create<AppState>()(
           previewPlace: null,
           suggestOpen: false,
           suggestSeedTripId: null,
+          suggestPreview: null,
           itineraryOpen: false,
           youDetail: null,
           searchMode: null,
         }),
       setItineraryOpen: (itineraryOpen) => set({ itineraryOpen }),
       closeTrips: () =>
-        set({ tab: 'explore', suggestOpen: false, suggestSeedTripId: null, itineraryOpen: false }),
+        set({
+          tab: 'explore',
+          suggestOpen: false,
+          suggestSeedTripId: null,
+          suggestPreview: null,
+          itineraryOpen: false,
+        }),
       openSuggest: (seedTripId = null) =>
         set({
           suggestOpen: true,
           suggestSeedTripId: seedTripId,
+          suggestPreview: null,
           tab: 'trips',
           selectedPlaceKey: null,
           previewPlace: null,
         }),
-      closeSuggest: () => set({ suggestOpen: false, suggestSeedTripId: null }),
+      closeSuggest: () =>
+        set({ suggestOpen: false, suggestSeedTripId: null, suggestPreview: null }),
+      setSuggestPreview: (suggestPreview) => set({ suggestPreview }),
       setSuggestParams: (next) =>
         set((state) => ({ suggestParams: { ...state.suggestParams, ...next } })),
       acceptSuggestion: (suggestion, name) => {
@@ -457,8 +470,10 @@ export const useAppStore = create<AppState>()(
           set({
             trips: state.trips.map((t) => (t.id === target.id ? { ...t, stops } : t)),
             activeTripId: target.id,
+            itineraryOpen: true,
             suggestOpen: false,
             suggestSeedTripId: null,
+            suggestPreview: null,
           });
           return;
         }
@@ -468,7 +483,12 @@ export const useAppStore = create<AppState>()(
           origin: state.origin ?? undefined,
           stops,
         });
-        set({ suggestOpen: false, suggestSeedTripId: null });
+        set({
+          itineraryOpen: true,
+          suggestOpen: false,
+          suggestSeedTripId: null,
+          suggestPreview: null,
+        });
       },
       setYouDetail: (youDetail) => set({ youDetail }),
       openScoreInfo: () => set({ scoreInfoOpen: true }),
@@ -503,6 +523,7 @@ export const useAppStore = create<AppState>()(
           itineraryOpen: false,
           suggestOpen: false,
           suggestSeedTripId: null,
+          suggestPreview: null,
           youDetail: null,
         }),
       exitTripView: () =>

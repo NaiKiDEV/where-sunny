@@ -1,7 +1,9 @@
 .segmented {
+  --segmented-inset: 3px;
+  position: relative;
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: var(--segmented-inset);
   border-radius: var(--radius-pill);
   background: var(--color-glass);
   -webkit-backdrop-filter: blur(12px);
@@ -12,11 +14,61 @@
 
 @media (max-width: 767px), (pointer: coarse) {
   .segmented {
-    padding: 0;
+    --segmented-inset: 0px;
+  }
+}
+
+.segmented-rail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.segmented-indicator {
+  position: absolute;
+  inset: var(--segmented-inset) auto var(--segmented-inset) 0;
+  width: var(--segmented-width, 0);
+  transform: translateX(var(--segmented-x, 0));
+}
+
+.segmented[data-placed] .segmented-indicator {
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    width var(--dur-spring) var(--ease-spring);
+}
+
+.segmented-indicator-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-control-raised);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.segmented[data-pull='right'] .segmented-indicator-fill {
+  transform: translateX(calc(var(--segmented-pull) * 50%)) scaleX(calc(1 + var(--segmented-pull)));
+}
+
+.segmented[data-pull='left'] .segmented-indicator-fill {
+  transform: translateX(calc(var(--segmented-pull) * -50%)) scaleX(calc(1 + var(--segmented-pull)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented[data-placed] .segmented-indicator,
+  .segmented-indicator-fill {
+    transition: none;
+  }
+
+  .segmented .segmented-indicator-fill {
+    transform: none !important;
   }
 }
 
 .segmented-option {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -26,35 +78,14 @@
   font-weight: 600;
   color: var(--color-ink-3);
   white-space: nowrap;
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard);
+  transition: color var(--dur-fast) var(--ease-standard);
 }
 
 .segmented-option:hover {
   color: var(--color-ink);
 }
 
-.segmented-option:not(.is-active):hover {
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
-}
-
-.segmented-option:active {
-  transform: scale(0.96);
-  transition-duration: var(--dur-instant);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .segmented-option:active {
-    transform: none;
-  }
-}
-
 .segmented-option.is-active {
-  background: var(--color-control-raised);
-  box-shadow: 0 1px 3px var(--color-shadow);
   color: var(--color-ink);
 }
 

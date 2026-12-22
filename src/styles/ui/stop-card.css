@@ -7,9 +7,7 @@
   padding: var(--space-3) 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-line);
-  background:
-    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
-    var(--color-surface);
+  background: color-mix(in srgb, var(--row-tone, var(--color-amber)) 13%, var(--color-surface));
   text-align: left;
   transition:
     background var(--dur-fast) var(--ease-standard),
@@ -19,9 +17,7 @@
 
 button.stop-card:hover {
   border-color: var(--color-line-strong);
-  background:
-    linear-gradient(90deg, var(--color-amber-veil), var(--color-wash-lo)),
-    var(--color-surface);
+  background: color-mix(in srgb, var(--row-tone, var(--color-amber)) 24%, var(--color-surface));
 }
 
 button.stop-card:active {
@@ -33,6 +29,21 @@ button.stop-card:active {
   button.stop-card:active {
     transform: none;
   }
+}
+
+.stop-card-number {
+  flex-shrink: 0;
+  min-width: 20px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-ink-3);
+}
+
+.stop-card.is-dim .stop-card-score {
+  color: var(--color-ink-2);
 }
 
 .stop-card-body {

@@ -30,6 +30,7 @@ export interface SunnyPlacesResult {
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
+  retry: () => void;
   candidateCount: number;
 }
 
@@ -100,6 +101,10 @@ export function useSunnyPlaces(): SunnyPlacesResult {
     isLoading: citiesQuery.isLoading || forecastQuery.isLoading,
     isFetching: citiesQuery.isFetching || forecastQuery.isFetching,
     error: (citiesQuery.error ?? forecastQuery.error) as Error | null,
+    retry: () => {
+      if (citiesQuery.isError) void citiesQuery.refetch();
+      if (forecastQuery.isError) void forecastQuery.refetch();
+    },
     candidateCount: candidates.length,
   };
 }

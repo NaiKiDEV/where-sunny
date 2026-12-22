@@ -6,7 +6,6 @@ export interface CuratedDestination {
   countryCode: string;
   lat: number;
   lon: number;
-  blurb?: string;
   region: string;
 }
 
@@ -18,7 +17,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 39.5696,
     lon: 2.6502,
     region: 'Mediterranean',
-    blurb: 'Balearic beaches, old-town tapas, long dry summers.',
   },
   {
     name: 'Athens',
@@ -27,7 +25,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 37.9838,
     lon: 23.7275,
     region: 'Mediterranean',
-    blurb: 'Ancient ruins under near-relentless Aegean sun.',
   },
   {
     name: 'Valletta',
@@ -36,7 +33,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 35.8989,
     lon: 14.5146,
     region: 'Mediterranean',
-    blurb: "Honey-stone capital with some of Europe's highest sunshine hours.",
   },
   {
     name: 'Nice',
@@ -45,7 +41,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 43.7102,
     lon: 7.262,
     region: 'Mediterranean',
-    blurb: 'French Riviera light along the Promenade des Anglais.',
   },
   {
     name: 'Dubrovnik',
@@ -54,7 +49,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 42.6507,
     lon: 18.0944,
     region: 'Mediterranean',
-    blurb: 'Walled Adriatic city, warm and bright late into autumn.',
   },
   {
     name: 'Las Palmas',
@@ -63,7 +57,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 28.1235,
     lon: -15.4363,
     region: 'Canary Islands & Madeira',
-    blurb: 'Atlantic islands famous for endless spring weather.',
   },
   {
     name: 'Funchal',
@@ -72,7 +65,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 32.6669,
     lon: -16.9241,
     region: 'Canary Islands & Madeira',
-    blurb: "Madeira's mild, sunny climate year-round.",
   },
   {
     name: 'Dubai',
@@ -81,7 +73,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 25.2048,
     lon: 55.2708,
     region: 'Middle East',
-    blurb: 'Reliable Gulf sun and warm winters.',
   },
   {
     name: 'Tel Aviv',
@@ -90,7 +81,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 32.0853,
     lon: 34.7818,
     region: 'Middle East',
-    blurb: 'Mediterranean beach city with long bright seasons.',
   },
   {
     name: 'Aqaba',
@@ -99,7 +89,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 29.5267,
     lon: 35.0078,
     region: 'Middle East',
-    blurb: 'Red Sea sun and desert clarity.',
   },
   {
     name: 'Marrakech',
@@ -108,7 +97,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 31.6295,
     lon: -7.9811,
     region: 'North Africa',
-    blurb: 'Sun-baked medina at the foot of the Atlas.',
   },
   {
     name: 'Hurghada',
@@ -117,7 +105,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 27.2579,
     lon: 33.8116,
     region: 'North Africa',
-    blurb: 'Red Sea resort strip with dependable heat.',
   },
   {
     name: 'Denpasar (Bali)',
@@ -126,7 +113,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: -8.6705,
     lon: 115.2126,
     region: 'Southeast Asia',
-    blurb: 'Tropical island sun outside the wet months.',
   },
   {
     name: 'Phuket',
@@ -135,7 +121,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 7.8804,
     lon: 98.3923,
     region: 'Southeast Asia',
-    blurb: 'Andaman beaches, brightest in the dry season.',
   },
   {
     name: 'Cebu',
@@ -144,7 +129,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 10.3157,
     lon: 123.8854,
     region: 'Southeast Asia',
-    blurb: 'Central Visayas sun and island hopping.',
   },
   {
     name: 'San Juan',
@@ -153,7 +137,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 18.4655,
     lon: -66.1057,
     region: 'Caribbean',
-    blurb: 'Old San Juan colour under steady trade-wind sun.',
   },
   {
     name: 'Cancún',
@@ -162,7 +145,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 21.1619,
     lon: -86.8515,
     region: 'Caribbean',
-    blurb: 'Yucatán beaches and turquoise water.',
   },
   {
     name: 'Oranjestad',
@@ -171,7 +153,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 12.5092,
     lon: -70.0086,
     region: 'Caribbean',
-    blurb: 'Southern Caribbean island that sits below the hurricane belt.',
   },
   {
     name: 'Cape Town',
@@ -180,7 +161,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: -33.9249,
     lon: 18.4241,
     region: 'Southern Africa & Indian Ocean',
-    blurb: 'Dramatic coast with dry, bright summers.',
   },
   {
     name: 'Port Louis',
@@ -189,7 +169,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: -20.1609,
     lon: 57.5012,
     region: 'Southern Africa & Indian Ocean',
-    blurb: 'Indian Ocean island warmth most of the year.',
   },
   {
     name: 'Gold Coast',
@@ -198,7 +177,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: -28.0167,
     lon: 153.4,
     region: 'Australia & Pacific',
-    blurb: 'Surf beaches and a famously sunny subtropical strip.',
   },
   {
     name: 'Honolulu',
@@ -207,7 +185,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 21.3069,
     lon: -157.8583,
     region: 'Australia & Pacific',
-    blurb: 'Hawaiian trade winds and even, warm sun.',
   },
   {
     name: 'Phoenix',
@@ -216,7 +193,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 33.4484,
     lon: -112.074,
     region: 'American Southwest',
-    blurb: 'Sonoran desert city with sun almost every day.',
   },
   {
     name: 'San Diego',
@@ -225,7 +201,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 32.7157,
     lon: -117.1611,
     region: 'American Southwest',
-    blurb: 'Mild, bright Pacific coast climate.',
   },
   {
     name: 'Rio de Janeiro',
@@ -234,7 +209,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: -22.9068,
     lon: -43.1729,
     region: 'South America',
-    blurb: 'Beaches, mountains, and abundant tropical sun.',
   },
   {
     name: 'Cartagena',
@@ -243,7 +217,6 @@ export const CURATED_DESTINATIONS: readonly CuratedDestination[] = [
     lat: 10.391,
     lon: -75.4794,
     region: 'South America',
-    blurb: 'Walled Caribbean coast city, hot and bright year-round.',
   },
 ];
 

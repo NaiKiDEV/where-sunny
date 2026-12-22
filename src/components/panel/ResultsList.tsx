@@ -3,13 +3,14 @@ import { MapPin } from 'lucide-react';
 import { codeOf } from '../../core/bannedCountries';
 import { TRAVEL_TIERS } from '../../core/candidates/tiers';
 import type { Origin, ScoredPlace, TierId } from '../../core/types';
-import { forecastHorizon, HORIZON_DAYS, horizonStatus } from '../../core/dates/horizon';
+import { forecastHorizon, horizonStatus } from '../../core/dates/horizon';
 import { daysUntilRangeStart, rangeLengthDays, type DateRange } from '../../core/dates/range';
 import { useLocalDate } from '../../hooks/useLocalDate';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import {
   countryDisplayName,
   datedRowMeta,
+  formatDateRangeCompact,
   formatDistance,
   formatWeekendDate,
   heroSub,
@@ -62,16 +63,16 @@ function DimRangeHint({ tier }: { tier: string }) {
   if (tier === 'flight') {
     return (
       <div className="dim-hint">
-        Not much sun anywhere in reach right now - <NextWeekAction label="check the next 7 days" />.
+        Not much sun in reach for these dates. Try <NextWeekAction label="the next 7 days" />.
       </div>
     );
   }
   const nextTier = tier === 'nearby' ? 'day' : tier === 'day' ? 'getaway' : 'flight';
   return (
     <div className="dim-hint">
-      Not much sun in this range -{' '}
+      Not much sun in this range. Try{' '}
       <button type="button" className="dim-hint-action" onClick={() => setTier(nextTier)}>
-        try {TRAVEL_TIERS[nextTier].label}
+        {TRAVEL_TIERS[nextTier].label}
       </button>{' '}
       or <NextWeekAction label="the next 7 days" />.
     </div>
@@ -84,16 +85,16 @@ function OutOfHorizonMessage({ range, todayIso }: { range: DateRange; todayIso: 
   const startsIn = daysUntilRangeStart(range, todayIso);
   return (
     <div className="panel-message">
-      <strong>{isPast ? 'Those dates have passed.' : 'Too far out to forecast.'}</strong>
+      <strong>{isPast ? 'These dates have passed' : 'No forecast for these dates yet'}</strong>
       {isPast ? (
         <p>
-          Forecasts start today · pick new travel dates, or jump to{' '}
+          Pick new travel dates or see{' '}
           <NextWeekAction label="the next 7 days" />.
         </p>
       ) : (
         <p>
-          Forecasts reach {HORIZON_DAYS} days ahead, to {horizonEnd} · your dates start in{' '}
-          {startsIn} days. Check back nearer the time, or look at{' '}
+          Your trip starts in {startsIn} days and forecasts reach {horizonEnd}. Check back closer
+          to the time or see{' '}
           <NextWeekAction label="the next 7 days" />.
         </p>
       )}
@@ -114,22 +115,22 @@ function PartialHorizonHint({
   if (range.end > horizon.end) {
     return (
       <div className="dim-hint">
-        Forecasts reach {formatWeekendDate(horizon.end)} - ranked on the first {coveredDays} of your{' '}
-        {rangeLengthDays(range)} days. Check back nearer the time for the rest.
+        Forecasts reach {formatWeekendDate(horizon.end)}, so this ranks the first {coveredDays} of
+        your {rangeLengthDays(range)} days.
       </div>
     );
   }
   return (
     <div className="dim-hint">
-      These dates started {formatWeekendDate(range.start)} - ranked on the {coveredDays}{' '}
-      {coveredDays === 1 ? 'day' : 'days'} still ahead.
+      These dates started {formatWeekendDate(range.start)}, so this ranks the {coveredDays}{' '}
+      {coveredDays === 1 ? 'day' : 'days'} left.
     </div>
   );
 }
 
 function exploreTitle(range: DateRange): string {
   if (range.start === range.end) return formatWeekendDate(range.start);
-  return `${formatWeekendDate(range.start)} - ${formatWeekendDate(range.end)}`;
+  return formatDateRangeCompact(range);
 }
 
 function exploreKicker(tier: TierId, origin: Origin, system: UnitSystem): string {
@@ -188,7 +189,7 @@ export function ResultsList({
       <div className="panel-message" role="alert">
         <strong>Couldn't load forecasts.</strong>
         <p>{error.message}</p>
-        <p className="panel-message-hint">Check your connection - results refresh automatically.</p>
+        <p className="panel-message-hint">Check your connection. Results refresh on their own.</p>
       </div>
     );
   }
@@ -226,7 +227,7 @@ export function ResultsList({
       {results.length === 0 ? (
         <div className="panel-message">
           <strong>No places found in this range.</strong>
-          <p>Try a wider travel range - or a different starting point.</p>
+          <p>Try a wider travel range or another starting point.</p>
         </div>
       ) : (
         <>
@@ -248,7 +249,7 @@ export function ResultsList({
 
           {restVisible.length > 0 && (
             <>
-              <SectionLabel text="Then" meta={results.length - 1} />
+              <SectionLabel text="Next best" meta={results.length - 1} />
               <ol className="place-list">
                 {restVisible.map((scored, index) => (
                   <li key={scored.place.key}>

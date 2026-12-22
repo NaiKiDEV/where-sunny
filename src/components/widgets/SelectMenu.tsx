@@ -65,13 +65,13 @@ export function SelectMenu<T extends string>({
                     setOpen(false);
                   }}
                 >
-                  <span className="menu-item-icon" aria-hidden>
-                    {isActive && <Check size={18} strokeWidth={2.4} />}
-                  </span>
                   <span className="menu-item-text">
                     <span className="menu-item-label">{option.label}</span>
                     {option.hint && <span className="menu-item-hint">{option.hint}</span>}
                   </span>
+                  {isActive && (
+                    <Check className="menu-item-check" size={17} strokeWidth={2.4} aria-hidden />
+                  )}
                 </button>
               );
             })}

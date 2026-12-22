@@ -29,7 +29,7 @@
   background: linear-gradient(
     100deg,
     var(--color-hero-soft) 40%,
-    rgba(255, 253, 247, 0.9) 50%,
+    var(--color-surface) 50%,
     var(--color-hero-soft) 60%
   );
   background-size: 250% 100%;

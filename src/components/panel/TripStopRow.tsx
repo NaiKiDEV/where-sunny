@@ -24,7 +24,14 @@ function StopHolidayFlag({ place, date }: { place: Place; date: string }) {
   );
 }
 
+function sunnierLabel(day: string): string {
+  return day === 'Today' || day === 'Tomorrow'
+    ? `Sunnier ${day.toLowerCase()}`
+    : `Sunnier on ${day}`;
+}
+
 interface TripStopRowProps {
+  number: number;
   stop: TripStop;
   legKm: number | null;
   driveLeg?: DriveLeg | null;
@@ -37,6 +44,7 @@ interface TripStopRowProps {
 }
 
 export function TripStopRow({
+  number,
   stop,
   legKm,
   driveLeg,
@@ -69,33 +77,43 @@ export function TripStopRow({
         </span>
       )}
       <StopCard
+        number={number}
         name={stop.place.name}
         country={codeOf(stop.place)}
         meta={meta}
-        score={score}
+        score={plan?.forecast && !plan.beyondHorizon ? score : null}
         onClick={() => setPreviewPlace(stop.place)}
       />
       <span className="trip-stop-actions">
         <DayStepper stop={stop} dayCount={dayCount} dayStopCount={dayStopCount} />
+        {stayUrl && (
+          <a className="trip-stop-stay" href={stayUrl} target="_blank" rel="noopener noreferrer">
+            Find a stay ↗
+          </a>
+        )}
         <span className="trip-stop-buttons">
-          <button
-            type="button"
-            className="trip-icon-btn touch-target"
-            aria-label={`Move ${stop.place.name} earlier in the day`}
-            disabled={isFirstInDay}
-            onClick={() => moveTripStopWithinDay(stop.placeKey, -1)}
-          >
-            <ChevronUp size={16} aria-hidden />
-          </button>
-          <button
-            type="button"
-            className="trip-icon-btn touch-target"
-            aria-label={`Move ${stop.place.name} later in the day`}
-            disabled={isLastInDay}
-            onClick={() => moveTripStopWithinDay(stop.placeKey, 1)}
-          >
-            <ChevronDown size={16} aria-hidden />
-          </button>
+          {dayStopCount > 1 && (
+            <>
+              <button
+                type="button"
+                className="trip-icon-btn touch-target"
+                aria-label={`Move ${stop.place.name} earlier in the day`}
+                disabled={isFirstInDay}
+                onClick={() => moveTripStopWithinDay(stop.placeKey, -1)}
+              >
+                <ChevronUp size={16} aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="trip-icon-btn touch-target"
+                aria-label={`Move ${stop.place.name} later in the day`}
+                disabled={isLastInDay}
+                onClick={() => moveTripStopWithinDay(stop.placeKey, 1)}
+              >
+                <ChevronDown size={16} aria-hidden />
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="trip-icon-btn trip-icon-remove touch-target"
@@ -110,14 +128,9 @@ export function TripStopRow({
         <TerrainTag elevation={stop.place.elevation} />
         {holidayDate !== undefined && <StopHolidayFlag place={stop.place} date={holidayDate} />}
         {betterDate !== undefined && (
-          <span className="trip-stop-better">sunnier {dayLabel(betterDate)}</span>
+          <span className="trip-stop-better">{sunnierLabel(dayLabel(betterDate))}</span>
         )}
       </span>
-      {stayUrl && (
-        <a className="trip-stop-stay" href={stayUrl} target="_blank" rel="noopener noreferrer">
-          Find a stay ↗
-        </a>
-      )}
     </li>
   );
 }

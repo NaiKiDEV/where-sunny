@@ -229,7 +229,7 @@ export function PracticalInfo({ place, timezone }: PracticalInfoProps) {
       {items}
       {visa && visaSummary && (
         <p className="practical-note">
-          Check official sources - data {visaSummary.generated.slice(0, 4)}
+          Check official sources. Data from {visaSummary.generated.slice(0, 4)}
         </p>
       )}
     </section>

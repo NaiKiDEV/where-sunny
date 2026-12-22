@@ -31,10 +31,10 @@ const DEST_TABS: { id: DestMode; label: string }[] = [
 ];
 
 const HINTS: Record<DestMode, string> = {
-  explore: 'Any town, beach or trailhead · we score it the same way we score home.',
+  explore: 'Search any town, beach or trailhead.',
   airport:
-    'Any airport with scheduled flights, by IATA/ICAO code or name. Tap one for its forecast, official site and Wikipedia.',
-  flights: 'Price a route between any two airports. Dates start from your travel window and stay editable.',
+    'Search airports with scheduled flights by name or code.',
+  flights: 'Compare prices between two airports.',
 };
 
 function matchToPlace(match: GeoMatch): Place {
@@ -151,7 +151,7 @@ export function SearchScreen() {
         const found = await searchPlaces(trimmed);
         if (!cancelled) setMatches(found);
       } catch {
-        if (!cancelled) setSearchError('Search failed - check your connection.');
+        if (!cancelled) setSearchError('Search failed. Check your connection.');
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -164,7 +164,7 @@ export function SearchScreen() {
 
   if (!isOpen) return null;
 
-  const placeholder = isAirport ? 'Airport code or name - e.g. FRA' : 'Search a city or town...';
+  const placeholder = isAirport ? 'Airport name or code' : 'City or town';
   const ariaLabel = isOrigin
     ? 'Set your starting point'
     : isAirport
@@ -257,7 +257,7 @@ export function SearchScreen() {
       {hint && (
         <p className="search-hint">
           {hint}
-          {isExplore && isPinLimitReached && ` You're watching ${MAX_PINS} places - the max.`}
+          {isExplore && isPinLimitReached && ` You're watching ${MAX_PINS} places, the maximum.`}
         </p>
       )}
       {geoError && <p className="search-error">{geoError}</p>}
@@ -280,7 +280,7 @@ export function SearchScreen() {
                     icon={Plane}
                     code={airport.iata || undefined}
                     name={airport.name}
-                    meta={`${[airport.municipality, airport.country].filter(Boolean).join(', ')} · tap for details`}
+                    meta={`${[airport.municipality, airport.country].filter(Boolean).join(', ')}`}
                     isWatched={isWatched}
                     isPinLimitReached={isPinLimitReached}
                     onSelect={() => pickAirport(airport)}
@@ -300,7 +300,7 @@ export function SearchScreen() {
         </section>
       ) : (
         <>
-          {hasQuery && (
+          {hasQuery && !searchError && (
             <section className="search-section" aria-label="Place matches">
               <SectionLabel text="Matches" meta={`${visibleMatches.length} found`} />
               {visibleMatches.length > 0 && (
@@ -312,7 +312,7 @@ export function SearchScreen() {
                         key={match.id}
                         icon={MapPin}
                         name={match.name}
-                        meta={`${[match.admin1, match.country].filter(Boolean).join(', ')}${isOrigin ? ' · tap to start here' : ' · tap for details'}`}
+                        meta={`${[match.admin1, match.country].filter(Boolean).join(', ')}${isOrigin ? ' · start here' : ''}`}
                         isWatched={isPinned}
                         isPinLimitReached={isPinLimitReached}
                         onSelect={() => pickPlace(match)}

@@ -22,6 +22,4 @@
   font-family: var(--font-ui);
   font-size: calc(var(--seal-size) * 10.5 / 84);
   font-weight: 600;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
 }

@@ -131,7 +131,7 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
             </div>
           )}
           <p className="flight-links-note">
-            This is your departure airport - pick a different arrival airport to compare fares.
+            This is your departure airport. Pick a different arrival airport.
           </p>
         </>
       ) : (

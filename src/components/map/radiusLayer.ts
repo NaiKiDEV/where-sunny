@@ -1,7 +1,9 @@
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { circleRing } from '../../core/geo';
 import type { LatLon } from '../../core/types';
+import type { Theme } from '../../lib/appearance';
 import { EMPTY_COLLECTION } from './emptyCollection';
+import { MAP_PALETTE } from './mapPalette';
 
 const RADIUS_SOURCE = 'travel-radius';
 const RADIUS_LAYER = 'travel-radius-line';
@@ -17,18 +19,24 @@ export function addRadiusSource(map: MapLibreMap): void {
   map.addSource(RADIUS_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
 }
 
-export function addRadiusLayer(map: MapLibreMap): void {
+export function addRadiusLayer(map: MapLibreMap, theme: Theme): void {
   map.addLayer({
     id: RADIUS_LAYER,
     type: 'line',
     source: RADIUS_SOURCE,
     paint: {
-      'line-color': '#c97a06',
+      'line-color': MAP_PALETTE[theme].radius,
       'line-width': 1.5,
       'line-opacity': 0.55,
       'line-dasharray': [3, 3],
     },
   });
+}
+
+export function setRadiusVisible(map: MapLibreMap, visible: boolean): void {
+  if (map.getLayer(RADIUS_LAYER)) {
+    map.setLayoutProperty(RADIUS_LAYER, 'visibility', visible ? 'visible' : 'none');
+  }
 }
 
 export function updateRadius(map: MapLibreMap, center: LatLon, radiusKm: number): void {

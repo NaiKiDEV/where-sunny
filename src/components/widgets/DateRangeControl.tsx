@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { CalendarDays, X } from 'lucide-react';
-import { forecastHorizon, HORIZON_DAYS, horizonStatus } from '../../core/dates/horizon';
+import { forecastHorizon, horizonStatus } from '../../core/dates/horizon';
 import { makeDateRange, rangeLengthDays, type DateRange } from '../../core/dates/range';
 import { TIME_WINDOWS } from '../../core/scoring/window';
 import { useLocalDate } from '../../hooks/useLocalDate';
@@ -17,16 +17,16 @@ function horizonNote(range: DateRange, todayIso: string, coveredDays: number): s
   if (status === 'within') return null;
   const horizon = forecastHorizon(todayIso);
   const horizonEnd = formatWeekendDate(horizon.end);
-  if (status === 'past') return 'These dates have passed · nothing left to forecast.';
+  if (status === 'past') return 'These dates have passed.';
   if (status === 'beyond') {
-    return `Forecasts reach ${HORIZON_DAYS} days ahead, to ${horizonEnd} · these dates are past that.`;
+    return `Forecasts reach ${horizonEnd}. These dates are later than that.`;
   }
   if (range.end > horizon.end) {
     const total = rangeLengthDays(range);
-    return `Forecasts reach ${horizonEnd} · ranking on the first ${coveredDays} of your ${total} days.`;
+    return `Forecasts reach ${horizonEnd}, so only the first ${coveredDays} of ${total} days count.`;
   }
   const noun = coveredDays === 1 ? 'day' : 'days';
-  return `These dates have started · ranking on the ${coveredDays} ${noun} still ahead.`;
+  return `These dates have started. Ranking the ${coveredDays} ${noun} left.`;
 }
 
 export function DateRangeControl({
@@ -115,7 +115,7 @@ export function DateRangeControl({
         <button
           type="button"
           className={trailingChip}
-          aria-label="Clear these dates and follow the preset"
+          aria-label="Clear dates"
           onClick={clearDateRange}
         >
           <X size={18} strokeWidth={2} aria-hidden />

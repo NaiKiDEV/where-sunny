@@ -3,16 +3,16 @@ import type { DayConsensus } from '../../core/scoring/consensus';
 import { scoreVar } from '../../lib/scoreColor';
 
 const LEVEL_HINT = {
-  high: 'Independent forecasts point the same way - plan on it.',
-  medium: 'Forecast models differ a bit - check again closer to the day.',
-  low: 'Forecasts genuinely conflict here - treat any single one with caution.',
+  high: 'The forecasts agree.',
+  medium: 'The forecasts differ a little. Check again closer to the day.',
+  low: "The forecasts disagree. Don't rely on this day yet.",
 } as const;
 
 export function levelLabel(consensus: DayConsensus): string {
   const prefix = `${consensus.scores.length} of ${consensus.modelCount} models`;
   if (consensus.level === 'high') return `${prefix} agree`;
   if (consensus.level === 'low') return `${prefix} disagree`;
-  return `${prefix} - some spread`;
+  return `${prefix} · some spread`;
 }
 
 export function ConsensusBlock({ consensus, isLoading }: { consensus?: DayConsensus; isLoading: boolean }) {

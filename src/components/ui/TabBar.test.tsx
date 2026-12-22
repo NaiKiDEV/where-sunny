@@ -37,6 +37,20 @@ describe('TabBar', () => {
     expect(watching.getAttribute('aria-current')).toBe('page');
   });
 
+  it('moves one shared indicator to the active tab', () => {
+    const bar = (value: string) => (
+      <TabBar items={FOUR_ITEMS} value={value} onChange={() => {}} ariaLabel="Main" />
+    );
+    const { container, rerender } = render(bar('explore'));
+    const nav = screen.getByRole('navigation');
+    const indicator = container.querySelector('.tab-bar-indicator');
+    expect(nav.style.getPropertyValue('--tab-index')).toBe('0');
+
+    rerender(bar('watching'));
+    expect(nav.style.getPropertyValue('--tab-index')).toBe('2');
+    expect(container.querySelector('.tab-bar-indicator')).toBe(indicator);
+  });
+
   it('calls onChange with the clicked tab id', () => {
     const onChange = vi.fn();
     render(<TabBar items={FOUR_ITEMS} value="explore" onChange={onChange} ariaLabel="Main" />);

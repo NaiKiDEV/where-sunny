@@ -1,18 +1,28 @@
+import type { CSSProperties } from 'react';
+import { isDimScore, scoreVar } from '../../lib/scoreColor';
+
 interface StopCardProps {
+  number?: number;
   name: string;
   country: string;
   meta: string;
-  score: number;
+  score: number | null;
   onClick?: () => void;
   className?: string;
 }
 
-export function StopCard({ name, country, meta, score, onClick, className }: StopCardProps) {
-  const classes = ['stop-card', className].filter(Boolean).join(' ');
-  const roundedScore = Math.round(score);
+export function StopCard({ number, name, country, meta, score, onClick, className }: StopCardProps) {
+  const roundedScore = score === null ? null : Math.round(score);
+  const isDim = roundedScore === null || isDimScore(roundedScore);
+  const classes = ['stop-card', isDim && 'is-dim', className].filter(Boolean).join(' ');
+  const tone = {
+    '--row-tone': roundedScore === null ? 'var(--color-line-strong)' : scoreVar(roundedScore),
+  } as CSSProperties;
+  const scoreText = roundedScore === null ? 'no forecast yet' : `sun score ${roundedScore}`;
 
   const body = (
     <>
+      {number !== undefined && <span className="stop-card-number">{number}</span>}
       <span className="stop-card-body">
         <span className="stop-card-name-line">
           <span className="stop-card-name">{name}</span>
@@ -20,7 +30,7 @@ export function StopCard({ name, country, meta, score, onClick, className }: Sto
         </span>
         <span className="stop-card-meta">{meta}</span>
       </span>
-      <span className="stop-card-score">{roundedScore}</span>
+      <span className="stop-card-score">{roundedScore ?? '-'}</span>
     </>
   );
 
@@ -29,13 +39,14 @@ export function StopCard({ name, country, meta, score, onClick, className }: Sto
       <button
         type="button"
         className={classes}
+        style={tone}
         onClick={onClick}
-        aria-label={`${name}, ${country}, ${meta}, sun score ${roundedScore}`}
+        aria-label={`${number === undefined ? '' : `Stop ${number}, `}${name}, ${country}, ${meta}, ${scoreText}`}
       >
         {body}
       </button>
     );
   }
 
-  return <div className={classes}>{body}</div>;
+  return <div className={classes} style={tone}>{body}</div>;
 }

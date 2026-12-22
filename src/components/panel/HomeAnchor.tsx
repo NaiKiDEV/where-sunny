@@ -8,15 +8,15 @@ const WORTH_THE_TRIP_DELTA = 15;
 const GREAT_AT_HOME = 80;
 
 function verdict(home: ScoredPlace, best: ScoredPlace | null): string {
-  if (!best || best.place.key === home.place.key) return 'This is the sunniest spot around.';
+  if (!best || best.place.key === home.place.key) return 'The sunniest place in range.';
   const delta = best.score - home.score;
   if (home.score >= GREAT_AT_HOME && delta < WORTH_THE_TRIP_DELTA) {
-    return 'Gorgeous right here - no need to go anywhere.';
+    return 'Already great here.';
   }
   if (delta >= WORTH_THE_TRIP_DELTA) {
-    return `${best.place.name} beats staying put by +${delta}. Worth the trip.`;
+    return `${best.place.name} scores ${delta} higher.`;
   }
-  return 'Nowhere nearby is meaningfully sunnier. Enjoy it here.';
+  return 'Nowhere in range is much sunnier.';
 }
 
 export function HomeAnchor({ home, best }: { home: ScoredPlace; best: ScoredPlace | null }) {
@@ -29,7 +29,7 @@ export function HomeAnchor({ home, best }: { home: ScoredPlace; best: ScoredPlac
         <div className="home-anchor-text">
           <span className="home-anchor-title">{home.place.name}</span>
           <span className="home-anchor-meta">
-            {scoreWord(home.score)} · {formatSunHours(home.best.sunshineDuration)} of sun · staying put
+            {scoreWord(home.score)} · {formatSunHours(home.best.sunshineDuration)} sun
           </span>
         </div>
         <span className="home-anchor-score">{home.score}</span>

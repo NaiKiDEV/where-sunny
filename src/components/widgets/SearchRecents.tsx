@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { codeOf } from '../../core/bannedCountries';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
-import { countryFlag } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 import { RecentPlaceChip } from '../ui/RecentPlaceChip';
 import { SectionLabel } from '../ui/SectionLabel';
@@ -24,7 +23,8 @@ export function SearchRecents() {
         {recents.map((place) => (
           <RecentPlaceChip
             key={place.key}
-            label={`${countryFlag(codeOf(place))} ${place.name}`}
+            label={place.name}
+            country={codeOf(place)}
             onClick={() => {
               setPreviewPlace(place);
               closeSearch();

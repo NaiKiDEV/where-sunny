@@ -55,7 +55,7 @@ export function WatchlistNote() {
   const span = `${formatWeekendDate(start)} - ${formatWeekendDate(end)}`;
   const verdict = best
     ? `${formatWeekendDate(best.startDate)} - ${formatWeekendDate(best.endDate)} looks best`
-    : 'no stretch worth recommending yet';
+    : 'no good stretch yet';
 
   return (
     <section className="watch-note" aria-label="Dates you are following">
@@ -76,7 +76,7 @@ export function WatchlistNote() {
       <button
         type="button"
         className="watch-note-dismiss touch-target"
-        aria-label={`Dismiss - stop following ${watched.place.name} for ${span}`}
+        aria-label={`Stop following ${watched.place.name} for ${span}`}
         title={`Stop following ${watched.place.name} for ${span}`}
         onClick={() => removeWatch(watched.id)}
       >

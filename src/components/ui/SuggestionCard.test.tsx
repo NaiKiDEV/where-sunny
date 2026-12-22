@@ -13,7 +13,6 @@ const base = {
   stops: 'Cádiz · Tarifa · Ronda · Nerja · Málaga',
   score: 87,
   stats: '5 days · 21 h drive · 87 avg',
-  actionLabel: 'Preview',
 };
 
 const bars = (container: HTMLElement) => container.querySelectorAll('.suggestion-offer-bar');
@@ -35,11 +34,16 @@ describe('SuggestionCard', () => {
     expect(screen.getByText(base.name)).toBeTruthy();
   });
 
-  it('fires onAction when the footer button is clicked', () => {
-    const onAction = vi.fn();
-    render(<SuggestionCard {...base} days={[70]} onAction={onAction} />);
-    screen.getByRole('button', { name: 'Preview' }).click();
-    expect(onAction).toHaveBeenCalledOnce();
+  it('can be picked and says which one is on the map', () => {
+    const onShowOnMap = vi.fn();
+    render(
+      <SuggestionCard {...base} days={[70]} selected mapLabel="On the map" onShowOnMap={onShowOnMap} />,
+    );
+    const pick = screen.getByRole('button', { name: `Show ${base.name} on the map` });
+    expect(pick.getAttribute('aria-pressed')).toBe('true');
+    expect(pick.textContent).toBe('On the map');
+    pick.click();
+    expect(onShowOnMap).toHaveBeenCalledOnce();
   });
 
   it('applies its own class for the highlighted/recommended variant', () => {

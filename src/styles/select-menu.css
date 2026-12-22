@@ -15,14 +15,13 @@
   box-shadow: var(--shadow-chip);
   color: var(--color-ink-2);
   transition:
-    transform var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
 }
 
 .select-chip:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
+  background: var(--color-surface-2);
   color: var(--color-ink);
 }
 
@@ -58,8 +57,9 @@
   width: min(240px, 80vw);
 }
 
-.select-menu .menu-item-icon {
-  width: 18px;
+.menu-item-check {
+  flex-shrink: 0;
+  margin-left: auto;
   color: var(--color-amber-deep);
 }
 

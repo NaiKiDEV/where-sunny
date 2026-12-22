@@ -29,6 +29,10 @@ export function scoreVar(score: number): string {
   return `var(--color-score-${scoreBand(score).index})`;
 }
 
+export function isDimScore(score: number): boolean {
+  return scoreBand(score).index < 2;
+}
+
 export function scoreColor(score: number): string {
   return scoreBand(score).color;
 }

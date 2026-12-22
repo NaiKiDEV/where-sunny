@@ -9,6 +9,20 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .search-result-row:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+.search-result-row button.search-match-row:hover {
+  background: none;
 }
 
 .search-result-row .search-result {

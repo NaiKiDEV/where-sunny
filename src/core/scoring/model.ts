@@ -20,7 +20,7 @@ export const SCORE_MODEL_REVISIONS: ScoreModelRevision[] = [
     version: 2,
     date: '2026-08-01',
     summary:
-      'Adds rain amount, so a high chance of drizzle no longer scores like a high chance of a downpour. A day with no rain in the forecast is unaffected.',
+      'Adds rain amount, so likely drizzle no longer scores like a likely downpour. Dry days are unaffected.',
   },
 ];
 
@@ -46,34 +46,34 @@ const FACTOR_COPY: Record<ScorePartId, { direction: FactorDirection; weight: num
     direction: 'boost',
     weight: SCORE_WEIGHTS.sun,
     blurb:
-      'Hours of real sunshine measured against the daylight the day actually offers, so a short winter day and a long summer one are judged fairly.',
+      "Hours of sunshine as a share of that day's daylight.",
   },
   warmth: {
     direction: 'boost',
     weight: SCORE_WEIGHTS.temp,
     blurb:
-      'How close the feels-like high sits to your comfortable-temperature band. You choose the band in Settings.',
+      'How close the feels-like high is to your comfortable temperature.',
   },
   rain: {
     direction: 'penalty',
     weight: SCORE_WEIGHTS.rain,
-    blurb: "The day's highest chance of rain - the single biggest thing that can sink a score.",
+    blurb: "The highest chance of rain during the day. The biggest penalty.",
   },
   rainAmount: {
     direction: 'penalty',
     weight: SCORE_WEIGHTS.rainAmount,
     blurb:
-      'How wet the day actually gets - hours of rain and millimetres, whichever reads worse. A passing shower barely counts against it; a soaking all-day one clearly does.',
+      'Hours of rain or millimetres, whichever is worse. A short shower barely counts.',
   },
   wind: {
     direction: 'penalty',
     weight: SCORE_WEIGHTS.wind,
-    blurb: 'Whether the day stays calm or turns blustery. Only a genuinely stiff wind costs much.',
+    blurb: 'Peak wind speed. Only strong wind costs much.',
   },
   cloud: {
     direction: 'penalty',
     weight: SCORE_WEIGHTS.cloud,
-    blurb: 'Average cloud cover across the day - a gentle nudge on top of the sunshine reading.',
+    blurb: 'Average cloud cover. A small penalty.',
   },
 };
 

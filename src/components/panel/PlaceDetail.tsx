@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Check,
   Clock,
@@ -34,6 +34,8 @@ import { scoreWord } from '../../lib/scoreLabel';
 import { sunTimesLine, verdictLine } from '../../lib/verdict';
 import { useAppStore } from '../../state/store';
 import { FlightLinks } from '../flights/FlightLinks';
+import { PanelFooter } from '../ui/PanelFooter';
+import { Scrollbar } from '../ui/Scrollbar';
 import { ButtonGhost } from '../ui/ButtonGhost';
 import { ButtonPrimary } from '../ui/ButtonPrimary';
 import { DayCell } from '../ui/DayCell';
@@ -92,6 +94,15 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
 
   const [activeDate, setActiveDate] = useState(scored.best.date);
   const dayStripRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const strip = dayStripRef.current?.parentElement;
+    const cell = dayStripRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !cell) return;
+    const cellRight = cell.getBoundingClientRect().right - strip.getBoundingClientRect().left;
+    if (cellRight > strip.clientWidth) {
+      strip.scrollLeft = cellRight - (strip.clientWidth + cell.offsetWidth) / 2;
+    }
+  }, []);
   const day = scored.days.find((d) => d.date === activeDate) ?? scored.best;
   const travel = useTravelDates(timeWindow);
   const windowDates = new Set(travel.dates);
@@ -180,7 +191,6 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
     <div className="place-detail reveal-group">
       <DetailHero
         name={place.name}
-        countryCode={place.country || undefined}
         meta={metaLine}
         day={day}
         verdict={verdictLine(day)}
@@ -249,10 +259,7 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
       )}
 
       <div className="day-strip-wrap">
-        <div className="day-strip-label-row">
-          <span className="day-strip-label">Next 16 days</span>
-          <span className="day-strip-hint">tap a day</span>
-        </div>
+        <span className="day-strip-label">Next 16 days</span>
         <div className="day-strip">
           <div
             className="day-strip-tabs"
@@ -296,6 +303,7 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
             </div>
           )}
         </div>
+        <Scrollbar axis="x" />
       </div>
 
       <BestWindowChip
@@ -307,13 +315,13 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
 
       <DetailSection icon={Clock} label="Hour by hour" defaultOpen>
         {insight.isLoadingHours ? (
-          <p className="sun-timeline-note">Loading hour-by-hour...</p>
+          <p className="sun-timeline-note">Loading hourly forecast...</p>
         ) : hours.length > 0 ? (
           <SunTimeline hours={hours} />
         ) : (
           <p className="sun-timeline-note">
             {insight.isHoursError
-              ? 'Hour-by-hour forecast is unavailable right now - try again shortly.'
+              ? 'Hourly forecast unavailable. Try again shortly.'
               : 'No hourly forecast for this day.'}
           </p>
         )}
@@ -367,39 +375,28 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
               range={travel.range}
               currency={currency}
             />
-            <div className="logistics-actions">
-              <a
-                className="detail-directions button-ghost button-ghost--raised touch-target"
-                href={directionsUrl(place.lat, place.lon)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Navigation className="button-ghost-icon" size={16} strokeWidth={2} aria-hidden />
-                <span className="button-ghost-label">Directions</span>
-              </a>
-              <ButtonGhost icon={MapPin} label="Start from here" onClick={startFromHere} />
-            </div>
+            <ButtonGhost icon={MapPin} label="Start from here" onClick={startFromHere} fullWidth />
           </DetailSection>
         )}
       </div>
 
       {!isHome && (
-        <div className="detail-action-bar">
-          <ButtonPrimary
-            icon={inTrip ? Check : Route}
-            label={inTrip ? 'Added to trip' : 'Add to trip'}
-            onClick={toggleTrip}
-            fullWidth
-          />
-          <button
-            type="button"
-            className="detail-start-here"
-            onClick={startFromHere}
-            aria-label="Start from here"
+        <PanelFooter>
+          {inTrip ? (
+            <ButtonGhost icon={Check} label="Added to trip" onClick={toggleTrip} />
+          ) : (
+            <ButtonPrimary icon={Route} label="Add to trip" onClick={toggleTrip} />
+          )}
+          <a
+            className="button-ghost touch-target"
+            href={directionsUrl(place.lat, place.lon)}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            <MapPin size={20} strokeWidth={2} aria-hidden />
-          </button>
-        </div>
+            <Navigation className="button-ghost-icon" size={18} strokeWidth={2} aria-hidden />
+            <span className="button-ghost-label">Directions</span>
+          </a>
+        </PanelFooter>
       )}
     </div>
   );

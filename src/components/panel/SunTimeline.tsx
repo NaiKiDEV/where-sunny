@@ -38,7 +38,7 @@ export function SunTimeline({ hours }: { hours: HourPoint[] }) {
             </span>
           </>
         ) : (
-          <span className="sun-timeline-readout-hint">Tap the bars for any hour</span>
+          <span className="sun-timeline-readout-hint">Pick an hour</span>
         )}
       </div>
       <div

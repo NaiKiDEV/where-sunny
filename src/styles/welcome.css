@@ -53,10 +53,8 @@
 
 .welcome-brand-name {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: var(--color-ink-3);
 }
 
@@ -146,6 +144,9 @@
 }
 
 .welcome-divider {
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0;
   border: none;
   height: 1px;
   background: var(--color-line);

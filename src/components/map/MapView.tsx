@@ -4,11 +4,12 @@ import type { Airport } from '../../core/airports/types';
 import { airportToPlace } from '../../core/airports/types';
 import { TRAVEL_TIERS } from '../../core/candidates/tiers';
 import type { Place, ScoredPlace } from '../../core/types';
-import { useInTripTrip } from '../../hooks/useActiveTrip';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { useDriveRoute } from '../../hooks/useDriveRoute';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { usePageVisible } from '../../hooks/usePageVisible';
+import { useTheme } from '../../hooks/useTheme';
+import type { Theme } from '../../lib/appearance';
 import { useAppStore } from '../../state/store';
 import {
   addAirportLayers,
@@ -17,6 +18,7 @@ import {
   updateAirports,
 } from './airportLayer';
 import { bannedSubset, loadAllCountries, updateBannedCountries } from './bannedLayer';
+import { loadBasemap, type Basemap } from './basemap';
 import { openMapPoint, safeQueryRenderedFeatures, selectPlaceAt } from './mapInteractions';
 import {
   addMapLayers,
@@ -28,14 +30,17 @@ import {
 import { makeOpenPlaceMarkerElement, makeUserMarkerElement } from './mapMarkers';
 import { cancelRadarFade } from './radarLayer';
 import { fitToRadius, updateRadius, type FitPadding } from './radiusLayer';
+import { useMapTrip } from './useMapTrip';
 import { useRadarOverlay } from './useRadarOverlay';
+import { removeTripRoute, updateTripRoute } from './tripRouteLayer';
+import { TRIP_STOPS_LAYER } from './tripStopsLayer';
 import { useTripCamera, type CameraSnapshot, type FollowTarget } from './useTripCamera';
+import { useTripPreview } from './useTripPreview';
 import { useWindArrows } from './useWindArrows';
-import { orderedStops } from '../../core/trip/trip';
-import type { LatLon } from '../../core/types';
 
-const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const EUROPE_CENTER: [number, number] = [15, 50];
+
+const ATTRIBUTION_COLLAPSE_MS = 6000;
 
 const LONG_PRESS_MS = 500;
 
@@ -58,6 +63,8 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   const airportsByKey = useRef<Map<string, Airport>>(new Map());
   const overlayFrameRef = useRef<number | null>(null);
   const radarFrameUrlsRef = useRef<string[]>([]);
+  const appliedThemeRef = useRef<Theme | null>(null);
+  const [basemap, setBasemap] = useState<Basemap | null>(null);
   const [isMapReady, setMapReady] = useState(false);
 
   const origin = useAppStore((s) => s.origin);
@@ -72,26 +79,22 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
   const inTripActive = useAppStore((s) => s.inTripActive);
   const navFrame = useAppStore((s) => s.navFrame);
   const inTripFollowing = useAppStore((s) => s.inTripFollowing);
-  const inTripTrip = useInTripTrip();
-  const { codes: bannedCodes, isBanned } = useBannedFilter();
+  const { codes: bannedCodes } = useBannedFilter();
   const isMobile = useIsMobile();
   const pageVisible = usePageVisible();
+  const theme = useTheme();
 
-  const activeTrip = inTripActive ? inTripTrip : null;
-  const tripChain: LatLon[] = activeTrip
-    ? [
-        ...(activeTrip.origin ? [{ lat: activeTrip.origin.lat, lon: activeTrip.origin.lon }] : []),
-        ...orderedStops(activeTrip)
-          .filter((s) => !isBanned(s.place))
-          .map((s) => ({ lat: s.place.lat, lon: s.place.lon })),
-      ]
-    : [];
+  const { chain: tripChain, previewStops, previewChain } = useMapTrip();
   const chainKey = tripChain.map((c) => `${c.lat.toFixed(3)},${c.lon.toFixed(3)}`).join(';');
   const { geometry: tripRouteLine } = useDriveRoute(tripChain.length >= 2 ? tripChain : null);
 
   const fitPadding: FitPadding = isMobile
     ? { top: 130, bottom: Math.round(window.innerHeight * 0.28), left: 36, right: 36 }
     : { top: 12 + 44 + 16, bottom: 60, left: 16 + 400 + 44, right: 44 };
+
+  const tripPadding: FitPadding = isMobile
+    ? { top: 124, bottom: Math.round(window.innerHeight * 0.4) + 44, left: 44, right: 44 }
+    : { top: 96, bottom: 96, left: 16 + 400 + 72, right: 88 };
 
   const selectedScored: ScoredPlace | null =
     selectedPlaceKey !== null
@@ -109,18 +112,26 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     const startOrigin = useAppStore.getState().origin;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: MAP_STYLE_URL,
       center: startOrigin ? [startOrigin.lon, startOrigin.lat] : EUROPE_CENTER,
       zoom: startOrigin ? 6 : 3.3,
       attributionControl: false,
     });
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right');
 
-    map.on('load', () => {
-      addMapLayers(map);
-      addAirportLayers(map);
+    map.on('style.load', () => {
+      const loadedTheme = appliedThemeRef.current;
+      if (!loadedTheme) return;
+      addMapLayers(map, loadedTheme);
+      addAirportLayers(map, loadedTheme);
+      setBasemap({ theme: loadedTheme });
       setMapReady(true);
     });
+
+    const collapseTimer = window.setTimeout(() => {
+      const attribution = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+      attribution?.classList.remove('maplibregl-compact-show');
+      attribution?.removeAttribute('open');
+    }, ATTRIBUTION_COLLAPSE_MS);
 
     let pressTimer: number | null = null;
     let pressStart: maplibregl.Point | null = null;
@@ -190,7 +201,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     });
     map.on('touchend', clearPress);
     map.on('touchcancel', clearPress);
-    for (const layer of [PLACE_CIRCLES_LAYER, AIRPORT_ICONS_LAYER]) {
+    for (const layer of [PLACE_CIRCLES_LAYER, AIRPORT_ICONS_LAYER, TRIP_STOPS_LAYER]) {
       map.on('mouseenter', layer, () => {
         map.getCanvas().style.cursor = 'pointer';
       });
@@ -201,6 +212,7 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
 
     mapRef.current = map;
     return () => {
+      window.clearTimeout(collapseTimer);
       clearPress();
       cancelRadarFade();
       map.remove();
@@ -209,30 +221,49 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
       openMarkerRef.current = null;
       navPuckRef.current = null;
       cameraSnapshotRef.current = null;
+      appliedThemeRef.current = null;
+      setBasemap(null);
       setMapReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (isMapReady && mapRef.current) updatePlaces(mapRef.current, results, pinned);
-  }, [isMapReady, results, pinned]);
+    if (appliedThemeRef.current === theme) return;
+    let cancelled = false;
+    loadBasemap(theme, appliedThemeRef.current === null ? 'light' : null)
+      .then((loaded) => {
+        const map = mapRef.current;
+        if (cancelled || !map) return;
+        appliedThemeRef.current = loaded.theme;
+        setBasemap(null);
+        map.setStyle(loaded.style, { diff: false });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [theme]);
 
   useEffect(() => {
-    if (isMapReady && mapRef.current) updateSelectedPlace(mapRef.current, selectedScored);
-  }, [isMapReady, selectedScored]);
+    if (basemap && mapRef.current) updatePlaces(mapRef.current, results, pinned);
+  }, [basemap, results, pinned]);
+
+  useEffect(() => {
+    if (basemap && mapRef.current) updateSelectedPlace(mapRef.current, selectedScored);
+  }, [basemap, selectedScored]);
 
   useEffect(() => {
     airportsByKey.current = new Map(airports.map((a) => [a.key, a]));
-    if (isMapReady && mapRef.current) updateAirports(mapRef.current, airports);
-  }, [isMapReady, airports]);
+    if (basemap && mapRef.current) updateAirports(mapRef.current, airports);
+  }, [basemap, airports]);
 
   useEffect(() => {
-    if (isMapReady && mapRef.current) updateAirportEmphasis(mapRef.current, tier === 'flight');
-  }, [isMapReady, tier]);
+    if (basemap && mapRef.current) updateAirportEmphasis(mapRef.current, tier === 'flight');
+  }, [basemap, tier]);
 
   useEffect(() => {
-    if (!isMapReady) return;
+    if (!basemap) return;
     let cancelled = false;
     loadAllCountries().then((all) => {
       const map = mapRef.current;
@@ -241,10 +272,10 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [isMapReady, bannedCodes]);
+  }, [basemap, bannedCodes]);
 
   useEffect(() => {
-    if (!isMapReady || !mapRef.current) return;
+    if (!basemap || !mapRef.current) return;
     if (overlayFrameRef.current !== null) cancelAnimationFrame(overlayFrameRef.current);
     overlayFrameRef.current = requestAnimationFrame(() => {
       overlayFrameRef.current = null;
@@ -257,12 +288,12 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
         overlayFrameRef.current = null;
       }
     };
-  }, [isMapReady, results, pinned, overlay, overlayStyle]);
+  }, [basemap, results, pinned, overlay, overlayStyle]);
 
   useRadarOverlay({
     mapRef,
     radarFrameUrlsRef,
-    isMapReady,
+    basemap,
     overlay,
     radarPlaying,
     radarFrameIndex,
@@ -270,14 +301,18 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     pageVisible,
   });
 
-  useWindArrows({ mapRef, isMapReady, windArrows, inTripActive });
+  useWindArrows({ mapRef, basemap, windArrows, inTripActive });
+
+  useEffect(() => {
+    if (!basemap || !mapRef.current || !origin) return;
+    updateRadius(mapRef.current, origin, TRAVEL_TIERS[tier].radiusKm);
+  }, [basemap, origin, tier]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapReady || !map || !origin) return;
     if (useAppStore.getState().inTripActive) return;
     const radiusKm = TRAVEL_TIERS[tier].radiusKm;
-    updateRadius(map, origin, radiusKm);
     if (!userMarkerRef.current) {
       userMarkerRef.current = new maplibregl.Marker({ element: makeUserMarkerElement() });
       userMarkerRef.current.setLngLat([origin.lon, origin.lat]).addTo(map);
@@ -317,19 +352,38 @@ export function MapView({ results, pinned, airports }: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMapReady, detailKey]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!basemap || !map) return;
+    if (tripChain.length >= 2) updateTripRoute(map, tripChain, tripRouteLine, basemap.theme);
+    else removeTripRoute(map);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [basemap, chainKey, tripRouteLine]);
+
+  useTripPreview({
+    mapRef,
+    userMarkerRef,
+    cameraSnapshotRef,
+    basemap,
+    isMapReady,
+    stops: previewStops,
+    chain: previewChain,
+    origin,
+    inTripActive,
+    isDetailOpen: openPlace !== null,
+    padding: tripPadding,
+  });
+
   useTripCamera({
     mapRef,
     userMarkerRef,
     navPuckRef,
     followTargetRef,
     cameraSnapshotRef,
-    isMapReady,
+    basemap,
     inTripActive,
     inTripFollowing,
     navFrame,
-    tripChain,
-    chainKey,
-    tripRouteLine,
   });
 
   useEffect(() => {

@@ -45,7 +45,7 @@ describe('ConsensusBlock', () => {
     expect(screen.getByText('2 of 3 models agree')).toBeTruthy();
   });
 
-  it('uses "disagree" for low agreement and keeps the existing hint wording', () => {
+  it('uses "disagree" for low agreement with a hint not to rely on the day', () => {
     render(
       <ConsensusBlock
         consensus={consensusOf({ level: 'low', min: 40, max: 90, spread: 50 })}
@@ -55,11 +55,11 @@ describe('ConsensusBlock', () => {
 
     expect(screen.getByText('3 of 3 models disagree')).toBeTruthy();
     expect(
-      screen.getByText('Forecasts genuinely conflict here - treat any single one with caution.'),
+      screen.getByText("The forecasts disagree. Don't rely on this day yet."),
     ).toBeTruthy();
   });
 
-  it('uses a hyphenated aside for medium agreement, never an em dash', () => {
+  it('notes the spread for medium agreement', () => {
     render(
       <ConsensusBlock
         consensus={consensusOf({ level: 'medium', min: 70, max: 88, spread: 18 })}
@@ -67,7 +67,7 @@ describe('ConsensusBlock', () => {
       />,
     );
 
-    expect(screen.getByText('3 of 3 models - some spread')).toBeTruthy();
+    expect(screen.getByText('3 of 3 models · some spread')).toBeTruthy();
   });
 
   it('shows the quiet loading line while loading', () => {

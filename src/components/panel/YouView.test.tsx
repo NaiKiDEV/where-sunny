@@ -54,17 +54,17 @@ describe('YouView - warmth pushed surface', () => {
   it('opens on tapping the row and shows a back control', () => {
     renderYouView();
 
-    fireEvent.click(screen.getByText('Warmth you enjoy'));
+    fireEvent.click(screen.getByText('Comfortable temperature'));
 
     expect(useAppStore.getState().youDetail).toBe('warmth');
-    expect(screen.getByRole('heading', { name: 'Warmth you enjoy' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Comfortable temperature' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Back to You' })).toBeTruthy();
   });
 
   it('closes back to the main screen and keeps the picked value', () => {
     renderYouView();
 
-    fireEvent.click(screen.getByText('Warmth you enjoy'));
+    fireEvent.click(screen.getByText('Comfortable temperature'));
     fireEvent.click(screen.getByRole('radio', { name: /^Hot/ }));
 
     expect(useAppStore.getState().youDetail).toBeNull();
@@ -75,7 +75,7 @@ describe('YouView - warmth pushed surface', () => {
   it('survives a round trip: reopening shows the same preset selected', () => {
     renderYouView();
 
-    fireEvent.click(screen.getByText('Warmth you enjoy'));
+    fireEvent.click(screen.getByText('Comfortable temperature'));
     fireEvent.click(screen.getByRole('radio', { name: /^Hot/ }));
     fireEvent.click(screen.getByText(/^Hot, /));
 

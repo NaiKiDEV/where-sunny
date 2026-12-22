@@ -25,7 +25,7 @@ function watchlistFootnote(entries: WatchEntry[]): string | null {
   const [next] = entries;
   const span = formatDateRangeCompact(next.range);
   if (entries.length === 1) return `Also following ${next.place.name} for ${span}`;
-  return `Also following ${entries.length} date spans - next is ${next.place.name}, ${span}`;
+  return `Also following ${entries.length} dates. Next is ${next.place.name}, ${span}`;
 }
 
 export function watchingKicker(pinnedCount: number, openedLabel: string | null): string | undefined {
@@ -71,8 +71,7 @@ export function WatchingView() {
     <div className="watching-view reveal-group">
       <ScreenHeader
         title="Watching"
-        size="large"
-        kicker={watchingKicker(pinned.length, heroOpenedLabel)}
+        sub={watchingKicker(pinned.length, heroOpenedLabel)}
         action={{
           icon: Plus,
           label: 'Add',
@@ -86,7 +85,7 @@ export function WatchingView() {
       {!isLoading && !hasPins && (
         <div className="watching-empty">
           <p className="watching-empty-text">
-            Nothing watched yet - watch a place to keep its forecast at the top.
+            Watch a place to keep its forecast here.
           </p>
           <ButtonGhost
             label="Watch a place"
@@ -102,11 +101,11 @@ export function WatchingView() {
         <button
           type="button"
           className="watching-hero-button"
-          aria-label={`Best of what you watch, ${hero.place.name}, sun score ${Math.round(hero.score)}`}
+          aria-label={`Sunniest you watch, ${hero.place.name}, sun score ${Math.round(hero.score)}`}
           onClick={() => selectPlace(hero.place.key)}
         >
           <HeroCard
-            kickerLeft="Best of what you watch"
+            kickerLeft="Sunniest you watch"
             kickerRight={formatDistance(hero.distanceKm, unitSystem)}
             score={hero.score}
             name={hero.place.name}

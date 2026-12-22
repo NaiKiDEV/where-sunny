@@ -1,6 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
-import { ButtonGhost } from './ButtonGhost';
-import { ButtonPrimary } from './ButtonPrimary';
+import { MapPinned, type LucideIcon } from 'lucide-react';
 import { CompareBarRow } from './CompareBarRow';
 import { SunBar } from './SunBar';
 
@@ -13,11 +11,10 @@ export interface SuggestionCardProps {
   score: number;
   homeScore?: number;
   stats: string;
-  actionLabel: string;
-  onAction?: () => void;
-  actionVariant?: 'ghost' | 'primary';
-  actionIcon?: LucideIcon;
   highlighted?: boolean;
+  selected?: boolean;
+  mapLabel?: string;
+  onShowOnMap?: () => void;
   className?: string;
 }
 
@@ -30,14 +27,18 @@ export function SuggestionCard({
   score,
   homeScore,
   stats,
-  actionLabel,
-  onAction,
-  actionVariant = 'ghost',
-  actionIcon,
   highlighted = false,
+  selected = false,
+  mapLabel = 'Show on map',
+  onShowOnMap,
   className,
 }: SuggestionCardProps) {
-  const classes = ['suggestion-offer-card', highlighted && 'is-highlighted', className]
+  const classes = [
+    'suggestion-offer-card',
+    highlighted && 'is-highlighted',
+    selected && 'is-selected',
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -46,6 +47,18 @@ export function SuggestionCard({
       <div className="suggestion-offer-kind">
         <KindIcon size={14} strokeWidth={2} aria-hidden className="suggestion-offer-kind-icon" />
         <span className="suggestion-offer-kind-label">{kindLabel}</span>
+        {onShowOnMap && (
+          <button
+            type="button"
+            className="suggestion-offer-map"
+            aria-pressed={selected}
+            aria-label={`Show ${name} on the map`}
+            onClick={onShowOnMap}
+          >
+            <MapPinned size={14} strokeWidth={2} aria-hidden />
+            {mapLabel}
+          </button>
+        )}
       </div>
 
       <p className="suggestion-offer-name">{name}</p>
@@ -76,25 +89,7 @@ export function SuggestionCard({
         </div>
       )}
 
-      <div className="suggestion-offer-footer">
-        <p className="suggestion-offer-stats">{stats}</p>
-        {actionVariant === 'primary' && actionIcon ? (
-          <ButtonPrimary
-            icon={actionIcon}
-            label={actionLabel}
-            onClick={onAction}
-            className="suggestion-offer-action"
-          />
-        ) : (
-          <ButtonGhost
-            label={actionLabel}
-            icon={actionIcon}
-            size="compact"
-            onClick={onAction}
-            className="suggestion-offer-action"
-          />
-        )}
-      </div>
+      <p className="suggestion-offer-stats">{stats}</p>
     </div>
   );
 }

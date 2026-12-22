@@ -21,7 +21,7 @@ function day(overrides: Partial<ScoredDay> = {}): ScoredDay {
 
 describe('verdictLine', () => {
   it('states the sunshine and the dry window for a clear day', () => {
-    expect(verdictLine(day(), NOW)).toBe('13h of sun and no rain in the window on Sat.');
+    expect(verdictLine(day(), NOW)).toBe('13h of sun and little chance of rain on Sat.');
   });
 
   it('names the rain chance once it is worth mentioning', () => {
@@ -31,12 +31,12 @@ describe('verdictLine', () => {
   });
 
   it('treats a low chance as no rain rather than quoting a non-event', () => {
-    expect(verdictLine(day({ precipProbMax: 5 }), NOW)).toContain('no rain in the window');
+    expect(verdictLine(day({ precipProbMax: 5 }), NOW)).toContain('little chance of rain');
   });
 
   it('does not quote a duration the forecast cannot support', () => {
     expect(verdictLine(day({ sunshineDuration: 600 }), NOW)).toBe(
-      'Barely any sun and no rain in the window on Sat.',
+      'Barely any sun and little chance of rain on Sat.',
     );
   });
 

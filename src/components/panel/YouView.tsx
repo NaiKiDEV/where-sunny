@@ -44,8 +44,7 @@ const SYSTEM_OPTIONS: { id: UnitSystem; label: string }[] = [
 ];
 
 function bannedCountValue(count: number): string {
-  if (count === 0) return 'None hidden';
-  return count === 1 ? '1 hidden' : `${count} hidden`;
+  return count === 0 ? 'None' : String(count);
 }
 
 export function YouView() {
@@ -107,8 +106,8 @@ export function YouView() {
         </button>
       </div>
 
-      <section className="you-group" aria-label="How you like it">
-        <SectionLabel text="How you like it" />
+      <section className="you-group" aria-label="Preferences">
+        <SectionLabel text="Preferences" />
         <div className="you-group-card">
           <SettingRow
             icon={Contrast}
@@ -151,7 +150,7 @@ export function YouView() {
           />
           <SettingRow
             icon={SunMedium}
-            label="Warmth you enjoy"
+            label="Comfortable temperature"
             value={warmthValue}
             onClick={() => setYouDetail('warmth')}
           />
@@ -175,7 +174,7 @@ export function YouView() {
           />
           <SettingRow
             icon={MapPinned}
-            label="Countries to skip"
+            label="Hidden countries"
             value={bannedCountValue(userBannedCountries.length)}
             onClick={openBannedManager}
           />

@@ -21,7 +21,7 @@ export function SnowNote({ days, place, activeDate }: SnowNoteProps) {
   if (note.baseDepthCm !== undefined) parts.push(`~${formatSnowDepth(note.baseDepthCm, system)} base`);
 
   const detail = [
-    note.freshSnow && `${formatSnowDepth(note.freshSnow.totalCm, system)} fresh snow expected this window`,
+    note.freshSnow && `${formatSnowDepth(note.freshSnow.totalCm, system)} of fresh snow expected`,
     note.baseDepthCm !== undefined && `~${formatSnowDepth(note.baseDepthCm, system)} snow base`,
   ]
     .filter(Boolean)

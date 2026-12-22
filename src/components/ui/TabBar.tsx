@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { usePull } from './usePull';
 
 export interface TabBarItem<T extends string = string> {
   id: T;
@@ -23,9 +25,17 @@ export function TabBar<T extends string>({
   className,
 }: TabBarProps<T>) {
   const classes = className ? `tab-bar ${className}` : 'tab-bar';
+  const activeIndex = items.findIndex((item) => item.id === value);
+  const pull = usePull(activeIndex);
+  const position = { '--tab-count': items.length, '--tab-index': activeIndex } as CSSProperties;
 
   return (
-    <nav className={classes} aria-label={ariaLabel}>
+    <nav className={classes} aria-label={ariaLabel} style={position} {...pull}>
+      {activeIndex >= 0 && (
+        <span className="tab-bar-indicator" aria-hidden>
+          <span className="tab-bar-indicator-fill" />
+        </span>
+      )}
       {items.map((item) => {
         const isActive = item.id === value;
         const Icon = item.icon;

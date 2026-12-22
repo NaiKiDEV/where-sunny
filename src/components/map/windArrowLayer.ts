@@ -1,6 +1,8 @@
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { WindArrow } from '../../core/wind/steering';
+import type { Theme } from '../../lib/appearance';
 import { overlayFadeMs, PLACE_CIRCLES_LAYER } from './mapLayers';
+import { MAP_PALETTE } from './mapPalette';
 
 const ARROW_SOURCE = 'wind-arrows';
 export const WIND_ARROW_LAYER = 'wind-arrows-symbol';
@@ -10,7 +12,6 @@ const ARROW_PX = 40;
 const ARROW_OPACITY = 0.9;
 
 const ARROW_PATH = 'M12 2 L19 11 L14 11 L14 22 L10 22 L10 11 L5 11 Z';
-const ARROW_INK = '#2b2115';
 
 const speedFactor = (): unknown[] => ['interpolate', ['linear'], ['get', 'speed'], 0, 0.78, 60, 1.25];
 
@@ -22,7 +23,7 @@ const ARROW_SIZE: unknown[] = [
   10, ['*', 0.85, speedFactor()],
 ];
 
-function registerArrowIcon(map: MapLibreMap): void {
+function registerArrowIcon(map: MapLibreMap, theme: Theme): void {
   if (map.hasImage(ARROW_ICON)) return;
   const canvas = document.createElement('canvas');
   canvas.width = ARROW_PX;
@@ -34,20 +35,20 @@ function registerArrowIcon(map: MapLibreMap): void {
   ctx.translate(margin, margin);
   ctx.scale(scale, scale);
   const arrow = new Path2D(ARROW_PATH);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.strokeStyle = MAP_PALETTE[theme].arrowOutline;
   ctx.lineWidth = 3;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.stroke(arrow);
-  ctx.fillStyle = ARROW_INK;
+  ctx.fillStyle = MAP_PALETTE[theme].arrow;
   ctx.fill(arrow);
   const image = ctx.getImageData(0, 0, ARROW_PX, ARROW_PX);
   if (!map.hasImage(ARROW_ICON)) map.addImage(ARROW_ICON, image, { pixelRatio: 2 });
 }
 
-function ensureArrowLayer(map: MapLibreMap): void {
+function ensureArrowLayer(map: MapLibreMap, theme: Theme): void {
   if (map.getSource(ARROW_SOURCE)) return;
-  registerArrowIcon(map);
+  registerArrowIcon(map, theme);
   map.addSource(ARROW_SOURCE, {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
@@ -74,7 +75,11 @@ function ensureArrowLayer(map: MapLibreMap): void {
   );
 }
 
-export function updateWindArrows(map: MapLibreMap, arrows: WindArrow[] | null): void {
+export function updateWindArrows(
+  map: MapLibreMap,
+  arrows: WindArrow[] | null,
+  theme: Theme,
+): void {
   if (arrows === null) {
     if (map.getLayer(ARROW_LAYER)) {
       map.setPaintProperty(ARROW_LAYER, 'icon-opacity-transition', { duration: overlayFadeMs() });
@@ -82,7 +87,7 @@ export function updateWindArrows(map: MapLibreMap, arrows: WindArrow[] | null): 
     }
     return;
   }
-  ensureArrowLayer(map);
+  ensureArrowLayer(map, theme);
   const source = map.getSource<GeoJSONSource>(ARROW_SOURCE);
   if (!source) return;
   source.setData({

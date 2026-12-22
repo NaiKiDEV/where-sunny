@@ -20,11 +20,9 @@
   gap: var(--space-3);
   width: 100%;
   padding: 16px;
-  border: 1px solid var(--color-line-strong);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background:
-    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
-    var(--color-surface);
+  background: var(--color-surface);
   text-align: left;
   font: inherit;
   color: inherit;
@@ -34,9 +32,7 @@
 }
 
 .you-home:hover {
-  background:
-    linear-gradient(90deg, var(--color-amber-veil), var(--color-wash-lo)),
-    var(--color-surface);
+  background: var(--color-hero-soft);
 }
 
 .you-home:active {
@@ -75,11 +71,9 @@
 
 .you-home-kicker {
   font-family: var(--font-ui);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--color-ink-3);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
 }
 
 .you-home-value {
@@ -148,7 +142,6 @@
 
 .you-option-row.is-active {
   background: var(--color-hero-soft);
-  box-shadow: inset 2px 0 0 var(--color-amber-deep);
 }
 
 .you-option-row-body {
@@ -186,6 +179,8 @@
 
 .you-option-code {
   flex-shrink: 0;
+  min-width: 48px;
+  text-align: center;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--text-xs);
@@ -223,7 +218,8 @@
 
 .you-source-icon {
   flex-shrink: 0;
-  margin-top: 2px;
+  height: 1lh;
+  font-size: var(--text-base);
   color: var(--color-ink-3);
 }
 
@@ -246,4 +242,8 @@
   font-size: var(--text-sm);
   color: var(--color-ink-2);
   line-height: 1.35;
+}
+
+.you-group-card .setting-row:focus-visible {
+  outline-offset: -2px;
 }

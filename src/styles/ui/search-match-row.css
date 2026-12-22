@@ -37,6 +37,9 @@
 
 .search-match-row-code {
   display: inline-block;
+  min-width: 42px;
+  box-sizing: border-box;
+  text-align: center;
   margin-right: 6px;
   padding: 1px 6px;
   border-radius: var(--radius-sm);

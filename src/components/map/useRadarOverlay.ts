@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { fetchRadarIndex, RADAR_REFRESH_MS, radarFrames } from '../../core/radar/rainviewer';
 import { useAppStore, type OverlayMode } from '../../state/store';
+import type { Basemap } from './basemap';
 import { updateRadarLayer } from './radarLayer';
 
 const RADAR_PLAY_INTERVAL_MS = 600;
@@ -9,7 +10,7 @@ const RADAR_PLAY_INTERVAL_MS = 600;
 interface RadarOverlayOptions {
   mapRef: RefObject<MapLibreMap | null>;
   radarFrameUrlsRef: RefObject<string[]>;
-  isMapReady: boolean;
+  basemap: Basemap | null;
   overlay: OverlayMode;
   radarPlaying: boolean;
   radarFrameIndex: number;
@@ -20,7 +21,7 @@ interface RadarOverlayOptions {
 export function useRadarOverlay({
   mapRef,
   radarFrameUrlsRef,
-  isMapReady,
+  basemap,
   overlay,
   radarPlaying,
   radarFrameIndex,
@@ -29,7 +30,7 @@ export function useRadarOverlay({
 }: RadarOverlayOptions): void {
   useEffect(() => {
     const map = mapRef.current;
-    if (!isMapReady || !map) return;
+    if (!basemap || !map) return;
     if (overlay !== 'radar') {
       updateRadarLayer(map, null);
       radarFrameUrlsRef.current = [];
@@ -67,7 +68,7 @@ export function useRadarOverlay({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [isMapReady, overlay, inTripActive, pageVisible]);
+  }, [basemap, overlay, inTripActive, pageVisible]);
 
   useEffect(() => {
     if (overlay !== 'radar' || !radarPlaying || inTripActive || !pageVisible) return;
@@ -79,8 +80,8 @@ export function useRadarOverlay({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!isMapReady || !map || overlay !== 'radar') return;
+    if (!basemap || !map || overlay !== 'radar') return;
     const url = radarFrameUrlsRef.current[radarFrameIndex];
     if (url) updateRadarLayer(map, url);
-  }, [isMapReady, overlay, radarFrameIndex]);
+  }, [basemap, overlay, radarFrameIndex]);
 }

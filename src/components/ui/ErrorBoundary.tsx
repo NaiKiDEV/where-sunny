@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <div role="alert">
         <InsetNote icon={RefreshCw}>
-          Something didn't load - reload to get the latest version.
+          Something didn't load. Reload to get the latest version.
         </InsetNote>
         <ButtonPrimary icon={RefreshCw} label="Reload" onClick={reloadPage} fullWidth />
       </div>

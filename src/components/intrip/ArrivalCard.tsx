@@ -41,7 +41,7 @@ export function ArrivalCard({
       <div className="intrip-next-row">
         <div className="intrip-next-body">
           <p className="intrip-next-label">
-            NEXT STOP{distanceKm !== null && ` · ${formatDistance(distanceKm, system)}`}
+            Next stop{distanceKm !== null && ` · ${formatDistance(distanceKm, system)}`}
           </p>
           <h2 className="intrip-next-name">
             {stop.place.name} <span className="place-flag">{countryFlag(stop.place.country)}</span>

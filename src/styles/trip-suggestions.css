@@ -58,6 +58,16 @@
   display: contents;
 }
 
+.trip-suggest-dates .date-preset-row {
+  order: 1;
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+}
+
+.trip-suggest-dates .date-preset-row .chip {
+  padding-inline: var(--space-2);
+}
+
 .trip-suggest-dates .date-range-span {
   order: 1;
   flex: 1 1 100%;
@@ -107,7 +117,8 @@
 }
 
 .trip-suggest-decline-title svg {
-  margin-top: 2px;
+  flex-shrink: 0;
+  height: 1lh;
   color: var(--color-amber-deep);
 }
 

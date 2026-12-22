@@ -39,13 +39,11 @@
 
 .button-ghost--raised {
   background: var(--color-control-raised);
-  border-color: transparent;
 }
 
 .button-ghost--raised:hover:not(:disabled),
 .button-ghost--raised:focus-visible:not(:disabled) {
   background: var(--color-control-raised);
-  border-color: transparent;
   filter: brightness(1.08);
 }
 

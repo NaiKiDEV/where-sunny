@@ -136,7 +136,7 @@ export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNo
       />
 
       {isExpanded && isUsScale && (
-        <p className="air-note-scale">Values are on the US AQI scale - no European index here.</p>
+        <p className="air-note-scale">Shown on the US AQI scale.</p>
       )}
 
       {isExpanded && (

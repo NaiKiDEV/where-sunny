@@ -1,4 +1,4 @@
-import { Plus, Sparkles } from 'lucide-react';
+import { Compass, Plus } from 'lucide-react';
 import { orderedStops, stopDay, tripDayCount, type Trip } from '../../core/trip/trip';
 import { useActiveTrip } from '../../hooks/useActiveTrip';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
@@ -66,7 +66,11 @@ function TripListCard({ trip, active, onOpen }: TripListCardProps) {
   );
 }
 
-export function TripsView() {
+interface TripsViewProps {
+  onShowMap?: () => void;
+}
+
+export function TripsView({ onShowMap }: TripsViewProps) {
   const trips = useAppStore((s) => s.trips);
   const activeTripId = useAppStore((s) => s.activeTripId);
   const createTrip = useAppStore((s) => s.createTrip);
@@ -79,7 +83,7 @@ export function TripsView() {
 
   const activeTrip = useActiveTrip();
 
-  if (suggestOpen) return <TripSuggestionsView />;
+  if (suggestOpen) return <TripSuggestionsView onShowMap={onShowMap} />;
 
   const openTrip = (id: string) => {
     setActiveTrip(id);
@@ -98,6 +102,7 @@ export function TripsView() {
           trip={activeTrip}
           onBack={() => setItineraryOpen(false)}
           onDeleted={() => setItineraryOpen(false)}
+          onShowMap={onShowMap}
         />
       </div>
     );
@@ -107,16 +112,16 @@ export function TripsView() {
     <div className="trips-view">
       <ScreenHeader
         title="Trips"
-        sub="Plan a sunny route. Collect places into a trip and see the whole itinerary - which day, when the sun's up, how far between stops."
+        sub="Plan a route through sunny places, day by day."
       />
       <div className="trip-start-row">
         <ButtonPrimary
-          icon={Sparkles}
+          icon={Compass}
           label="Suggest a trip"
           onClick={() => openSuggest(null)}
           fullWidth
         />
-        <ButtonGhost icon={Plus} label="Blank" onClick={startBlankTrip} />
+        <ButtonGhost icon={Plus} label="New trip" onClick={startBlankTrip} />
       </div>
       {trips.length > 0 && (
         <>

@@ -1,7 +1,9 @@
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { Airport } from '../../core/airports/types';
+import type { Theme } from '../../lib/appearance';
 import { EMPTY_COLLECTION } from './emptyCollection';
 import { PLACE_CIRCLES_LAYER } from './mapLayers';
+import { MAP_PALETTE } from './mapPalette';
 
 const AIRPORTS_SOURCE = 'airports';
 export const AIRPORT_ICONS_LAYER = 'airport-icons';
@@ -9,8 +11,6 @@ const AIRPORT_LABELS_LAYER = 'airport-labels';
 const AIRPORT_ICON = 'airport-plane';
 
 const AIRPORT_DECLUTTER_MAX_ZOOM = 6;
-
-const AIRPORT_BLUE = '#2f6ea6';
 
 const AIRPORT_LABEL_FILTER_QUIET = ['all', ['get', 'large'], ['!=', ['get', 'iata'], '']];
 const AIRPORT_LABEL_FILTER_EMPHASIZED = ['!=', ['get', 'iata'], ''];
@@ -31,7 +31,7 @@ function airportIconSize(emphasized: boolean): unknown[] {
   ];
 }
 
-function registerPlaneIcon(map: MapLibreMap): void {
+function registerPlaneIcon(map: MapLibreMap, theme: Theme): void {
   if (map.hasImage(AIRPORT_ICON)) return;
   const canvas = document.createElement('canvas');
   canvas.width = PLANE_PX;
@@ -45,19 +45,19 @@ function registerPlaneIcon(map: MapLibreMap): void {
   const plane = new Path2D(
     'M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z',
   );
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.strokeStyle = MAP_PALETTE[theme].airportOutline;
   ctx.lineWidth = 2.5;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.stroke(plane);
-  ctx.fillStyle = AIRPORT_BLUE;
+  ctx.fillStyle = MAP_PALETTE[theme].airport;
   ctx.fill(plane);
   const image = ctx.getImageData(0, 0, PLANE_PX, PLANE_PX);
   if (!map.hasImage(AIRPORT_ICON)) map.addImage(AIRPORT_ICON, image, { pixelRatio: 2 });
 }
 
-export function addAirportLayers(map: MapLibreMap): void {
-  registerPlaneIcon(map);
+export function addAirportLayers(map: MapLibreMap, theme: Theme): void {
+  registerPlaneIcon(map, theme);
   map.addSource(AIRPORTS_SOURCE, { type: 'geojson', data: EMPTY_COLLECTION });
   map.addLayer(
     {
@@ -93,8 +93,8 @@ export function addAirportLayers(map: MapLibreMap): void {
         'text-optional': true,
       },
       paint: {
-        'text-color': '#1c3d5a',
-        'text-halo-color': '#ffffff',
+        'text-color': MAP_PALETTE[theme].airportLabel,
+        'text-halo-color': MAP_PALETTE[theme].airportHalo,
         'text-halo-width': 1.2,
       },
     },

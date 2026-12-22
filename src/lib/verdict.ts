@@ -1,12 +1,8 @@
 import type { DayForecast, ScoredDay } from '../core/types';
 import { dayLabel, formatClock, formatSunHours } from './format';
 
-
 const RAIN_MENTION_PCT = 15;
-
-
 const MIN_STATED_SUNSHINE_S = 1800;
-
 
 export function verdictLine(day: ScoredDay, now = new Date()): string {
   const sun =
@@ -15,7 +11,7 @@ export function verdictLine(day: ScoredDay, now = new Date()): string {
       : 'Barely any sun';
   const rain =
     day.precipProbMax < RAIN_MENTION_PCT
-      ? 'no rain in the window'
+      ? 'little chance of rain'
       : `a ${Math.round(day.precipProbMax)}% chance of rain`;
 
   const label = dayLabel(day.date, now);
@@ -23,7 +19,6 @@ export function verdictLine(day: ScoredDay, now = new Date()): string {
 
   return `${sun} and ${rain} ${when}.`;
 }
-
 
 export function sunTimesLine(day: DayForecast): string | null {
   const rise = day.sunrise ? formatClock(day.sunrise) : '';

@@ -4,12 +4,13 @@ import { scoreWord } from '../../lib/scoreLabel';
 
 export interface RecentPlaceChipProps {
   label: string;
+  country?: string;
   score?: number;
   onClick?: () => void;
   className?: string;
 }
 
-export function RecentPlaceChip({ label, score, onClick, className }: RecentPlaceChipProps) {
+export function RecentPlaceChip({ label, country, score, onClick, className }: RecentPlaceChipProps) {
   const classes = ['recent-place-chip', 'touch-target', className].filter(Boolean).join(' ');
   const ariaLabel = score !== undefined ? `${label}, sun score ${Math.round(score)}, ${scoreWord(score)}` : undefined;
 
@@ -23,6 +24,7 @@ export function RecentPlaceChip({ label, score, onClick, className }: RecentPlac
         />
       )}
       <span className="recent-place-chip-label">{label}</span>
+      {country && <span className="place-row-flag">{country}</span>}
     </button>
   );
 }

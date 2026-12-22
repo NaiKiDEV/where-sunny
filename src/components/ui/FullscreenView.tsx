@@ -1,3 +1,4 @@
+import { Scrollbar } from './Scrollbar';
 import type { ReactNode } from 'react';
 
 interface FullscreenViewProps {
@@ -22,6 +23,7 @@ export function FullscreenView({
       <div className="fullscreen-view-scroll">
         <div className="fullscreen-view-content reveal-group">{children}</div>
       </div>
+      <Scrollbar />
     </section>
   );
 }

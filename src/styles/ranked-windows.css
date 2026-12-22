@@ -1,4 +1,5 @@
 .ranked-windows {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -47,27 +48,6 @@
   overflow-x: auto;
   margin: calc(-1 * var(--space-1));
   padding: var(--space-1);
-  scrollbar-width: none;
-}
-
-.ranked-week-rail::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-width: 768px) and (pointer: fine) {
-  .ranked-week-rail {
-    scrollbar-width: thin;
-  }
-
-  .ranked-week-rail::-webkit-scrollbar {
-    display: block;
-    height: 6px;
-  }
-
-  .ranked-week-rail::-webkit-scrollbar-thumb {
-    border-radius: var(--radius-pill);
-    background: var(--color-line-strong);
-  }
 }
 
 .ranked-week-rail .week-day-column {
@@ -164,11 +144,7 @@
   text-align: left;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--color-hero-soft) 70%, transparent),
-    transparent
-  );
+  background: var(--color-surface);
   color: var(--color-ink-2);
   transition:
     background var(--dur-fast) var(--ease-standard),

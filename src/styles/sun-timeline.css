@@ -49,14 +49,24 @@
 }
 
 .sun-timeline-cell.is-active {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
   z-index: 1;
+}
+
+.sun-timeline-cell.is-active::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--color-ink);
+  border-radius: 7px;
+  pointer-events: none;
 }
 
 .sun-timeline-cell:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-amber-text);
-  z-index: 2;
+}
+
+.sun-timeline-cell:focus-visible::after {
+  border-color: var(--color-amber-text);
 }
 
 .sun-timeline-rain {

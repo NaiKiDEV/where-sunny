@@ -91,10 +91,9 @@ function scoredPlaceFixture(): ScoredPlace {
 }
 
 describe('PlaceDetail - merged day strip', () => {
-  it('renders the "NEXT 16 DAYS" label and the "tap a day" hint (v2 Strip Label Row)', () => {
+  it('labels the strip', () => {
     render(<PlaceDetail scored={scoredPlaceFixture()} />);
     expect(screen.getByText('Next 16 days')).toBeTruthy();
-    expect(screen.getByText('tap a day')).toBeTruthy();
   });
 
   it('renders one continuous 16-cell strip: 7 tabs plus 9 disabled outlook cells', () => {
@@ -139,9 +138,9 @@ describe('PlaceDetail - detail hero', () => {
     expect(line!.textContent).toContain('rain');
   });
 
-  it('names the country beside the place name', () => {
+  it('names the country in the line under the place name', () => {
     render(<PlaceDetail scored={scoredPlaceFixture()} />);
-    expect(document.querySelector('.detail-hero-country')!.textContent).toBe('ES');
+    expect(document.querySelector('.detail-hero-meta')!.textContent).toContain('Spain');
   });
 });
 

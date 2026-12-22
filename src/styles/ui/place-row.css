@@ -9,9 +9,7 @@
   text-align: left;
   font: inherit;
   color: inherit;
-  background:
-    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
-    var(--color-surface);
+  background: color-mix(in srgb, var(--row-tone, var(--color-amber)) 13%, var(--color-surface));
 }
 
 .place-row-content {
@@ -20,6 +18,9 @@
 
 .place-row-rank {
   flex-shrink: 0;
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 500;
@@ -84,6 +85,10 @@
   color: var(--color-amber-text);
 }
 
+.place-row.is-dim .place-row-score {
+  color: var(--color-ink-2);
+}
+
 button.place-row {
   cursor: pointer;
   transition:
@@ -92,10 +97,7 @@ button.place-row {
 }
 
 button.place-row:hover {
-  background:
-    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
-    linear-gradient(90deg, var(--color-wash-hi), var(--color-wash-lo)),
-    var(--color-surface);
+  background: color-mix(in srgb, var(--row-tone, var(--color-amber)) 24%, var(--color-surface));
 }
 
 button.place-row:active {

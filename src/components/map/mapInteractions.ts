@@ -2,6 +2,7 @@ import type { LngLat, Map as MapLibreMap, MapGeoJSONFeature, Point, PointLike } 
 import { buildPointPlace, type PointLabel } from '../../core/map/pointPlace';
 import { useAppStore } from '../../state/store';
 import { PLACE_CIRCLES_LAYER } from './mapLayers';
+import { TRIP_STOPS_LAYER } from './tripStopsLayer';
 
 const SETTLEMENT_LABEL_LAYERS = [
   'label_city_capital',
@@ -9,6 +10,12 @@ const SETTLEMENT_LABEL_LAYERS = [
   'label_town',
   'label_village',
   'label_other',
+  'place_city_large',
+  'place_city',
+  'place_town',
+  'place_village',
+  'place_suburb',
+  'place_other',
 ];
 
 const LABEL_HIT_RADIUS = 34;
@@ -78,7 +85,21 @@ function nearbyPlaceLabel(map: MapLibreMap, point: Point): NearbyLabel | null {
   return best;
 }
 
+function selectTripStopAt(map: MapLibreMap, point: PointLike): boolean {
+  if (!map.getLayer(TRIP_STOPS_LAYER)) return false;
+  const key = safeQueryRenderedFeatures(map, point, [TRIP_STOPS_LAYER])[0]?.properties?.key;
+  const { trips, activeTripId, suggestOpen, suggestPreview, setPreviewPlace } =
+    useAppStore.getState();
+  const shownTrip =
+    (suggestOpen ? suggestPreview : null) ?? trips.find((t) => t.id === activeTripId);
+  const stop = shownTrip?.stops.find((s) => s.placeKey === key);
+  if (!stop) return false;
+  setPreviewPlace(stop.place);
+  return true;
+}
+
 export function selectPlaceAt(map: MapLibreMap, point: PointLike): boolean {
+  if (selectTripStopAt(map, point)) return true;
   const placeHits = safeQueryRenderedFeatures(map, point, [PLACE_CIRCLES_LAYER]);
   if (placeHits.length === 0) return false;
   useAppStore.getState().selectPlace((placeHits[0].properties?.key as string) ?? null);

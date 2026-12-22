@@ -48,6 +48,14 @@ describe('ResultsPanel - mobile drawer around You\'s pushed surfaces', () => {
     expect(await screen.findByText('Currency')).toBeTruthy();
   });
 
+  it('leaves the pinned footer and the page behind the sheet readable to screen readers', () => {
+    const { container } = renderPanel();
+    const footer = container.querySelector('.panel-footer-slot--dock');
+    expect(footer).not.toBeNull();
+    expect(footer?.closest('[aria-hidden="true"]')).toBeNull();
+    expect(container.getAttribute('aria-hidden')).toBeNull();
+  });
+
   it('still unmounts the drawer for the old kind of overlay (searchMode) - the contrast case', () => {
     useAppStore.setState({ tab: 'explore', searchMode: 'explore' });
     const { container } = renderPanel();

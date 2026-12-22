@@ -120,10 +120,10 @@ function seasonSentence(note: SeasonNote): string {
   if (note.kind === 'school-peak') {
     const shoulders = formatMonthRanges(note.shoulderMonths);
     const verb = note.shoulderMonths.length > 1 ? 'offer' : 'offers';
-    return `${peak} is peak season - warmest and busiest. ${shoulders} ${verb} similar weather with fewer crowds.`;
+    return `${peak} is peak season: warmest and busiest. ${shoulders} ${verb} similar weather with fewer crowds.`;
   }
   const school = formatMonthRanges(note.schoolMonths);
-  return `${school} school holidays are the busiest - for better weather and fewer crowds, aim for ${peak}.`;
+  return `${school} school holidays are busiest. For good weather and fewer crowds, go in ${peak}.`;
 }
 
 function chartLabel(normals: ClimateNormals, unit: TempUnit): string {

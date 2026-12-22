@@ -86,6 +86,11 @@ interface MetaLineInput {
   countryName: string | undefined;
 }
 
+function bestDayPhrase(date: string): string {
+  const label = dayLabel(date);
+  return label === 'Today' || label === 'Tomorrow' ? `best ${label.toLowerCase()}` : `best on ${label}`;
+}
+
 export function placeMetaLine({
   scored,
   isHome,
@@ -97,7 +102,7 @@ export function placeMetaLine({
   return [
     isHome ? 'Your starting point' : `${formatDistance(scored.distanceKm, system)} away`,
     driveText,
-    `best on ${dayLabel(scored.best.date)}`,
+    bestDayPhrase(scored.best.date),
     elevation,
     countryName,
   ]

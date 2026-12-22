@@ -2,12 +2,14 @@ import type { Feature } from 'geojson';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { RouteGeometry } from '../../core/routing/osrm';
 import type { LatLon } from '../../core/types';
+import type { Theme } from '../../lib/appearance';
+import { MAP_PALETTE } from './mapPalette';
+import { TRIP_STOPS_LAYER } from './tripStopsLayer';
 
 const TRIP_ROUTE_SOURCE = 'trip-route';
 const TRIP_ROUTE_CASING_LAYER = 'trip-route-casing';
 const TRIP_ROUTE_LAYER = 'trip-route-line';
 
-const ROUTE_CASING = '#fffdf7';
 const ROUTE_LINE = '#e79514';
 
 const EMPTY_LINE: Feature = {
@@ -34,6 +36,7 @@ export function updateTripRoute(
   map: MapLibreMap,
   chain: LatLon[] | null,
   routed: RouteGeometry | null = null,
+  theme: Theme = 'light',
 ): void {
   const data = toLine(chain, routed);
   const source = map.getSource<GeoJSONSource>(TRIP_ROUTE_SOURCE);
@@ -43,6 +46,7 @@ export function updateTripRoute(
   }
   if (!chain || chain.length < 2) return;
 
+  const before = map.getLayer(TRIP_STOPS_LAYER) ? TRIP_STOPS_LAYER : undefined;
   map.addSource(TRIP_ROUTE_SOURCE, { type: 'geojson', data });
   map.addLayer({
     id: TRIP_ROUTE_CASING_LAYER,
@@ -50,11 +54,11 @@ export function updateTripRoute(
     source: TRIP_ROUTE_SOURCE,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': ROUTE_CASING,
+      'line-color': MAP_PALETTE[theme].routeCasing,
       'line-width': ['interpolate', ['linear'], ['zoom'], 8, 6, 15, 13] as never,
       'line-opacity': 0.9,
     },
-  });
+  }, before);
   map.addLayer({
     id: TRIP_ROUTE_LAYER,
     type: 'line',
@@ -65,7 +69,7 @@ export function updateTripRoute(
       'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3, 15, 7] as never,
       'line-opacity': 0.95,
     },
-  });
+  }, before);
 }
 
 export function removeTripRoute(map: MapLibreMap): void {

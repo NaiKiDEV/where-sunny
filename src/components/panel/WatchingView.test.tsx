@@ -64,11 +64,11 @@ describe('watchingKicker', () => {
 });
 
 describe('WatchingView header', () => {
-  it('uses the large title tier and the design\'s plus-icon "Add" action', () => {
+  it('matches the other tab titles and has a plus-icon "Add" action', () => {
     pinnedPlacesResult = { pinnedScored: [], isLoading: false };
     render(<WatchingView />);
 
-    expect(document.querySelector('.screen-header--large')).not.toBeNull();
+    expect(document.querySelector('.screen-header--large')).toBeNull();
 
     const action = document.querySelector('.screen-header .screen-header-action');
     expect(action?.getAttribute('aria-label')).toBe('Watch a place');
@@ -81,7 +81,7 @@ describe('WatchingView header', () => {
 
     render(<WatchingView />);
 
-    expect(document.querySelector('.screen-header-kicker')?.textContent).toBe('1 saved place');
+    expect(document.querySelector('.screen-header-sub')?.textContent).toBe('1 saved place');
     expect(screen.queryByText(/Last opened/)).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe('WatchingView header', () => {
 
     render(<WatchingView />);
 
-    expect(document.querySelector('.screen-header-kicker')?.textContent).toBe(
+    expect(document.querySelector('.screen-header-sub')?.textContent).toBe(
       '1 saved place · Last opened just now'
     );
   });
@@ -108,7 +108,7 @@ describe('WatchingView hero', () => {
     render(<WatchingView />);
 
     const hero = screen.getByRole('button', {
-      name: 'Best of what you watch, Vilnius, sun score 82',
+      name: 'Sunniest you watch, Vilnius, sun score 82',
     });
     fireEvent.click(hero);
 

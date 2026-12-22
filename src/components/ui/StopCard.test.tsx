@@ -55,4 +55,21 @@ describe('StopCard', () => {
     const root = container.querySelector('.stop-card');
     expect(root?.classList.contains('is-current')).toBe(true);
   });
+
+  it('shows a dash instead of a false zero when there is no forecast', () => {
+    const { container } = render(
+      <StopCard name="Ronda" country="ES" meta="No forecast yet" score={null} />,
+    );
+    expect(container.querySelector('.stop-card-score')?.textContent).toBe('-');
+    expect(container.querySelector('.stop-card')?.classList.contains('is-dim')).toBe(true);
+  });
+
+  it('names its place in the route when numbered', () => {
+    const { container } = render(
+      <StopCard number={3} name="Ronda" country="ES" meta="sunny" score={90} onClick={() => {}} />,
+    );
+    expect(container.querySelector('.stop-card-number')?.textContent).toBe('3');
+    expect(container.querySelector('button')?.getAttribute('aria-label')).toContain('Stop 3, Ronda');
+    expect(container.querySelector('.stop-card')?.classList.contains('is-dim')).toBe(false);
+  });
 });

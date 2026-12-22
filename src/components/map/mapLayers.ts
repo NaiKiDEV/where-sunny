@@ -1,9 +1,11 @@
 import type { GeoJSONSource, ImageSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { ScoredPlace } from '../../core/types';
+import type { Theme } from '../../lib/appearance';
 import { scoreStepExpression, scoreTextStepExpression } from '../../lib/scoreColor';
 import type { OverlayMode, OverlayStyle } from '../../state/store';
 import { addBannedLayers, addBannedSource } from './bannedLayer';
 import { EMPTY_COLLECTION } from './emptyCollection';
+import { MAP_PALETTE } from './mapPalette';
 import { addRadiusLayer, addRadiusSource } from './radiusLayer';
 import { prefersReducedMotion } from './reducedMotion';
 import { computeFieldImage, releaseFieldUrl, type FieldPoint } from './weatherField';
@@ -132,7 +134,11 @@ function addWeatherFieldLayer(map: MapLibreMap): void {
   });
 }
 
-function addPlaceCircleLayer(map: MapLibreMap): void {
+const PLACE_OPACITY: unknown[] = ['case', isTopTierOrSelected(), 0.95, 0.75];
+const FADED_PLACE_OPACITY: unknown[] = ['case', isSelected(), 0.95, 0.3];
+
+function addPlaceCircleLayer(map: MapLibreMap, theme: Theme): void {
+  const { pinStroke, placeStroke } = MAP_PALETTE[theme];
   map.addLayer({
     id: PLACE_CIRCLES_LAYER,
     type: 'circle',
@@ -148,7 +154,7 @@ function addPlaceCircleLayer(map: MapLibreMap): void {
         9,
         radiusExpression(9),
       ] as never,
-      'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'pin'], '#2b2115', '#fffdf7'] as never,
+      'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'pin'], pinStroke, placeStroke] as never,
       'circle-stroke-width': [
         'case',
         isSelected(),
@@ -157,7 +163,7 @@ function addPlaceCircleLayer(map: MapLibreMap): void {
         2.5,
         1.5,
       ] as never,
-      'circle-opacity': ['case', isTopTierOrSelected() as never, 0.95, 0.75] as never,
+      'circle-opacity': PLACE_OPACITY as never,
     },
   });
 }
@@ -204,15 +210,15 @@ function addPlaceScoreLayers(map: MapLibreMap): void {
   });
 }
 
-export function addMapLayers(map: MapLibreMap): void {
+export function addMapLayers(map: MapLibreMap, theme: Theme): void {
   addRadiusSource(map);
   addPlaceSources(map);
   addBannedSource(map);
   addWeatherHeatmapLayer(map);
   addWeatherFieldLayer(map);
-  addRadiusLayer(map);
+  addRadiusLayer(map, theme);
   addBannedLayers(map);
-  addPlaceCircleLayer(map);
+  addPlaceCircleLayer(map, theme);
   addPlaceScoreLayers(map);
 }
 
@@ -224,6 +230,14 @@ function wetness(scored: ScoredPlace): number {
 
 function setLayerVisible(map: MapLibreMap, id: string, visible: boolean): void {
   if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+}
+
+export function setPlacesFaded(map: MapLibreMap, faded: boolean): void {
+  if (!map.getLayer(PLACE_CIRCLES_LAYER)) return;
+  map.setPaintProperty(PLACE_CIRCLES_LAYER, 'circle-opacity', (faded ? FADED_PLACE_OPACITY : PLACE_OPACITY) as never);
+  map.setPaintProperty(PLACE_CIRCLES_LAYER, 'circle-stroke-opacity', (faded ? FADED_PLACE_OPACITY : 1) as never);
+  setLayerVisible(map, PLACE_SCORES_TOP_LAYER, !faded);
+  setLayerVisible(map, PLACE_SCORES_REST_LAYER, !faded);
 }
 
 export function overlayFadeMs(): number {
@@ -241,6 +255,7 @@ export function updateOverlay(
   mode: OverlayMode,
   style: OverlayStyle,
 ): void {
+  if (!map.getLayer(WEATHER_HEATMAP_LAYER)) return;
   const glowOn = mode !== 'off' && style === 'glow';
   const fieldOn = mode !== 'off' && style === 'field';
 

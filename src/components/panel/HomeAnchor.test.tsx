@@ -57,26 +57,26 @@ describe('HomeAnchor - quiet treatment (design node LCFwk, "Home Verdict")', () 
     expect(container.querySelector('.home-anchor-icon')).not.toBeNull();
   });
 
-  it('says this is the sunniest spot around when there is no better place', () => {
+  it('says home is the sunniest in range when there is no better place', () => {
     const home = scoredPlace('home', 'Vilnius', 41);
     render(<HomeAnchor home={home} best={null} />);
 
-    expect(screen.getByText('This is the sunniest spot around.')).toBeTruthy();
+    expect(screen.getByText('The sunniest place in range.')).toBeTruthy();
   });
 
   it('says the same thing when the best result IS home itself', () => {
     const home = scoredPlace('home', 'Vilnius', 41);
     render(<HomeAnchor home={home} best={home} />);
 
-    expect(screen.getByText('This is the sunniest spot around.')).toBeTruthy();
+    expect(screen.getByText('The sunniest place in range.')).toBeTruthy();
   });
 
-  it('reads as gorgeous-at-home when home already scores high and nowhere meaningfully beats it', () => {
+  it('says home is already great when it scores high and nowhere meaningfully beats it', () => {
     const home = scoredPlace('home', 'Vilnius', 85);
     const best = scoredPlace('c1', 'Trakai', 90);
     render(<HomeAnchor home={home} best={best} />);
 
-    expect(screen.getByText('Gorgeous right here - no need to go anywhere.')).toBeTruthy();
+    expect(screen.getByText('Already great here.')).toBeTruthy();
   });
 
   it('names the better place and the delta once it clears the worth-the-trip margin', () => {
@@ -84,7 +84,7 @@ describe('HomeAnchor - quiet treatment (design node LCFwk, "Home Verdict")', () 
     const best = scoredPlace('c1', 'Trakai', 60);
     render(<HomeAnchor home={home} best={best} />);
 
-    expect(screen.getByText('Trakai beats staying put by +20. Worth the trip.')).toBeTruthy();
+    expect(screen.getByText('Trakai scores 20 higher.')).toBeTruthy();
   });
 });
 

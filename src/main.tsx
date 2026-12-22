@@ -66,6 +66,8 @@ import './styles/ui/range-ladder.css';
 import './styles/ui/recent-place-chip.css';
 import './styles/ui/score-headline.css';
 import './styles/ui/score-seal.css';
+import './styles/ui/scrollbar.css';
+import './styles/ui/panel-footer.css';
 import './styles/ui/screen-header.css';
 import './styles/ui/search-field.css';
 import './styles/ui/search-match-row.css';

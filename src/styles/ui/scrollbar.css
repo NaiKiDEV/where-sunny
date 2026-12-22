@@ -1,0 +1,109 @@
+.results-panel-scroll,
+.drawer-scroll,
+.fullscreen-view-scroll,
+.welcome-overlay,
+.score-info-sheet,
+.day-strip,
+.ranked-week-rail {
+  scrollbar-width: none;
+}
+
+.results-panel-scroll::-webkit-scrollbar,
+.drawer-scroll::-webkit-scrollbar,
+.fullscreen-view-scroll::-webkit-scrollbar,
+.welcome-overlay::-webkit-scrollbar,
+.score-info-sheet::-webkit-scrollbar,
+.day-strip::-webkit-scrollbar,
+.ranked-week-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar {
+  --scrollbar-size: 10px;
+  --scrollbar-start: 6px;
+  --scrollbar-end: 6px;
+
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-standard);
+}
+
+.scrollbar[hidden] {
+  display: none;
+}
+
+.scrollbar--y {
+  top: calc(var(--area-top) + var(--scrollbar-start));
+  left: calc(var(--area-left) + var(--area-width) - var(--scrollbar-size) - 2px);
+  width: var(--scrollbar-size);
+  height: calc(var(--area-height) - var(--scrollbar-start) - var(--scrollbar-end));
+}
+
+.scrollbar--x {
+  top: calc(var(--area-top) + var(--area-height) - 2px);
+  left: calc(var(--area-left) + var(--scrollbar-start));
+  width: calc(var(--area-width) - var(--scrollbar-start) - var(--scrollbar-end));
+  height: var(--scrollbar-size);
+}
+
+.score-info-sheet + .scrollbar,
+.welcome-overlay + .scrollbar {
+  z-index: calc(var(--z-overlay) + 1);
+}
+
+.score-info-sheet + .scrollbar {
+  --scrollbar-start: var(--radius-lg);
+  --scrollbar-end: var(--radius-lg);
+}
+
+.scrollbar-thumb {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.scrollbar-thumb::before {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-ink-3) 60%, transparent) padding-box;
+}
+
+.scrollbar.is-scrolling,
+.scrollbar.is-dragging {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :hover + .scrollbar,
+  .scrollbar:hover {
+    opacity: 1;
+  }
+
+  .scrollbar-thumb {
+    pointer-events: auto;
+  }
+
+  .scrollbar-thumb:hover::before,
+  .scrollbar.is-dragging .scrollbar-thumb::before {
+    border-width: 2px;
+    background-color: var(--color-ink-3);
+  }
+
+  .app:has(.app-nav) .results-panel > .scrollbar,
+  .app:has(.app-nav) .fullscreen-view--docked > .scrollbar {
+    --scrollbar-end: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollbar {
+    transition: none;
+  }
+}

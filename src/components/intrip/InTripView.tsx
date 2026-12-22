@@ -171,7 +171,7 @@ export function InTripView() {
                   <p className="intrip-arrived-text">
                     {tripComplete && finalStopName
                       ? `You've arrived at ${finalStopName}`
-                      : 'No stops left - the last one was skipped'}
+                      : 'No stops left'}
                   </p>
                   <div className="intrip-nav intrip-nav-centered">
                     <ButtonGhost

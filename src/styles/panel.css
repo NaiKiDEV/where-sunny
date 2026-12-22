@@ -19,13 +19,46 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-gutter: stable;
 }
 
 @media (min-width: 768px) {
   .results-panel > .drawer-controls {
     padding-top: var(--space-4);
+  }
+
+  .results-panel :is(.trips-view, .watching-view) > .screen-header,
+  .results-panel .you-header {
+    margin-top: var(--space-3);
+  }
+
+  .results-panel .trips-view > .screen-header {
+    margin-bottom: var(--space-1);
+  }
+
+  .results-panel .you-header {
+    padding-bottom: var(--space-2);
+  }
+
+  .results-panel .you-group {
+    gap: var(--space-3);
+  }
+
+  .results-panel .screen-header--large .screen-header-title {
+    font-size: 22px;
+  }
+
+  .results-panel .panel-sticky-header {
+    padding-top: calc(var(--space-4) + 1px);
+  }
+
+  .app:has(.app-nav) .results-panel::after,
+  .app:has(.app-nav) .fullscreen-view--docked::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 112px;
+    background: linear-gradient(var(--color-surface-0), var(--color-surface) 45%);
+    pointer-events: none;
   }
 }
 
@@ -108,8 +141,6 @@
 
 .results-panel .panel-sticky-header {
   background: var(--color-surface);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
 }
 
 .panel-view {

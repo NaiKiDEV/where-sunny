@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { scoreDays } from '../core/scoring/score';
 import { planTrip, type StopPlan } from '../core/trip/schedule';
-import type { Trip } from '../core/trip/trip';
+import { stopDay, type Trip } from '../core/trip/trip';
 import { fetchSeaTemps, fetchTripForecasts } from '../core/trip/tripForecast';
 import { formatClock } from '../lib/format';
 import { useAppStore } from '../state/store';
@@ -26,6 +26,7 @@ export function useTripPlan(trip: Trip | null): TripPlan {
   const comfort = useAppStore((s) => s.comfort);
   const stops = trip?.stops ?? [];
   const keyPart = stops.map((s) => s.placeKey).join(',');
+  const dayPart = stops.map(stopDay).join(',');
   const coords = stops.map((s) => ({
     lat: s.place.lat,
     lon: s.place.lon,
@@ -63,7 +64,7 @@ export function useTripPlan(trip: Trip | null): TripPlan {
     });
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forecastQuery.data, seaQuery.data, comfort, dates, keyPart]);
+  }, [forecastQuery.data, seaQuery.data, comfort, dates, keyPart, dayPart]);
 
   return {
     byKey,

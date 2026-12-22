@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronLeft } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { forecastHorizon } from '../../core/dates/horizon';
@@ -20,7 +21,9 @@ import { usePreviewPlace } from '../../hooks/usePreviewPlace';
 import { useTravelDates } from '../../hooks/useTravelDates';
 import { formatWeekendDate } from '../../lib/format';
 import { useAppStore } from '../../state/store';
+import { Scrollbar } from '../ui/Scrollbar';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { PanelFooterSlot } from '../ui/PanelFooter';
 import { FilterControls } from '../widgets/FilterControls';
 import { PlaceDetail } from './PlaceDetail';
 import { RankedWindowsView } from './RankedWindowsView';
@@ -53,13 +56,13 @@ function DetailLoading({ place, error, note, range, onBack }: DetailLoadingProps
         <div className="detail-hero-title">
           <h2 className="detail-hero-name">
             {place.name}
-            {place.country && <span className="detail-hero-country">{place.country}</span>}
           </h2>
+          {place.country && <p className="detail-hero-meta">{place.country}</p>}
         </div>
       </div>
       {error ? (
         <p className="place-detail-sub" role="alert">
-          Couldn't load this forecast - check your connection and try again.
+          Couldn't load the forecast. Check your connection and try again.
         </p>
       ) : note ? (
         <>
@@ -122,6 +125,7 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   const preview = usePreviewPlace();
   const [snap, setSnap] = useState<number | string | null>(DEFAULT_SNAP);
   const [rankingOpen, setRankingOpen] = useState(false);
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listOffsetRef = useRef(0);
 
@@ -132,8 +136,8 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
     dates.length > 0
       ? null
       : range.end < todayIso
-        ? 'Those travel dates have passed - pick new dates to see this forecast.'
-        : `Forecasts reach ${formatWeekendDate(forecastHorizon(todayIso).end)} - these travel dates are past that.`;
+        ? 'Your travel dates have passed. Pick new ones to see this forecast.'
+        : `Forecasts reach ${formatWeekendDate(forecastHorizon(todayIso).end)}. Your travel dates are later than that.`;
 
   const selected =
     pinnedScored.find((r) => r.place.key === selectedPlaceKey) ??
@@ -181,7 +185,11 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
   } else if (selected) {
     content = <PlaceDetail key={selected.place.key} scored={selected} />;
   } else if (tab === 'trips') {
-    content = <TripsView />;
+    content = (
+      <TripsView
+        onShowMap={isMobile && snap === TOP_SNAP ? () => setSnap(DEFAULT_SNAP) : undefined}
+      />
+    );
   } else if (tab === 'watching') {
     content = <WatchingView />;
   } else if (tab === 'you') {
@@ -221,47 +229,61 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
 
   if (!isMobile) {
     return (
-      <aside className="results-panel">
-        {!isDetail && tab === 'explore' && (
-          <div className="drawer-controls">
-            <FilterControls variant="inset" exactDates />
+      <PanelFooterSlot value={footerSlot}>
+        <aside className="results-panel">
+          {!isDetail && tab === 'explore' && (
+            <div className="drawer-controls">
+              <FilterControls variant="inset" exactDates />
+            </div>
+          )}
+          <div ref={scrollRef} className="results-panel-scroll" onScroll={rememberListOffset}>
+            {view}
           </div>
-        )}
-        <div ref={scrollRef} className="results-panel-scroll" onScroll={rememberListOffset}>
-          {view}
-        </div>
-      </aside>
+          <Scrollbar />
+          <div ref={setFooterSlot} className="panel-footer-slot" />
+        </aside>
+      </PanelFooterSlot>
     );
   }
 
   if (searchMode !== null || bannedManagerOpen) return null;
 
   return (
-    <Drawer.Root
-      open
-      modal={false}
-      dismissible={false}
-      snapPoints={SNAP_POINTS}
-      activeSnapPoint={snap}
-      setActiveSnapPoint={setSnap}
-      snapToSequentialPoint
-    >
-      <Drawer.Content className="drawer-content" aria-describedby={undefined}>
-        <Drawer.Title className="visually-hidden">Sunny places</Drawer.Title>
-        <Drawer.Handle className="drawer-handle" />
-        {!isDetail && tab === 'explore' && (
-          <div className="drawer-controls">
-            <FilterControls variant="inset" exactDates={false} />
-          </div>
-        )}
-        <div
-          ref={scrollRef}
-          className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}
-          onScroll={rememberListOffset}
-        >
-          {view}
-        </div>
-      </Drawer.Content>
-    </Drawer.Root>
+    <PanelFooterSlot value={footerSlot}>
+      <Drawer.Root
+        open
+        modal={false}
+        dismissible={false}
+        snapPoints={SNAP_POINTS}
+        activeSnapPoint={snap}
+        setActiveSnapPoint={(next) => setSnap(next ?? DEFAULT_SNAP)}
+        snapToSequentialPoint
+      >
+        <Dialog.Root open modal={false}>
+          <Drawer.Content className="drawer-content" aria-describedby={undefined}>
+            <Drawer.Title className="visually-hidden">Sunny places</Drawer.Title>
+            <Drawer.Handle className="drawer-handle" />
+            {!isDetail && tab === 'explore' && (
+              <div className="drawer-controls">
+                <FilterControls variant="inset" exactDates={false} />
+              </div>
+            )}
+            <div
+              ref={scrollRef}
+              className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}
+              onScroll={rememberListOffset}
+            >
+              {view}
+            </div>
+            <Scrollbar />
+          </Drawer.Content>
+        </Dialog.Root>
+      </Drawer.Root>
+      <div
+        ref={setFooterSlot}
+        className="panel-footer-slot panel-footer-slot--dock"
+        hidden={isAtLip}
+      />
+    </PanelFooterSlot>
   );
 }

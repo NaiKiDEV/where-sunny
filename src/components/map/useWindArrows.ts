@@ -6,6 +6,7 @@ import {
   MIN_ARROW_ZOOM,
   type GridBounds,
 } from '../../core/wind/steering';
+import type { Basemap } from './basemap';
 import { updateWindArrows } from './windArrowLayer';
 
 const ARROW_MOVE_DEBOUNCE_MS = 400;
@@ -14,17 +15,18 @@ const MAX_ARROW_ZOOM = 10;
 
 interface WindArrowsOptions {
   mapRef: RefObject<MapLibreMap | null>;
-  isMapReady: boolean;
+  basemap: Basemap | null;
   windArrows: boolean;
   inTripActive: boolean;
 }
 
-export function useWindArrows({ mapRef, isMapReady, windArrows, inTripActive }: WindArrowsOptions): void {
+export function useWindArrows({ mapRef, basemap, windArrows, inTripActive }: WindArrowsOptions): void {
   useEffect(() => {
     const map = mapRef.current;
-    if (!isMapReady || !map) return;
+    if (!basemap || !map) return;
+    const { theme } = basemap;
     if (!windArrows || inTripActive) {
-      updateWindArrows(map, null);
+      updateWindArrows(map, null, theme);
       return;
     }
     let cancelled = false;
@@ -36,7 +38,7 @@ export function useWindArrows({ mapRef, isMapReady, windArrows, inTripActive }: 
       if (!m) return;
       const zoom = m.getZoom();
       if (zoom < MIN_ARROW_ZOOM || zoom > MAX_ARROW_ZOOM) {
-        updateWindArrows(m, null);
+        updateWindArrows(m, null, theme);
         return;
       }
       const b = m.getBounds();
@@ -50,7 +52,7 @@ export function useWindArrows({ mapRef, isMapReady, windArrows, inTripActive }: 
       fetchSteeringWind(gridPoints(bounds))
         .then((arrows) => {
           if (!cancelled && token === requestToken && mapRef.current) {
-            updateWindArrows(mapRef.current, arrows);
+            updateWindArrows(mapRef.current, arrows, theme);
           }
         })
         .catch(() => {});
@@ -67,7 +69,7 @@ export function useWindArrows({ mapRef, isMapReady, windArrows, inTripActive }: 
       cancelled = true;
       if (debounceTimer !== null) window.clearTimeout(debounceTimer);
       map.off('moveend', onMoveEnd);
-      if (mapRef.current) updateWindArrows(mapRef.current, null);
+      if (mapRef.current) updateWindArrows(mapRef.current, null, theme);
     };
-  }, [isMapReady, windArrows, inTripActive]);
+  }, [basemap, windArrows, inTripActive]);
 }

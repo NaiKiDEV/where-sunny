@@ -6,9 +6,9 @@ import { useEscapeKey } from './overlayHooks';
 
 const OVERLAY_OPTIONS: OverlayOption<OverlayMode>[] = [
   { id: 'off', label: 'No overlay', hint: 'Just the map', icon: EyeOff },
-  { id: 'sun', label: 'Sunshine', hint: 'Where the sun wins', icon: Sun },
-  { id: 'rain', label: 'Cloud & rain', hint: 'Where it turns wet', icon: CloudRain },
-  { id: 'radar', label: 'Live radar', hint: 'Rain falling right now', icon: Radar },
+  { id: 'sun', label: 'Sunshine', hint: 'Sun score by area', icon: Sun },
+  { id: 'rain', label: 'Cloud & rain', hint: 'Cloud and rain by area', icon: CloudRain },
+  { id: 'radar', label: 'Live radar', hint: 'Rain right now', icon: Radar },
 ];
 
 const STYLE_OPTIONS: SegmentedOption<OverlayStyle>[] = [

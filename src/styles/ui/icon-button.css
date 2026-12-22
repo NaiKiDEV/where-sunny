@@ -8,8 +8,8 @@
   border-radius: var(--radius-pill);
   background: var(--color-veil);
   transition:
-    transform var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
+    background var(--dur-fast) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
 }
 
 .icon-button-glyph {
@@ -18,12 +18,11 @@
 
 .icon-button:hover,
 .icon-button:focus-visible {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-soft);
+  background: var(--color-surface-2);
 }
 
 .icon-button:active {
-  transform: translateY(0);
+  transform: translateY(1px);
   transition-duration: var(--dur-instant);
 }
 

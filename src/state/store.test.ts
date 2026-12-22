@@ -242,11 +242,12 @@ describe('rehydration', () => {
   it('creates a new trip when there is no seed to fill', () => {
     useAppStore.setState({ trips: [], activeTripId: null, suggestSeedTripId: null });
 
-    useAppStore.getState().acceptSuggestion(suggestionOf([PORTO]), 'Suggested - 1-7 Aug');
+    useAppStore.getState().acceptSuggestion(suggestionOf([PORTO]), 'Porto');
 
     const { trips } = useAppStore.getState();
     expect(trips).toHaveLength(1);
-    expect(trips[0].name).toBe('Suggested - 1-7 Aug');
+    expect(trips[0].name).toBe('Porto');
+    expect(useAppStore.getState().itineraryOpen).toBe(true);
     expect(trips[0].stops.map((s) => s.placeKey)).toEqual([PORTO.key]);
   });
 

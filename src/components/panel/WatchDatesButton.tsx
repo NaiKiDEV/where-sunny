@@ -28,10 +28,10 @@ export function WatchDatesButton({ place, range }: WatchDatesButtonProps) {
 
   const label = isFull ? 'Follow list full' : isFollowing ? 'Following' : 'Follow dates';
   const description = isFull
-    ? `Follow list full - already following ${MAX_WATCHLIST} spans, dismiss one first`
+    ? `You follow ${MAX_WATCHLIST} dates already. Stop following one first`
     : isFollowing
       ? `Following ${place.name} for ${span}`
-      : `Follow dates - ${place.name}, ${span}`;
+      : `Follow ${place.name} for ${span}`;
 
   return (
     <button
@@ -42,7 +42,7 @@ export function WatchDatesButton({ place, range }: WatchDatesButtonProps) {
       title={
         isFollowing || isFull
           ? description
-          : `Show ${place.name} again when ${span} enters forecast range`
+          : `Show ${place.name} again when ${span} has a forecast`
       }
       disabled={isFull}
       onClick={() => (isFollowing ? removeWatch(id) : addWatch(place, range))}

@@ -6,6 +6,7 @@ import { useBannedFilter } from '../../hooks/useBannedFilter';
 import { useCountryList } from '../../hooks/useCountryList';
 import { useAppStore } from '../../state/store';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
+import { Scrollbar } from '../ui/Scrollbar';
 
 const MAX_ADD_RESULTS = 8;
 
@@ -54,12 +55,12 @@ export function BannedCountriesSheet() {
         className="score-info-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label="Banned countries"
+        aria-label="Hidden countries"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="score-info-head">
-          <h2 className="score-info-title">Banned countries</h2>
+          <h2 className="score-info-title">Hidden countries</h2>
           <button
             type="button"
             className="score-info-close touch-target"
@@ -71,12 +72,11 @@ export function BannedCountriesSheet() {
         </header>
 
         <p className="score-info-lede">
-          These places are hidden everywhere - search, suggestions, the map, and trips. Ban a country
-          to never see it again; remove it and it comes right back.
+          Places in these countries are left out of search, results, the map and trips.
         </p>
 
         <section className="banned-group">
-          <h3 className="banned-group-title">Always banned</h3>
+          <h3 className="banned-group-title">Always hidden</h3>
           <ul className="banned-list">
             {BANNED_COUNTRIES.map((country) => (
               <li key={country.code} className="banned-row is-locked">
@@ -92,9 +92,9 @@ export function BannedCountriesSheet() {
         </section>
 
         <section className="banned-group">
-          <h3 className="banned-group-title">Your bans</h3>
+          <h3 className="banned-group-title">Hidden by you</h3>
           {userBans.length === 0 ? (
-            <p className="banned-empty">You haven't banned any countries yet.</p>
+            <p className="banned-empty">None yet.</p>
           ) : (
             <ul className="banned-list">
               {userBans.map((code) => {
@@ -107,7 +107,7 @@ export function BannedCountriesSheet() {
                     <button
                       type="button"
                       className="banned-row-remove touch-target"
-                      aria-label={`Remove ${name}`}
+                      aria-label={`Stop hiding ${name}`}
                       onClick={() => removeUserBan(code)}
                     >
                       <X size={16} strokeWidth={2} aria-hidden />
@@ -120,14 +120,14 @@ export function BannedCountriesSheet() {
         </section>
 
         <section className="banned-group">
-          <h3 className="banned-group-title">Add a country</h3>
+          <h3 className="banned-group-title">Hide a country</h3>
           <input
             className="search-input banned-add-input"
             type="search"
-            placeholder="Search a country to ban..."
+            placeholder="Search countries..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search a country to ban"
+            aria-label="Search countries to hide"
           />
           {trimmed !== '' && addMatches.length === 0 && (
             <p className="banned-empty">No countries match that search.</p>
@@ -151,6 +151,7 @@ export function BannedCountriesSheet() {
           )}
         </section>
       </div>
+      <Scrollbar />
     </div>,
     document.body,
   );

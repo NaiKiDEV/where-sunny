@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, Star } from 'lucide-react';
 import type { ScoredDay } from '../../core/types';
-import { scoreBand } from '../../lib/scoreColor';
+import { scoreBand, scoreVar } from '../../lib/scoreColor';
 import { IconButton } from '../ui/IconButton';
-
 
 const DETAIL_BAR_HEIGHT = 56;
 
@@ -16,33 +15,21 @@ function scrollContainer(node: HTMLElement): HTMLElement | null {
 }
 
 export interface DetailHeroProps {
-  
   name: string;
-  
-  countryCode?: string;
-  
   meta: string;
-  
   day: ScoredDay;
-  
   verdict: string;
-  
   sunTimes: string | null;
-  
   compactSub: string;
   onBack: () => void;
-  
   showActions: boolean;
   isWatched: boolean;
   onToggleWatch: () => void;
-  
   share: ReactNode;
 }
 
-
 export function DetailHero({
   name,
-  countryCode,
   meta,
   day,
   verdict,
@@ -63,8 +50,6 @@ export function DetailHero({
 
   useEffect(() => {
     const node = sentinelRef.current;
-    
-    
     if (!node || typeof IntersectionObserver === 'undefined') return;
     const rootMargin = `-${DETAIL_BAR_HEIGHT}px 0px 0px 0px`;
     const scrollerObserver = new IntersectionObserver(
@@ -85,7 +70,7 @@ export function DetailHero({
 
   return (
     <>
-      <header className="detail-bar">
+      <header className={`detail-bar${isCompact ? ' is-compact' : ''}`}>
         <button type="button" className="detail-bar-back" onClick={onBack} aria-label="Back">
           <ChevronLeft size={21} strokeWidth={2} aria-hidden />
         </button>
@@ -128,12 +113,14 @@ export function DetailHero({
         <div className="detail-hero-title">
           <h2 className="detail-hero-name">
             {name}
-            {countryCode && <span className="detail-hero-country">{countryCode}</span>}
           </h2>
           <p className="detail-hero-meta">{meta}</p>
         </div>
 
-        <div className="detail-hero-verdict">
+        <div
+          className="detail-hero-verdict"
+          style={{ '--score-tone': scoreVar(day.score) } as CSSProperties}
+        >
           <div className="detail-hero-score" role="img" aria-label={`Sun score ${rounded}, ${word}`}>
             <span className="detail-hero-numeral" aria-hidden>
               {rounded}

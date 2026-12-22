@@ -3,7 +3,6 @@ import { Compass } from 'lucide-react';
 import type { CuratedDestination } from '../../core/discovery/destinations';
 import { visibleDestinations } from '../../core/discovery/destinations';
 import { useBannedFilter } from '../../hooks/useBannedFilter';
-import { countryFlag } from '../../lib/format';
 import { useAppStore } from '../../state/store';
 
 function groupByRegion(items: CuratedDestination[]): [string, CuratedDestination[]][] {
@@ -27,7 +26,7 @@ export function SuggestedDestinations() {
     <section className="suggest" aria-label="Suggested sunny destinations">
       <p className="suggest-head">
         <Compass size={15} strokeWidth={2} aria-hidden />
-        Not sure where? Start somewhere sunny
+        Or browse a destination
       </p>
       {groups.map(([region, items]) => (
         <div className="suggest-group" key={region}>
@@ -38,12 +37,8 @@ export function SuggestedDestinations() {
                 key={`${d.countryCode}-${d.name}`}
                 type="button"
                 className="pill suggest-chip touch-target"
-                title={d.blurb}
                 onClick={() => setOrigin({ lat: d.lat, lon: d.lon, label: d.name })}
               >
-                <span className="suggest-chip-flag" aria-hidden>
-                  {countryFlag(d.countryCode)}
-                </span>
                 <span>{d.name}</span>
                 <span className="suggest-chip-country">{d.country}</span>
               </button>

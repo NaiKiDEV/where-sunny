@@ -1,4 +1,5 @@
 .tab-bar {
+  position: relative;
   display: flex;
   align-items: stretch;
   width: 100%;
@@ -24,7 +25,44 @@
   backdrop-filter: blur(4px);
 }
 
+.tab-bar-indicator {
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  width: calc((100% - 12px) / var(--tab-count));
+  transform: translateX(calc(var(--tab-index) * 100%));
+  transition: transform var(--dur-spring) var(--ease-spring);
+  pointer-events: none;
+}
+
+.tab-bar-indicator-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-control-tint);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.tab-bar[data-pull='right'] .tab-bar-indicator-fill {
+  transform: translateX(4.5%) scaleX(1.09);
+}
+
+.tab-bar[data-pull='left'] .tab-bar-indicator-fill {
+  transform: translateX(-4.5%) scaleX(1.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-bar-indicator,
+  .tab-bar-indicator-fill {
+    transition: none;
+  }
+
+  .tab-bar .tab-bar-indicator-fill {
+    transform: none !important;
+  }
+}
+
 .tab-bar-tab {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   min-width: 0;
@@ -35,14 +73,11 @@
   height: 100%;
   border-radius: var(--radius-pill);
   background: transparent;
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    filter var(--dur-fast) var(--ease-standard),
-    transform var(--dur-instant) var(--ease-standard);
+  transition: transform var(--dur-instant) var(--ease-standard);
 }
 
-.tab-bar-tab:not(.is-active):hover {
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+.tab-bar-tab:not(.is-active):hover :is(.tab-bar-icon, .tab-bar-label) {
+  color: var(--color-ink);
 }
 
 .tab-bar-tab:active {
@@ -57,6 +92,7 @@
 
 .tab-bar-icon {
   color: var(--color-ink-3);
+  transition: color var(--dur-fast) var(--ease-standard);
 }
 
 .tab-bar-label {
@@ -69,19 +105,12 @@
   font-weight: 600;
   line-height: 1.1;
   color: var(--color-ink-3);
-}
-
-.tab-bar-tab.is-active {
-  background: var(--color-control-tint);
+  transition: color var(--dur-fast) var(--ease-standard);
 }
 
 .tab-bar-tab.is-active .tab-bar-icon,
 .tab-bar-tab.is-active .tab-bar-label {
   color: var(--color-amber-text);
-}
-
-.tab-bar-tab.is-active:hover {
-  filter: brightness(1.05);
 }
 
 .tab-bar-badge {

@@ -1,4 +1,5 @@
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
+import { isDimScore, scoreVar } from '../../lib/scoreColor';
 
 interface PlaceRowProps {
   name: string;
@@ -24,7 +25,8 @@ export const PlaceRow = memo(function PlaceRow({
   className,
 }: PlaceRowProps) {
   const roundedScore = Math.round(score);
-  const classes = ['place-row', className].filter(Boolean).join(' ');
+  const classes = ['place-row', isDimScore(roundedScore) && 'is-dim', className].filter(Boolean).join(' ');
+  const tone = { '--row-tone': scoreVar(roundedScore) } as CSSProperties;
   const label = [
     rank !== undefined ? `Rank ${rank}` : null,
     name,
@@ -53,14 +55,14 @@ export const PlaceRow = memo(function PlaceRow({
 
   if (handleClick) {
     return (
-      <button type="button" className={classes} aria-label={label} onClick={handleClick}>
+      <button type="button" className={classes} style={tone} aria-label={label} onClick={handleClick}>
         {content}
       </button>
     );
   }
 
   return (
-    <div className={classes} role="group" aria-label={label}>
+    <div className={classes} style={tone} role="group" aria-label={label}>
       {content}
     </div>
   );

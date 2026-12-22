@@ -5,6 +5,7 @@ import {
   CarFront,
   Check,
   ChevronLeft,
+  CloudOff,
   CloudSun,
   Compass,
   House,
@@ -23,19 +24,23 @@ import type {
 import { formatDistance, formatDriveTime, type UnitSystem } from '../../lib/format';
 import { Segmented } from '../widgets/Segmented';
 import { SelectMenu, type SelectOption } from '../widgets/SelectMenu';
+import { ButtonGhost } from '../ui/ButtonGhost';
+import { ButtonPrimary } from '../ui/ButtonPrimary';
+import { PanelFooter } from '../ui/PanelFooter';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SectionLabel } from '../ui/SectionLabel';
 import { SuggestionCard, type SuggestionCardProps } from '../ui/SuggestionCard';
+import { suggestionName } from './tripSuggestionName';
 
 type DriveId = '60' | '120' | '180' | '240' | '360' | '480';
 
 const DRIVE_OPTIONS: SelectOption<DriveId>[] = [
-  { id: '60', label: '1 h', hint: 'Every leg stays inside an hour' },
+  { id: '60', label: '1 h' },
   { id: '120', label: '2 h' },
   { id: '180', label: '3 h' },
   { id: '240', label: '4 h' },
   { id: '360', label: '6 h' },
-  { id: '480', label: '8 h', hint: 'A full day at the wheel - the drive eats the day it buys' },
+  { id: '480', label: '8 h' },
 ];
 
 const SHAPE_OPTIONS: { id: TripShape; label: string }[] = [
@@ -69,46 +74,51 @@ function declineCopy(
   reason: DeclineReason,
   stayingHomeAvg: number | null,
   params: SolverParams,
+  keepsStops: boolean,
 ): DeclineCopy {
   const limit = formatDriveTime(params.maxDriveMinutesPerDay);
   switch (reason) {
-    case 'not-worth-leaving': {
-      const home =
-        stayingHomeAvg === null
-          ? `Nothing within ${limit} of driving a day beats staying put`
-          : `Home averages ${Math.round(stayingHomeAvg)} over these dates, and nothing within ` +
-            `${limit} of driving a day beats that`;
+    case 'not-worth-leaving':
       return {
         Icon: House,
-        title: 'Stay home - nothing in reach improves on it.',
-        body: `${home} by enough to be worth packing. This is a good answer, not a missing one.`,
+        title: 'Stay home this time',
+        body:
+          (stayingHomeAvg === null
+            ? ''
+            : `Home averages ${Math.round(stayingHomeAvg)} over these dates. `) +
+          `Nothing within ${limit} of driving a day is clearly sunnier.`,
       };
-    }
     case 'below-floor':
       return {
         Icon: CloudSun,
-        title: 'Nothing worth recommending in this window.',
+        title: 'No good trip for these dates',
         body:
-          `Every place inside ${limit} of driving a day has a grey stretch over these dates. ` +
-          'Allow a longer drive, widen the search, or try later dates - anything offered here ' +
-          'would be a consolation pick.',
+          `Everywhere within ${limit} of driving a day has grey days. ` +
+          'Try other dates or a longer daily drive.',
       };
     case 'no-reachable-places':
+      if (keepsStops) {
+        return {
+          Icon: MapPinOff,
+          title: 'Your stops need more room',
+          body:
+            `The stops you already have don't fit these dates at ${limit} of driving a day. ` +
+            'Add days, allow a longer drive or pick Keep moving.',
+        };
+      }
       return {
         Icon: MapPinOff,
-        title: 'Nothing is in range.',
+        title: 'Nothing in range',
         body:
-          `No place in the current search area sits inside ${limit} of driving a day` +
-          `${params.shape === 'loop' ? ', with a leg home at the end' : ''}. ` +
-          'Allow a longer drive, or widen the search.',
+          `No place is within ${limit} of driving a day` +
+          `${params.shape === 'loop' ? ', counting the drive home' : ''}. ` +
+          'Allow a longer drive or widen your travel range.',
       };
     case 'no-data':
       return {
         Icon: CalendarOff,
-        title: 'No forecast to work from yet.',
-        body:
-          'These dates sit past what the forecast reaches, so there is nothing to score. ' +
-          'Check back nearer the time and this fills in.',
+        title: 'No forecast for these dates yet',
+        body: 'Pick earlier dates, or check back closer to the time.',
       };
   }
 }
@@ -162,8 +172,7 @@ function ParameterControls({ params, onParamsChange, dateControl }: ParameterCon
         />
       </div>
       <p className='trip-suggest-hint'>
-        Settle in keeps you in each place for at least two nights. Keep moving allows single nights,
-        which usually ends up feeling rushed, so it is there for the rare trip that wants it.
+        Settle in stays at least two nights in each place. Keep moving allows single nights.
       </p>
     </section>
   );
@@ -176,35 +185,30 @@ const KIND_ICON: Record<SuggestionKind, LucideIcon> = {
 };
 
 const KIND_LABEL: Record<SuggestionKind, string> = {
-  'best-sun': 'The recommendation',
+  'best-sun': 'Most sun',
   'least-driving': 'Less driving',
-  'go-further': "If you'll go further",
+  'go-further': 'Longer drive',
 };
+
+function dayCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'day' : 'days'}`;
+}
 
 function suggestionCardProps(
   suggestion: Suggestion,
   stayingHomeAvg: number | null,
   unitSystem: UnitSystem,
   highlighted: boolean,
-  onAction: () => void,
 ): SuggestionCardProps {
   const { stops } = suggestion;
   const avg = Math.round(suggestion.avgScore);
   const dayCount = stops.reduce((sum, stop) => sum + stop.nights, 0);
-  const dayWord = dayCount === 1 ? 'day' : 'days';
-
-  const name =
-    stops.length === 0
-      ? 'Staying put'
-      : stops.length === 1
-        ? stops[0].place.name
-        : `${stops[0].place.name} to ${stops[stops.length - 1].place.name}`;
 
   const stats =
     stops.length === 0
       ? `${avg} avg`
-      : `${dayCount} ${dayWord} · about ${formatDriveTime(suggestion.totalEstimatedMinutes)} · ` +
-        `${formatDistance(suggestion.totalEstimatedKm, unitSystem)} · ${avg} avg`;
+      : `${dayCountLabel(dayCount)} · about ${formatDriveTime(suggestion.totalEstimatedMinutes)} · ` +
+        formatDistance(suggestion.totalEstimatedKm, unitSystem);
 
   const homeScore =
     stayingHomeAvg === null || stops.length === 0 ? undefined : Math.round(stayingHomeAvg);
@@ -212,35 +216,64 @@ function suggestionCardProps(
   return {
     kindIcon: KIND_ICON[suggestion.kind],
     kindLabel: KIND_LABEL[suggestion.kind],
-    name,
-    stops: stops.map((stop) => stop.place.name).join(' · '),
+    name: suggestionName(stops),
+    stops: stops
+      .map((stop) => stop.nights > 1 ? `${stop.place.name} ${dayCountLabel(stop.nights)}` : stop.place.name)
+      .join(' · '),
     days: stops.flatMap((stop) => Array(stop.nights).fill(Math.round(stop.avgScore))),
     score: avg,
     homeScore,
     stats,
-    actionLabel: 'Use this trip',
-    actionIcon: Check,
-    actionVariant: highlighted ? 'primary' : 'ghost',
     highlighted,
-    onAction,
   };
 }
 
 interface AnswerProps {
   result: SolverResult | null;
   isLoading: boolean;
+  onRetry?: () => void;
   params: SolverParams;
+  keepsStops: boolean;
   unitSystem: UnitSystem;
+  shownKind: SuggestionKind | null;
+  isMapCovered: boolean;
+  onShow: (suggestion: Suggestion) => void;
   onUse: (suggestion: Suggestion) => void;
 }
 
-function Answer({ result, isLoading, params, unitSystem, onUse }: AnswerProps) {
+function Answer({
+  result,
+  isLoading,
+  onRetry,
+  params,
+  keepsStops,
+  unitSystem,
+  shownKind,
+  isMapCovered,
+  onShow,
+  onUse,
+}: AnswerProps) {
+  if (onRetry) {
+    return (
+      <div className='trip-suggest-decline' role='alert'>
+        <p className='trip-suggest-decline-title'>
+          <CloudOff size={16} strokeWidth={2} aria-hidden /> Couldn't load forecasts
+        </p>
+        <p className='trip-suggest-decline-body'>
+          Check your connection. If you just tried several places, wait a minute first: the forecast
+          service limits how many it answers.
+        </p>
+        <ButtonGhost label='Try again' size='compact' onClick={onRetry} />
+      </div>
+    );
+  }
+
   if (result === null) {
     return (
       <p className='trip-suggest-status' role='status'>
         {isLoading
-          ? 'Working out where the sun is...'
-          : 'This needs a starting point and travel dates - set both and suggestions appear here.'}
+          ? 'Finding the sunniest route...'
+          : 'Set a starting point and travel dates to get suggestions.'}
       </p>
     );
   }
@@ -250,6 +283,7 @@ function Answer({ result, isLoading, params, unitSystem, onUse }: AnswerProps) {
       result.declineReason ?? 'below-floor',
       result.stayingHomeAvg,
       params,
+      keepsStops,
     );
     return (
       <div className='trip-suggest-decline' role='status'>
@@ -262,33 +296,36 @@ function Answer({ result, isLoading, params, unitSystem, onUse }: AnswerProps) {
   }
 
   const [headline, ...alternatives] = result.suggestions;
+  const shown = result.suggestions.find((suggestion) => suggestion.kind === shownKind);
+  const card = (suggestion: Suggestion, highlighted: boolean) => (
+    <SuggestionCard
+      {...suggestionCardProps(suggestion, result.stayingHomeAvg, unitSystem, highlighted)}
+      selected={suggestion.kind === shownKind}
+      mapLabel={suggestion.kind === shownKind && !isMapCovered ? 'On the map' : 'Show on map'}
+      onShowOnMap={suggestion.stops.length > 0 ? () => onShow(suggestion) : undefined}
+    />
+  );
   return (
     <>
-      <SuggestionCard
-        {...suggestionCardProps(headline, result.stayingHomeAvg, unitSystem, true, () =>
-          onUse(headline),
-        )}
-      />
+      {card(headline, true)}
       {alternatives.length > 0 && (
-        <section className='trip-suggest-alts' aria-label='Other itineraries'>
-          <SectionLabel text='Other ways to go' />
+        <section className='trip-suggest-alts' aria-label='Other options'>
+          <SectionLabel text='Other options' />
           <ul className='trip-suggest-alt-list'>
             {alternatives.map((suggestion) => (
-              <li key={suggestion.kind}>
-                <SuggestionCard
-                  {...suggestionCardProps(suggestion, result.stayingHomeAvg, unitSystem, false, () =>
-                    onUse(suggestion),
-                  )}
-                />
-              </li>
+              <li key={suggestion.kind}>{card(suggestion, false)}</li>
             ))}
           </ul>
         </section>
       )}
       <p className='trip-suggest-note'>
-        Drive times here are straight-line estimates, so a ferry crossing or a mountain pass can
-        take far longer than the figure suggests. The real route is measured once you use a trip.
+        Drive times are estimates. Ferries and mountain roads can take longer.
       </p>
+      {shown && (
+        <PanelFooter>
+          <ButtonPrimary icon={Check} label='Use this trip' onClick={() => onUse(shown)} />
+        </PanelFooter>
+      )}
     </>
   );
 }
@@ -298,10 +335,15 @@ interface TripSuggestionsProps {
   onParamsChange: (next: Partial<SolverParams>) => void;
   result: SolverResult | null;
   isLoading: boolean;
+  onRetry?: () => void;
   headerSub: string;
   seedTripName: string | null;
+  keepsStops: boolean;
   unitSystem: UnitSystem;
   dateControl?: ReactNode;
+  shownKind: SuggestionKind | null;
+  isMapCovered: boolean;
+  onShow: (suggestion: Suggestion) => void;
   onUse: (suggestion: Suggestion) => void;
   onBack: () => void;
 }
@@ -311,10 +353,15 @@ export function TripSuggestions({
   onParamsChange,
   result,
   isLoading,
+  onRetry,
   headerSub,
   seedTripName,
+  keepsStops,
   unitSystem,
   dateControl,
+  shownKind,
+  isMapCovered,
+  onShow,
   onUse,
   onBack,
 }: TripSuggestionsProps) {
@@ -326,7 +373,7 @@ export function TripSuggestions({
             <ChevronLeft size={18} aria-hidden />
           </button>
           <ScreenHeader
-            title={seedTripName === null ? 'Suggest a trip' : `Fill out ${seedTripName}`}
+            title={seedTripName === null ? 'Suggest a trip' : keepsStops ? 'Suggest more stops' : 'Suggest stops'}
             sub={headerSub}
             className='trip-suggest-header-block'
           />
@@ -335,8 +382,8 @@ export function TripSuggestions({
 
       <p className='trip-suggest-lead'>
         {seedTripName === null
-          ? 'Set your dates and how far you will drive in a day, and this works out where the sun is worth going. Staying home is one of the answers.'
-          : `${seedTripName} keeps the stops you have already added. This plans the days it has nothing on yet, and staying home is still one of the answers.`}
+          ? 'Pick your dates and how far you want to drive in a day.'
+          : `Keeps the stops already in ${seedTripName} and plans the empty days.`}
       </p>
 
       <ParameterControls
@@ -348,8 +395,13 @@ export function TripSuggestions({
       <Answer
         result={result}
         isLoading={isLoading}
+        onRetry={onRetry}
         params={params}
+        keepsStops={keepsStops}
         unitSystem={unitSystem}
+        shownKind={shownKind}
+        isMapCovered={isMapCovered}
+        onShow={onShow}
         onUse={onUse}
       />
     </div>

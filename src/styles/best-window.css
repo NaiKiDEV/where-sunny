@@ -36,6 +36,8 @@ button.best-window:hover {
 
 .best-window-avg {
   display: inline-block;
+  vertical-align: middle;
+  margin-block: -6px;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);

@@ -30,11 +30,11 @@ const IDLE: LiveLocation = {
 function describeError(err: GeolocationPositionError): string {
   switch (err.code) {
     case err.PERMISSION_DENIED:
-      return 'Location is off - the trip view needs your position to follow along.';
+      return 'Location is off. Turn it on to follow the trip.';
     case err.POSITION_UNAVAILABLE:
-      return "Can't get a location fix right now. Trying again...";
+      return "Can't find your location. Trying again...";
     default:
-      return 'Locating timed out - still trying.';
+      return 'Still looking for your location...';
   }
 }
 

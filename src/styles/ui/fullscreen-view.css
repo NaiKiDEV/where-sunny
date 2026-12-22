@@ -29,6 +29,7 @@
   .fullscreen-view-content {
     width: min(var(--panel-width), 100%);
     margin: 0;
+    padding-inline: var(--space-4);
   }
 
   .app:has(.results-panel, .welcome-overlay) .fullscreen-view--docked {

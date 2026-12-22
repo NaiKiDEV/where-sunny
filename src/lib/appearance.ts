@@ -1,13 +1,14 @@
-export type Appearance = 'light' | 'dark' | 'auto';
+export type Theme = 'light' | 'dark';
+export type Appearance = Theme | 'auto';
 
-const DARK_QUERY = '(prefers-color-scheme: dark)';
+export const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-const THEME_COLOR: Record<'light' | 'dark', string> = {
+const THEME_COLOR: Record<Theme, string> = {
   light: '#f5b840',
   dark: '#16191f',
 };
 
-export function resolveAppearance(mode: Appearance): 'light' | 'dark' {
+export function resolveAppearance(mode: Appearance): Theme {
   if (mode !== 'auto') return mode;
   return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light';
 }

@@ -101,10 +101,8 @@
 .flight-route-side {
   width: 2.8em;
   flex-shrink: 0;
-  font-size: var(--text-xs);
+  font-size: 12.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
   color: var(--color-ink-3);
 }
 

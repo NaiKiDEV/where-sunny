@@ -41,9 +41,9 @@ function partDetail(
       const temp = formatTemp(felt, unit);
       const feelsNote = day.apparentTempMax === undefined ? '' : ' feels-like';
       const zone = `${formatTempBare(idealMin, unit)}-${formatTempBare(idealMax, unit)}`;
-      if (felt < idealMin) return `${temp}${feelsNote} - cooler than your ${zone} zone`;
-      if (felt > idealMax) return `${temp}${feelsNote} - hotter than your ${zone} zone`;
-      return `${temp}${feelsNote} - in your comfort zone`;
+      if (felt < idealMin) return `${temp}${feelsNote} · cooler than your ${zone} zone`;
+      if (felt > idealMax) return `${temp}${feelsNote} · hotter than your ${zone} zone`;
+      return `${temp}${feelsNote} · in your comfort zone`;
     }
     case 'cloud':
       return `${Math.round(day.cloudCoverMean)}% cloud cover`;

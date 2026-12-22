@@ -191,8 +191,8 @@ export function FlightSearch() {
         !sameAirport &&
         !isReturnInvalid && (
           <p className="flight-links-note">
-            Pick both airports to compare live prices on Google Flights,
-            Skyscanner, and Kayak.
+            Pick both airports to compare prices on Google Flights,
+            Skyscanner and Kayak.
           </p>
         )
       )}

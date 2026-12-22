@@ -1,16 +1,16 @@
 import { useEffect, type RefObject } from 'react';
 import maplibregl from 'maplibre-gl';
 import { haversineKm } from '../../core/geo';
-import type { RouteGeometry } from '../../core/routing/osrm';
 import type { LatLon } from '../../core/types';
 import { useAppStore, type NavFrame } from '../../state/store';
+import type { Basemap } from './basemap';
 import { makeNavPuckElement } from './mapMarkers';
 import { prefersReducedMotion } from './reducedMotion';
-import { removeTripRoute, updateTripRoute } from './tripRouteLayer';
 
 const NAV_ZOOM = 15;
 const NAV_PITCH = 55;
 const NAV_EASE_MS = 900;
+const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
 
 const NAV_DEADBAND_KM = 0.01;
 
@@ -26,6 +26,7 @@ export interface CameraSnapshot {
   zoom: number;
   pitch: number;
   bearing: number;
+  padding: maplibregl.PaddingOptions;
 }
 
 interface TripCameraOptions {
@@ -34,13 +35,10 @@ interface TripCameraOptions {
   navPuckRef: RefObject<maplibregl.Marker | null>;
   followTargetRef: RefObject<FollowTarget | null>;
   cameraSnapshotRef: RefObject<CameraSnapshot | null>;
-  isMapReady: boolean;
+  basemap: Basemap | null;
   inTripActive: boolean;
   inTripFollowing: boolean;
   navFrame: NavFrame | null;
-  tripChain: LatLon[];
-  chainKey: string;
-  tripRouteLine: RouteGeometry | null;
 }
 
 export function useTripCamera({
@@ -49,19 +47,15 @@ export function useTripCamera({
   navPuckRef,
   followTargetRef,
   cameraSnapshotRef,
-  isMapReady,
+  basemap,
   inTripActive,
   inTripFollowing,
   navFrame,
-  tripChain,
-  chainKey,
-  tripRouteLine,
 }: TripCameraOptions): void {
   useEffect(() => {
     const map = mapRef.current;
-    if (!isMapReady || !map) return;
+    if (!basemap || !map) return;
     if (!inTripActive) {
-      removeTripRoute(map);
       if (navPuckRef.current) {
         navPuckRef.current.remove();
         navPuckRef.current = null;
@@ -82,16 +76,15 @@ export function useTripCamera({
         zoom: map.getZoom(),
         pitch: map.getPitch(),
         bearing: map.getBearing(),
+        padding: map.getPadding(),
       };
     }
     if (userMarkerRef.current) userMarkerRef.current.getElement().style.display = 'none';
-    updateTripRoute(map, tripChain.length >= 2 ? tripChain : null, tripRouteLine);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMapReady, inTripActive, chainKey, tripRouteLine]);
+  }, [basemap, inTripActive]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!isMapReady || !map || !inTripActive || !navFrame) return;
+    if (!basemap || !map || !inTripActive || !navFrame) return;
     const { coord, headingDeg } = navFrame;
     if (!navPuckRef.current) {
       navPuckRef.current = new maplibregl.Marker({
@@ -122,14 +115,15 @@ export function useTripCamera({
       zoom: NAV_ZOOM,
       pitch: reduced ? 0 : NAV_PITCH,
       bearing,
+      padding: NO_PADDING,
     };
     if (reduced) map.jumpTo(camera);
     else map.easeTo({ ...camera, duration: NAV_EASE_MS, essential: true });
-  }, [isMapReady, inTripActive, navFrame, inTripFollowing]);
+  }, [basemap, inTripActive, navFrame, inTripFollowing]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!isMapReady || !map || !inTripActive) return;
+    if (!basemap || !map || !inTripActive) return;
     const dropFollow = (e: { originalEvent?: unknown }) => {
       if (e.originalEvent) useAppStore.getState().setInTripFollowing(false);
     };
@@ -138,5 +132,5 @@ export function useTripCamera({
     return () => {
       for (const gesture of gestures) map.off(gesture, dropFollow);
     };
-  }, [isMapReady, inTripActive]);
+  }, [basemap, inTripActive]);
 }

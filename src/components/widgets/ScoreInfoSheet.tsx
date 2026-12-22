@@ -5,6 +5,7 @@ import { SCORE_FACTORS } from '../../core/scoring/model';
 import { SCORE_PART_META } from '../panel/scoreParts';
 import { useAppStore } from '../../state/store';
 import { useEscapeKey, useFocusTrap } from './overlayHooks';
+import { Scrollbar } from '../ui/Scrollbar';
 
 const MAX_INFLUENCE = Math.max(
   ...SCORE_FACTORS.map((factor) => factor.influence),
@@ -27,12 +28,12 @@ export function ScoreInfoSheet() {
         className="score-info-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label="How the Sunny Score works"
+        aria-label="How the sun score works"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <header className="score-info-head">
-          <h2 className="score-info-title">How the Sunny Score works</h2>
+          <h2 className="score-info-title">How the sun score works</h2>
           <button
             type="button"
             className="score-info-close touch-target"
@@ -44,9 +45,7 @@ export function ScoreInfoSheet() {
         </header>
 
         <p className="score-info-lede">
-          Every place gets one number from 0 to 100 for each day - our honest
-          guess at how bright and pleasant it will feel. It is a plain formula,
-          not a black box. Here is exactly what goes into it.
+          Each place gets a score from 0 to 100 for each day, based on the forecast.
         </p>
 
         <ol className="score-info-factors">
@@ -67,7 +66,7 @@ export function ScoreInfoSheet() {
                     <span
                       className={`score-info-factor-tag${isBoost ? '' : ' is-penalty'}`}
                     >
-                      {isBoost ? 'adds up to' : 'subtracts up to'}{' '}
+                      up to{' '}
                       {isBoost ? '+' : '-'}
                       {factor.influence}
                     </span>
@@ -88,30 +87,24 @@ export function ScoreInfoSheet() {
         <section className="score-info-note">
           <p className="score-info-note-title">How it adds up</p>
           <p>
-            Sunshine and warmth are the two things that lift a score; a flawless
-            day of full sun and ideal temperature reaches a perfect 100. Rain,
-            wind, and cloud are then subtracted from that. If the penalties ever
-            outweigh the good, the score simply floors at 0 - it never goes
-            negative.
+            Sunshine and warmth add points. Rain, wind and cloud take them away.
+            Full sun at an ideal temperature scores 100.
           </p>
         </section>
 
         <section className="score-info-note">
-          <p className="score-info-note-title">The dial you control</p>
+          <p className="score-info-note-title">Your temperature</p>
           <p>
-            Warmth is scored against <em>your</em> comfortable-temperature band.
-            Change it under the gear menu (or switch to "Any temp" to rank on
-            sun alone) and every score re-ranks instantly - no waiting on new
-            forecasts.
+            Set your comfortable temperature in the You tab. Choose "Any temp" to
+            rank by sun only.
           </p>
         </section>
 
         <p className="score-info-source">
-          Forecasts come from Open-Meteo. When a reading is missing, that factor
-          is left neutral rather than guessed at - no day is ever punished for a
-          gap in the data.
+          Forecasts come from Open-Meteo. Missing readings don't affect the score.
         </p>
       </div>
+      <Scrollbar />
     </div>,
     document.body,
   );

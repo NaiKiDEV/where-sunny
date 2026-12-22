@@ -17,42 +17,42 @@ const DATA_SOURCES: DataSource[] = [
   {
     icon: CloudSun,
     name: 'Open-Meteo',
-    detail: 'Forecasts, hourly detail, air quality and pollen, sea conditions and tides, historical climate, and place search.',
+    detail: 'Forecasts, air quality, pollen, sea conditions, climate history and place search.',
   },
   {
     icon: MapPin,
     name: 'GeoNames',
-    detail: 'The bundled list of places you browse and score.',
+    detail: 'Cities and towns.',
   },
   {
     icon: Plane,
     name: 'OurAirports',
-    detail: 'The bundled airport dataset - codes, runways, and elevation.',
+    detail: 'Airports, codes and runways.',
   },
   {
     icon: Map,
     name: 'OpenStreetMap',
-    detail: 'The base map.',
+    detail: 'Base map.',
   },
   {
     icon: CloudRain,
     name: 'RainViewer',
-    detail: 'The live rain radar overlay.',
+    detail: 'Live rain radar.',
   },
   {
     icon: Route,
     name: 'OSRM',
-    detail: 'Driving route distance and time estimates.',
+    detail: 'Driving routes, distances and times.',
   },
   {
     icon: BookOpen,
     name: 'Wikipedia & Wikivoyage',
-    detail: 'Nearby points of interest and destination intros.',
+    detail: 'Place introductions and nearby sights.',
   },
   {
     icon: CalendarDays,
     name: 'Nager.Date',
-    detail: 'Public holiday dates.',
+    detail: 'Public holidays.',
   },
 ];
 
@@ -68,8 +68,7 @@ export function YouDataSources({ onBack }: YouDataSourcesProps) {
         </div>
       </header>
       <p className="you-source-lede">
-        Where Sunny runs no servers of its own - every number, place, and map tile below comes from a
-        free, key-less public source.
+        Everything in Where Sunny comes from free public sources.
       </p>
       <div className="you-group-card">
         {DATA_SOURCES.map((source) => (

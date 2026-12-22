@@ -15,6 +15,8 @@ type SeededSolverParams = SolverParams & { mustIncludeKeys?: string[] };
 export interface TripSuggestionsResult {
   result: SolverResult | null;
   isLoading: boolean;
+  isError: boolean;
+  retry: () => void;
   dates: string[];
   candidateCount: number;
 }
@@ -24,7 +26,9 @@ export function useTripSuggestions(
   seedTrip: Trip | null,
 ): TripSuggestionsResult {
   const origin = useAppStore((s) => s.origin);
-  const { results, home, isLoading } = useSunnyPlaces();
+  const { results, home, isLoading, isFetching, error, retry } = useSunnyPlaces();
+  const isError = error !== null && !isFetching;
+  const isPending = isLoading || (error !== null && isFetching);
 
   const { dates } = useTravelDates('week');
 
@@ -63,7 +67,7 @@ export function useTripSuggestions(
       : pinnable.map((stop) => stop.placeKey).join(',');
 
   const result = useMemo<SolverResult | null>(() => {
-    if (isLoading || solverOrigin === null || dates.length === 0) return null;
+    if (isPending || isError || solverOrigin === null || dates.length === 0) return null;
 
     const mustIncludeKeys = seedKey === '' ? [] : seedKey.split(',');
     const solverParams: SeededSolverParams = {
@@ -81,7 +85,8 @@ export function useTripSuggestions(
       params: solverParams,
     });
   }, [
-    isLoading,
+    isPending,
+    isError,
     solverOrigin,
     dates,
     places,
@@ -94,7 +99,9 @@ export function useTripSuggestions(
 
   return {
     result,
-    isLoading: solverOrigin !== null && isLoading,
+    isLoading: solverOrigin !== null && isPending,
+    isError,
+    retry,
     dates,
     candidateCount: places.length,
   };

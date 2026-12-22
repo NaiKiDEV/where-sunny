@@ -22,6 +22,7 @@ import {
 } from '../../lib/format';
 import { scoreBand } from '../../lib/scoreColor';
 import { useAppStore } from '../../state/store';
+import { Scrollbar } from '../ui/Scrollbar';
 import { HeroCard } from '../ui/HeroCard';
 import { InsetNote } from '../ui/InsetNote';
 import { PlaceRow } from '../ui/PlaceRow';
@@ -52,33 +53,31 @@ function emptyMessage(
 ): EmptyMessage {
   if (!hasShortlist) {
     return {
-      title: 'Nothing to rank yet.',
-      body: 'Watch a place, or wait for results in this range, and the ranking fills in.',
+      title: 'Nothing to rank yet',
+      body: 'Watch a place or widen your travel range.',
     };
   }
   if (status === 'beyond-forecast') {
     return {
-      title: 'Too far out to rank.',
-      body: 'No forecast reaches these dates yet - check back nearer the time.',
+      title: 'No forecast for these dates yet',
+      body: 'Check back closer to the time.',
     };
   }
   if (status === 'before-forecast') {
     return {
-      title: 'Those dates have passed.',
-      body: 'Pick new travel dates and the ranking comes back.',
+      title: 'These dates have passed',
+      body: 'Pick new travel dates to see a ranking.',
     };
   }
   if (status === 'uncovered') {
     return {
-      title: 'No forecast covers these dates.',
-      body: 'Nothing on your shortlist has forecast days inside this span yet.',
+      title: 'No forecast for these dates',
+      body: 'None of these places has a forecast for your dates yet.',
     };
   }
   return {
-    title: 'Nothing clears the bar for these dates.',
-    body:
-      'No place on your shortlist has a stretch worth recommending - each one is listed below ' +
-      'with why.',
+    title: 'No good stretch in these dates',
+    body: 'Each place is listed below with the reason.',
   };
 }
 
@@ -88,13 +87,13 @@ function coverageLine(ranking: WindowRanking<ScoredPlace>): string | null {
   const reach = coverage.lastCoveredDate ? formatWeekendDate(coverage.lastCoveredDate) : null;
   if (!reach) return null;
   const { coveredDays, requestedDays } = coverage;
-  return `Forecasts reach ${reach} - ranked on ${coveredDays} of your ${requestedDays} days.`;
+  return `Forecasts end on ${reach}, so this ranks ${coveredDays} of your ${requestedDays} days.`;
 }
 
 function thinCaveat(entry: RankedWindow<ScoredPlace>, shortlistCoveredDays: number): string | null {
   const { coveredDays, requestedDays } = entry.coverage;
   if (coveredDays >= shortlistCoveredDays) return null;
-  return `Only ${coveredDays} of your ${requestedDays} days are forecast here - a short stretch scores high more easily.`;
+  return `Based on ${coveredDays} of your ${requestedDays} days. The rest have no forecast here.`;
 }
 
 function windowMeta(window: BestWindowResult): string {
@@ -121,16 +120,6 @@ function peaksByDay(shortlist: ScoredPlace[], range: DateRange): DayPeak[] {
     }
   }
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-}
-
-function countScoredPairs(shortlist: ScoredPlace[], range: DateRange): number {
-  let count = 0;
-  for (const scored of shortlist) {
-    for (const day of scored.days) {
-      if (day.date >= range.start && day.date <= range.end && Number.isFinite(day.score)) count += 1;
-    }
-  }
-  return count;
 }
 
 function peakDayInWindow(scored: ScoredPlace, startDate: string, endDate: string): ScoredDay | null {
@@ -193,7 +182,6 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
   );
 
   const dayPeaks = useMemo(() => peaksByDay(shortlist, range), [shortlist, range]);
-  const pairCount = useMemo(() => countScoredPairs(shortlist, range), [shortlist, range]);
 
   const coverage = coverageLine(ranking);
   const empty = emptyMessage(ranking.status, shortlist.length > 0);
@@ -209,8 +197,8 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
     const worst = dayPeaks.reduce((min, day) => (day.bestScore < min.bestScore ? day : min));
     if (scoreBand(worst.bestScore).index > 2) return null;
     return (
-      `${shortDayLabel(worst.date)} is the softest day in range · ${Math.round(worst.bestScore)} ` +
-      `at its very best, and only in ${worst.bestPlaceName}.`
+      `${shortDayLabel(worst.date)} is the weakest day: ${Math.round(worst.bestScore)} at best, ` +
+      `in ${worst.bestPlaceName}.`
     );
   }, [dayPeaks]);
 
@@ -225,7 +213,7 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
           size="large"
           kicker={`${formatWeekendDate(range.start)} - ${formatWeekendDate(range.end)} · ${rangeLengthDays(range)} ${rangeLengthDays(range) === 1 ? 'day' : 'days'}`}
           title="Best days"
-          sub="One question, not two - which day and which place, ranked together."
+          sub="The sunniest places in your dates, and when to be there."
         />
       </div>
 
@@ -244,11 +232,9 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
               />
             ))}
           </div>
+          <Scrollbar axis="x" />
 
-          <SectionLabel
-            text="Day and place, ranked together"
-            meta={`${pairCount} ${pairCount === 1 ? 'pair' : 'pairs'}`}
-          />
+          <SectionLabel text="Places and dates" meta={shortlist.length} />
         </>
       )}
 
@@ -262,7 +248,7 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
               aria-label={`Rank 1, ${heroEntry.place.place.name}, ${formatWeekendDate(heroPeakDay.date)}, sun score ${Math.round(heroPeakDay.score)}`}
             >
               <HeroCard
-                kickerLeft="Best of the range"
+                kickerLeft="Best stretch"
                 kickerRight={daysOutLabel(heroPeakDay.date, todayIso)}
                 score={heroPeakDay.score}
                 name={formatWeekendDate(heroPeakDay.date)}
@@ -330,9 +316,9 @@ export function RankedWindowsEntry({ range, onOpen }: { range: DateRange; onOpen
     <button type="button" className="ranked-open touch-target" onClick={onOpen}>
       <CalendarRange size={18} strokeWidth={2} aria-hidden className="ranked-open-icon" />
       <span className="ranked-open-text">
-        <span className="ranked-open-title">Which place, which days</span>
+        <span className="ranked-open-title">Best days and places</span>
         <span className="ranked-open-sub">
-          {formatWeekendDate(range.start)} - {formatWeekendDate(range.end)} · {days} days
+          Compare {days} days
         </span>
       </span>
       <ChevronRight size={16} strokeWidth={2} aria-hidden className="ranked-open-caret" />

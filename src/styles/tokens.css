@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   --font-display: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-ui: 'Inter Tight Variable', 'Inter Tight', 'Segoe UI Variable Text', 'Segoe UI', system-ui,
     -apple-system, sans-serif;
@@ -32,7 +34,6 @@
   --color-clear: #ffffff00;
 
   --color-wash-hi: #f5a6233d;
-  --color-wash-lo: #f5a62300;
 
   --color-night: #1b2028;
   --color-night-2: #2a313c;
@@ -66,7 +67,6 @@
   --color-danger: #b23a26;
 
   --color-hero-1: #ffcf74;
-  --color-hero-2: #ffe9ba;
   --color-hero-soft: #fff0ce;
   --color-hero-line: #f0c876;
 
@@ -74,7 +74,9 @@
   --color-glass: #fffdf8e6;
   --color-glass-strong: #fffdf8f2;
   --color-scrim: #231b101f;
+  --color-backdrop: #2b211559;
   --color-shadow: #4c33051f;
+  --color-edge: #ffffff00;
 
   --color-control-raised: #ffffff;
   --color-control-tint: #f6efe1;
@@ -114,15 +116,20 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: var(--ease-out);
+  --dur-spring: 460ms;
 
   --reveal-rise: 8px;
   --reveal-stagger: 40ms;
 
-  --shadow-soft: 0 12px 32px var(--color-shadow), 0 2px 8px var(--color-shadow);
-  --shadow-chip: 0 2px 12px var(--color-shadow);
+  --shadow-soft:
+    0 12px 32px var(--color-shadow), 0 2px 8px var(--color-shadow), 0 0 0 1px var(--color-edge);
+  --shadow-chip: 0 2px 12px var(--color-shadow), 0 0 0 1px var(--color-edge);
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
+
   --color-ink: #f4efe5;
   --color-ink-2: #b5aa97;
   --color-ink-3: #8d8474;
@@ -142,7 +149,6 @@
   --color-danger: #ff8168;
 
   --color-hero-1: #4e3b14;
-  --color-hero-2: #2a2721;
   --color-hero-soft: #2c2822;
   --color-hero-line: #6b5528;
 
@@ -150,7 +156,9 @@
   --color-glass: #1e232be6;
   --color-glass-strong: #1e232bf2;
   --color-scrim: #0000004d;
+  --color-backdrop: #00000099;
   --color-shadow: #00000059;
+  --color-edge: #ffffff1a;
 
   --color-control-raised: #39424f;
   --color-control-tint: #39424f;
@@ -166,6 +174,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    color-scheme: dark;
+
     --color-ink: #f4efe5;
     --color-ink-2: #b5aa97;
     --color-ink-3: #8d8474;
@@ -185,7 +195,6 @@
     --color-danger: #ff8168;
 
     --color-hero-1: #4e3b14;
-    --color-hero-2: #2a2721;
     --color-hero-soft: #2c2822;
     --color-hero-line: #6b5528;
 
@@ -193,7 +202,9 @@
     --color-glass: #1e232be6;
     --color-glass-strong: #1e232bf2;
     --color-scrim: #0000004d;
+  --color-backdrop: #00000099;
     --color-shadow: #00000059;
+  --color-edge: #ffffff1a;
 
     --color-control-raised: #39424f;
     --color-control-tint: #39424f;
@@ -205,5 +216,15 @@
     --color-map-green: #3a4a2e4d;
     --color-map-green-soft: #3a4a2e38;
     --color-map-road: #4a5361a6;
+  }
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0, 0.053, 0.174, 0.323, 0.472, 0.607, 0.721, 0.812, 0.882,
+      0.933, 0.968, 0.991, 1.004, 1.012, 1.015, 1.015, 1.014, 1.012,
+      1.009, 1.007, 1.005, 1.004, 1.002, 1.001, 1
+    );
   }
 }

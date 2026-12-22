@@ -46,7 +46,7 @@ export function MapLegend() {
   return (
     <div className="map-legend">
       <div className="map-legend-card">
-        <p className="map-legend-title">Sunny score</p>
+        <p className="map-legend-title">Sun score</p>
         <span className="map-legend-scale" style={{ background: SCALE_GRADIENT }} aria-hidden />
         <div className="map-legend-ends" aria-hidden>
           <span>{LOW_WORD}</span>

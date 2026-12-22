@@ -25,10 +25,10 @@ export function YouWarmthPicker({ onBack }: YouWarmthPickerProps) {
           <button type="button" className="back-button" onClick={onBack} aria-label="Back to You">
             <ChevronLeft size={18} aria-hidden />
           </button>
-          <ScreenHeader title="Warmth you enjoy" className="you-detail-header-block" />
+          <ScreenHeader title="Comfortable temperature" className="you-detail-header-block" />
         </div>
       </header>
-      <div className="you-option-list" role="radiogroup" aria-label="Warmth you enjoy">
+      <div className="you-option-list" role="radiogroup" aria-label="Comfortable temperature">
         {COMFORT_PRESETS.map((preset) => {
           const isAny = preset.id === ANY_COMFORT_ID;
           return (
@@ -37,7 +37,7 @@ export function YouWarmthPicker({ onBack }: YouWarmthPickerProps) {
               label={preset.name}
               detail={
                 isAny
-                  ? 'Sun only, ignore temperature'
+                  ? 'Rank by sun only'
                   : `${Math.round(toDisplayTemp(preset.idealMin, unit))}-${Math.round(toDisplayTemp(preset.idealMax, unit))}°`
               }
               active={preset.id === activeId}
