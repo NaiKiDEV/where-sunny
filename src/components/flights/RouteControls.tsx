@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { searchAirports } from '../../core/airports/search';
 import type { Airport } from '../../core/airports/types';
 import type { FlightLink } from '../../core/flights/flightLinks';
@@ -27,23 +28,20 @@ export function AirportPicker({
 
   return (
     <div className="flight-picker">
-      <div className="flight-picker-bar">
-        <input
-          autoFocus
-          className="flight-picker-input"
-          type="text"
-          value={query}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose();
-          }}
-        />
-        <button type="button" className="flight-picker-cancel" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
+      <input
+        autoFocus
+        className="flight-picker-input"
+        type="text"
+        value={query}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          e.stopPropagation();
+          onClose();
+        }}
+      />
       {allowAuto && (
         <button
           type="button"
@@ -60,11 +58,13 @@ export function AirportPicker({
           className="flight-picker-option"
           onClick={() => onSelect(airport)}
         >
+          <span className="flight-picker-text">
+            <span className="flight-picker-name">{airport.name}</span>
+            {airport.municipality && (
+              <span className="flight-picker-city">{airport.municipality}</span>
+            )}
+          </span>
           <span className="airport-code">{airport.iata}</span>
-          <span className="flight-picker-name">{airport.name}</span>
-          {airport.municipality && (
-            <span className="flight-picker-city">{airport.municipality}</span>
-          )}
         </button>
       ))}
       {query.trim() && results.length === 0 && (
@@ -77,27 +77,36 @@ export function AirportPicker({
 export function RouteEnd({
   side,
   end,
-  onChange,
+  open,
+  onToggle,
+  children,
 }: {
   side: string;
   end: Endpoint | null;
-  onChange: () => void;
+  open: boolean;
+  onToggle: () => void;
+  children?: ReactNode;
 }) {
   return (
     <div className="flight-route-end">
-      <span className="flight-route-side">{side}</span>
-      {end?.code && <span className="airport-code">{end.code}</span>}
-      <div className="flight-route-body">
-        {end ? (
-          <span className="flight-route-name">{end.label}</span>
-        ) : (
-          <span className="flight-route-name flight-route-empty">Choose an airport</span>
-        )}
-        {end?.note && <p className="flight-route-note">{end.note}</p>}
-      </div>
-      <button type="button" className="flight-route-change" onClick={onChange}>
-        {end ? 'Change' : 'Choose'}
+      <button
+        type="button"
+        className="flight-route-row"
+        aria-expanded={open}
+        title={end ? `Change ${side.toLowerCase()} airport` : undefined}
+        onClick={onToggle}
+      >
+        <span className="flight-route-body">
+          <span className="flight-route-side">{side}</span>
+          <span className={end ? 'flight-route-name' : 'flight-route-name flight-route-empty'}>
+            {end ? end.label : 'Choose an airport'}
+          </span>
+          {end?.note && <span className="flight-route-note">{end.note}</span>}
+        </span>
+        {end?.code && <span className="airport-code">{end.code}</span>}
+        <ChevronDown className="flight-route-chevron" size={17} aria-hidden />
       </button>
+      {open && children}
     </div>
   );
 }

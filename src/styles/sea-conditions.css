@@ -22,8 +22,8 @@
 }
 
 .sea-tides {
-  margin: var(--space-1) 0 0 0;
-  padding: 2px var(--space-3);
+  margin: 0 0 var(--space-1) var(--fact-row-indent);
+  padding: 0;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--color-ink-2);
@@ -37,8 +37,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: var(--space-1) 0 0 0;
-  padding: 0 var(--space-2);
+  margin: 0;
+  padding: 0;
   list-style: none;
   animation: reveal-rise var(--dur-base) var(--ease-out);
 }
@@ -47,7 +47,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 3px var(--space-2);
+  min-height: 28px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--fact-row-indent);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
@@ -58,11 +59,17 @@
 
 .sea-day-label {
   flex: none;
-  width: 5.5em;
+  width: 76px;
   color: var(--color-ink-2);
 }
 
+.sea-day.is-active .sea-day-label {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
 .sea-day-temp {
+  min-width: 28px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);

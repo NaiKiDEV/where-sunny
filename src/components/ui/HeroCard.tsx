@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { scoreVar } from '../../lib/scoreColor';
 import { ScoreHeadline } from './ScoreHeadline';
 import { SunHourStrip } from './SunHourStrip';
 
@@ -30,11 +32,11 @@ export function HeroCard({
   hourWindow,
   className,
 }: HeroCardProps) {
-  const classes = ['hero-card', className].filter(Boolean).join(' ');
+  const classes = ['score-card', 'hero-card', className].filter(Boolean).join(' ');
   const showHourStrip = Array.isArray(hours) && hours.length > 0;
 
   return (
-    <div className={classes}>
+    <div className={classes} style={{ '--score-tone': scoreVar(score) } as CSSProperties}>
       <div className="hero-card-kicker">
         <span className="hero-card-kicker-left">{kickerLeft}</span>
         <span className="hero-card-kicker-right">{kickerRight}</span>

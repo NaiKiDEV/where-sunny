@@ -70,7 +70,7 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
   const value = `${formatTemp(active.seaTempMax, unit)}${dayHint} · ${BAND_LABEL[band]}${note ? ` · ${note}` : ''}`;
 
   return (
-    <>
+    <div className="fact-group">
       <DetailFactRow
         icon={Waves}
         label="Sea"
@@ -111,6 +111,6 @@ export function SeaConditions({ place, activeDate, unit, system }: SeaConditions
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }

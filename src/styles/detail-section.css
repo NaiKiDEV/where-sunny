@@ -28,6 +28,14 @@
   padding-right: 0;
 }
 
+.detail-section-body .breakdown {
+  padding-block: 0;
+}
+
+.detail-section-body > .divided-list {
+  margin-bottom: -11px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .detail-section-body {
     animation: none;

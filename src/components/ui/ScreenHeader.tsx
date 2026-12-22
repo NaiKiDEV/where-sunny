@@ -8,8 +8,6 @@ interface ScreenHeaderAction {
   ariaLabel?: string;
 }
 
-type ScreenHeaderSize = 'compact' | 'large';
-
 interface ScreenHeaderProps {
   title: string;
   kicker?: string;
@@ -18,7 +16,6 @@ interface ScreenHeaderProps {
   sub?: ReactNode;
   grabber?: boolean;
   headingLevel?: 1 | 2 | 3;
-  size?: ScreenHeaderSize;
   className?: string;
 }
 
@@ -30,13 +27,12 @@ export function ScreenHeader({
   sub,
   grabber = false,
   headingLevel = 2,
-  size = 'compact',
   className,
 }: ScreenHeaderProps) {
   const HeadingTag = `h${headingLevel}` as 'h1' | 'h2' | 'h3';
   const ActionIcon = action?.icon;
   const hasTrailing = meta != null || action != null;
-  const classes = ['screen-header', size === 'large' && 'screen-header--large', className]
+  const classes = ['screen-header', className]
     .filter(Boolean)
     .join(' ');
 

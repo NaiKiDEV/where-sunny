@@ -123,10 +123,10 @@ describe('PlaceDetail - detail hero', () => {
   it('renders the verdict as a bare numeral and band word, not a score tile', () => {
     const scored = scoredPlaceFixture();
     render(<PlaceDetail scored={scored} />);
-    const numeral = document.querySelector('.detail-hero-numeral');
+    const numeral = document.querySelector('.score-numeral-value');
     expect(numeral).not.toBeNull();
     expect(numeral!.textContent).toBe(String(Math.round(scored.best.score)));
-    expect(document.querySelector('.detail-hero-word')).not.toBeNull();
+    expect(document.querySelector('.score-numeral-word')).not.toBeNull();
     expect(document.querySelector('.score-seal')).toBeNull();
   });
 

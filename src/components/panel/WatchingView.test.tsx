@@ -64,11 +64,9 @@ describe('watchingKicker', () => {
 });
 
 describe('WatchingView header', () => {
-  it('matches the other tab titles and has a plus-icon "Add" action', () => {
+  it('has a plus-icon "Add" action', () => {
     pinnedPlacesResult = { pinnedScored: [], isLoading: false };
     render(<WatchingView />);
-
-    expect(document.querySelector('.screen-header--large')).toBeNull();
 
     const action = document.querySelector('.screen-header .screen-header-action');
     expect(action?.getAttribute('aria-label')).toBe('Watch a place');

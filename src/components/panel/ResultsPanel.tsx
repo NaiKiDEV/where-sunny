@@ -236,6 +236,7 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
               <FilterControls variant="inset" exactDates />
             </div>
           )}
+          <div className="sticky-edge" aria-hidden />
           <div ref={scrollRef} className="results-panel-scroll" onScroll={rememberListOffset}>
             {view}
           </div>
@@ -268,6 +269,7 @@ export function ResultsPanel({ results, pinnedScored, home, isLoading, error }: 
                 <FilterControls variant="inset" exactDates={false} />
               </div>
             )}
+            <div className="sticky-edge" aria-hidden />
             <div
               ref={scrollRef}
               className={`drawer-scroll${isAtLip ? ' is-locked' : ''}`}

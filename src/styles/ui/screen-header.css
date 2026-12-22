@@ -56,10 +56,6 @@
   white-space: nowrap;
 }
 
-.screen-header--large .screen-header-title {
-  font-size: 34px;
-}
-
 .screen-header-trailing {
   display: flex;
   align-items: center;

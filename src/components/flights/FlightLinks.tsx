@@ -100,29 +100,36 @@ export function FlightLinks({ place, range }: { place: Place; range: DateRange }
             : `Flights · departing ${formatWeekendDate(range.start)}`}
         </span>
       </div>
-      <div className="flight-route">
+      <div className="flight-route divided-list">
         <RouteEnd
           side="From"
           end={originEnd}
-          onChange={() => setPicking(picking === 'origin' ? null : 'origin')}
-        />
+          open={picking === 'origin'}
+          onToggle={() => setPicking(picking === 'origin' ? null : 'origin')}
+        >
+          <AirportPicker
+            airports={airports}
+            placeholder="Search departure airport..."
+            allowAuto={flightOriginAirport !== null}
+            onSelect={selectAirport}
+            onClose={() => setPicking(null)}
+          />
+        </RouteEnd>
         <RouteEnd
           side="To"
           end={destEnd}
-          onChange={() => setPicking(picking === 'destination' ? null : 'destination')}
-        />
+          open={picking === 'destination'}
+          onToggle={() => setPicking(picking === 'destination' ? null : 'destination')}
+        >
+          <AirportPicker
+            airports={airports}
+            placeholder="Search arrival airport..."
+            allowAuto={destOverride !== null}
+            onSelect={selectAirport}
+            onClose={() => setPicking(null)}
+          />
+        </RouteEnd>
       </div>
-      {picking && (
-        <AirportPicker
-          airports={airports}
-          placeholder={
-            picking === 'origin' ? 'Search departure airport...' : 'Search arrival airport...'
-          }
-          allowAuto={picking === 'origin' ? flightOriginAirport !== null : destOverride !== null}
-          onSelect={selectAirport}
-          onClose={() => setPicking(null)}
-        />
-      )}
       {sameAirport ? (
         <>
           {groundUrl !== null && (

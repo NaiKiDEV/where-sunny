@@ -43,10 +43,6 @@
     gap: var(--space-3);
   }
 
-  .results-panel .screen-header--large .screen-header-title {
-    font-size: 22px;
-  }
-
   .results-panel .panel-sticky-header {
     padding-top: calc(var(--space-4) + 1px);
   }
@@ -261,10 +257,6 @@
   cursor: pointer;
   border-radius: var(--radius-lg);
   transition: transform var(--dur-instant) var(--ease-standard);
-}
-
-.results-hero-button:hover .hero-card {
-  border-color: var(--color-line-strong);
 }
 
 .results-hero-button:active {

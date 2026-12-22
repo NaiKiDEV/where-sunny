@@ -20,6 +20,7 @@ export function FullscreenView({
 
   return (
     <section className={classes} aria-label={ariaLabel}>
+      <div className="sticky-edge" aria-hidden />
       <div className="fullscreen-view-scroll">
         <div className="fullscreen-view-content reveal-group">{children}</div>
       </div>

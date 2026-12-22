@@ -127,13 +127,6 @@ describe('ResultsList - Explore header', () => {
 
     expect(useAppStore.getState().searchMode).toBe('origin');
   });
-
-  it('never opts Explore into the large title tier', () => {
-    useAppStore.setState({ origin: ORIGIN });
-    const { container } = renderList();
-
-    expect(container.querySelector('.screen-header--large')).toBeNull();
-  });
 });
 
 describe('ResultsList - Home Verdict placement and treatment', () => {

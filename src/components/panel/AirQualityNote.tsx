@@ -126,7 +126,7 @@ export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNo
   const value = `${airFactValue(shownDay)}${dayHint}`;
 
   return (
-    <>
+    <div className="fact-group">
       <DetailFactRow
         icon={Wind}
         label="Air quality"
@@ -157,6 +157,6 @@ export function AirQualityNote({ coords, activeDate, windowDates }: AirQualityNo
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }

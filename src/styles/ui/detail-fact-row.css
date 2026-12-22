@@ -8,8 +8,12 @@
   background: transparent;
 }
 
-.fact-row + .fact-row {
-  border-top: 1px solid var(--color-line);
+.fact-group {
+  --fact-row-indent: calc(17px + var(--space-3));
+}
+
+.fact-group > :last-child:not(.fact-row) {
+  margin-bottom: 11px;
 }
 
 .fact-row.is-expandable:active {
@@ -47,6 +51,11 @@
 
 .fact-row.is-stacked {
   align-items: flex-start;
+}
+
+.fact-row.is-stacked .fact-row-icon {
+  height: 1lh;
+  font-size: 11px;
 }
 
 .fact-row.is-stacked .fact-row-body {

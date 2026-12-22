@@ -71,87 +71,89 @@ export function BannedCountriesSheet() {
           </button>
         </header>
 
-        <p className="score-info-lede">
-          Places in these countries are left out of search, results, the map and trips.
-        </p>
+        <div className="score-info-scroll">
+          <p className="score-info-lede">
+            Places in these countries are left out of search, results, the map and trips.
+          </p>
 
-        <section className="banned-group">
-          <h3 className="banned-group-title">Always hidden</h3>
-          <ul className="banned-list">
-            {BANNED_COUNTRIES.map((country) => (
-              <li key={country.code} className="banned-row is-locked">
-                <span className="banned-row-name">
-                  {country.name} <span className="banned-row-code">{country.code}</span>
-                </span>
-                <span className="banned-row-lock" aria-hidden>
-                  <Lock size={15} strokeWidth={2} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="banned-group">
-          <h3 className="banned-group-title">Hidden by you</h3>
-          {userBans.length === 0 ? (
-            <p className="banned-empty">None yet.</p>
-          ) : (
+          <section className="banned-group">
+            <h3 className="banned-group-title">Always hidden</h3>
             <ul className="banned-list">
-              {userBans.map((code) => {
-                const name = nameByCode.get(code) ?? code;
-                return (
-                  <li key={code} className="banned-row">
-                    <span className="banned-row-name">
-                      {name} <span className="banned-row-code">{code}</span>
-                    </span>
-                    <button
-                      type="button"
-                      className="banned-row-remove touch-target"
-                      aria-label={`Stop hiding ${name}`}
-                      onClick={() => removeUserBan(code)}
-                    >
-                      <X size={16} strokeWidth={2} aria-hidden />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section className="banned-group">
-          <h3 className="banned-group-title">Hide a country</h3>
-          <input
-            className="search-input banned-add-input"
-            type="search"
-            placeholder="Search countries..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search countries to hide"
-          />
-          {trimmed !== '' && addMatches.length === 0 && (
-            <p className="banned-empty">No countries match that search.</p>
-          )}
-          {addMatches.length > 0 && (
-            <ul className="banned-add-results">
-              {addMatches.map((country) => (
-                <li key={country.code} className="search-result-row">
-                  <button
-                    type="button"
-                    className="search-result banned-add-result"
-                    onClick={() => addBan(country.code)}
-                  >
-                    <span className="search-result-name">
-                      {country.name} <span className="banned-row-code">{country.code}</span>
-                    </span>
-                  </button>
+              {BANNED_COUNTRIES.map((country) => (
+                <li key={country.code} className="banned-row is-locked">
+                  <span className="banned-row-name">
+                    {country.name} <span className="banned-row-code">{country.code}</span>
+                  </span>
+                  <span className="banned-row-lock" aria-hidden>
+                    <Lock size={15} strokeWidth={2} />
+                  </span>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+
+          <section className="banned-group">
+            <h3 className="banned-group-title">Hidden by you</h3>
+            {userBans.length === 0 ? (
+              <p className="banned-empty">None yet.</p>
+            ) : (
+              <ul className="banned-list">
+                {userBans.map((code) => {
+                  const name = nameByCode.get(code) ?? code;
+                  return (
+                    <li key={code} className="banned-row">
+                      <span className="banned-row-name">
+                        {name} <span className="banned-row-code">{code}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="banned-row-remove touch-target"
+                        aria-label={`Stop hiding ${name}`}
+                        onClick={() => removeUserBan(code)}
+                      >
+                        <X size={16} strokeWidth={2} aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="banned-group">
+            <h3 className="banned-group-title">Hide a country</h3>
+            <input
+              className="search-input banned-add-input"
+              type="search"
+              placeholder="Search countries..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search countries to hide"
+            />
+            {trimmed !== '' && addMatches.length === 0 && (
+              <p className="banned-empty">No countries match that search.</p>
+            )}
+            {addMatches.length > 0 && (
+              <ul className="banned-add-results">
+                {addMatches.map((country) => (
+                  <li key={country.code} className="search-result-row">
+                    <button
+                      type="button"
+                      className="search-result banned-add-result"
+                      onClick={() => addBan(country.code)}
+                    >
+                      <span className="search-result-name">
+                        {country.name} <span className="banned-row-code">{country.code}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        <Scrollbar />
       </div>
-      <Scrollbar />
     </div>,
     document.body,
   );

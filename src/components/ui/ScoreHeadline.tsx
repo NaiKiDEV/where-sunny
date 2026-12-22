@@ -1,4 +1,4 @@
-import { scoreBand } from '../../lib/scoreColor';
+import { ScoreNumeral } from './ScoreNumeral';
 
 export interface ScoreHeadlineProps {
   score: number;
@@ -10,24 +10,11 @@ export interface ScoreHeadlineProps {
 }
 
 export function ScoreHeadline({ score, word, name, sub, note, className }: ScoreHeadlineProps) {
-  const rounded = Math.round(score);
-  const displayWord = word ?? scoreBand(score).word;
   const classes = className ? `score-headline ${className}` : 'score-headline';
 
   return (
     <div className={classes}>
-      <div
-        className="score-headline-numeral"
-        role="group"
-        aria-label={`${rounded}, ${displayWord}`}
-      >
-        <span className="score-headline-score" aria-hidden="true">
-          {rounded}
-        </span>
-        <span className="score-headline-word" aria-hidden="true">
-          {displayWord}
-        </span>
-      </div>
+      <ScoreNumeral score={score} word={word} />
       <div className="score-headline-body">
         <h2 className="score-headline-name">{name}</h2>
         <p className="score-headline-sub">{sub}</p>

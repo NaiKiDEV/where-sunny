@@ -35,23 +35,6 @@
   color: var(--color-ink);
 }
 
-.search-match-row-code {
-  display: inline-block;
-  min-width: 42px;
-  box-sizing: border-box;
-  text-align: center;
-  margin-right: 6px;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  vertical-align: middle;
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-on-sky);
-  background: var(--color-sky-text);
-}
-
 .search-match-row-region {
   overflow: hidden;
   text-overflow: ellipsis;

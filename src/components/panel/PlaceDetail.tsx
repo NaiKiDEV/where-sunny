@@ -352,10 +352,12 @@ export function PlaceDetail({ scored }: { scored: ScoredPlace }) {
         </DetailSection>
 
         <DetailSection icon={CloudSun} label="Sea, air & sky" preview={seaAirSkyPreview}>
-          <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
-          <AirQualityNote coords={place} activeDate={day.date} windowDates={travel.dates} />
-          <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
-          {!isHome && <CalendarNote place={place} range={travel.range} />}
+          <div className="divided-list">
+            <SeaConditions place={place} activeDate={day.date} unit={unit} system={system} />
+            <AirQualityNote coords={place} activeDate={day.date} windowDates={travel.dates} />
+            <AnomalyNote coords={place} date={day.date} forecastTmax={day.tempMax} />
+            {!isHome && <CalendarNote place={place} range={travel.range} />}
+          </div>
           <ConsensusBlock consensus={consensus} isLoading={insight.isLoadingConsensus} />
         </DetailSection>
 

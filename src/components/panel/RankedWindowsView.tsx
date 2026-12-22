@@ -210,7 +210,6 @@ export function RankedWindowsView({ results, pinnedScored, onBack }: RankedWindo
         </button>
         <ScreenHeader
           className="ranked-header"
-          size="large"
           kicker={`${formatWeekendDate(range.start)} - ${formatWeekendDate(range.end)} · ${rangeLengthDays(range)} ${rangeLengthDays(range) === 1 ? 'day' : 'days'}`}
           title="Best days"
           sub="The sunniest places in your dates, and when to be there."

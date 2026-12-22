@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronLeft, Star } from 'lucide-react';
 import type { ScoredDay } from '../../core/types';
-import { scoreBand, scoreVar } from '../../lib/scoreColor';
+import { isDimScore, scoreBand, scoreVar } from '../../lib/scoreColor';
 import { IconButton } from '../ui/IconButton';
+import { ScoreNumeral } from '../ui/ScoreNumeral';
 
 const DETAIL_BAR_HEIGHT = 56;
 
@@ -82,7 +83,7 @@ export function DetailHero({
               <span className="detail-bar-sub">{compactSub}</span>
             </div>
             <span
-              className="detail-bar-score"
+              className={`detail-bar-score${isDimScore(day.score) ? ' is-dim' : ''}`}
               role="img"
               aria-label={`Sun score ${rounded}, ${word}`}
             >
@@ -118,17 +119,10 @@ export function DetailHero({
         </div>
 
         <div
-          className="detail-hero-verdict"
+          className="score-card detail-hero-verdict"
           style={{ '--score-tone': scoreVar(day.score) } as CSSProperties}
         >
-          <div className="detail-hero-score" role="img" aria-label={`Sun score ${rounded}, ${word}`}>
-            <span className="detail-hero-numeral" aria-hidden>
-              {rounded}
-            </span>
-            <span className="detail-hero-word" aria-hidden>
-              {word}
-            </span>
-          </div>
+          <ScoreNumeral score={day.score} />
           <div className="detail-hero-text">
             <p className="detail-hero-line">{verdict}</p>
             {sunTimes && <p className="detail-hero-sun">{sunTimes}</p>}

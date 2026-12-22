@@ -44,67 +44,69 @@ export function ScoreInfoSheet() {
           </button>
         </header>
 
-        <p className="score-info-lede">
-          Each place gets a score from 0 to 100 for each day, based on the forecast.
-        </p>
+        <div className="score-info-scroll">
+          <p className="score-info-lede">
+            Each place gets a score from 0 to 100 for each day, based on the forecast.
+          </p>
 
-        <ol className="score-info-factors">
-          {SCORE_FACTORS.map((factor) => {
-            const meta = SCORE_PART_META[factor.id];
-            const isBoost = factor.direction === 'boost';
-            const width = Math.round((factor.influence / MAX_INFLUENCE) * 100);
-            return (
-              <li key={factor.id} className="score-info-factor">
-                <span className="score-info-factor-icon" aria-hidden>
-                  <meta.Icon size={18} strokeWidth={2} />
-                </span>
-                <div className="score-info-factor-body">
-                  <div className="score-info-factor-head">
-                    <span className="score-info-factor-label">
-                      {meta.label}
-                    </span>
-                    <span
-                      className={`score-info-factor-tag${isBoost ? '' : ' is-penalty'}`}
-                    >
-                      up to{' '}
-                      {isBoost ? '+' : '-'}
-                      {factor.influence}
-                    </span>
-                  </div>
-                  <span className="breakdown-track score-info-factor-track">
-                    <span
-                      className={`breakdown-bar ${meta.barClass}`}
-                      style={{ width: `${width}%` }}
-                    />
+          <ol className="score-info-factors">
+            {SCORE_FACTORS.map((factor) => {
+              const meta = SCORE_PART_META[factor.id];
+              const isBoost = factor.direction === 'boost';
+              const width = Math.round((factor.influence / MAX_INFLUENCE) * 100);
+              return (
+                <li key={factor.id} className="score-info-factor">
+                  <span className="score-info-factor-icon" aria-hidden>
+                    <meta.Icon size={18} strokeWidth={2} />
                   </span>
-                  <p className="score-info-factor-blurb">{factor.blurb}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                  <div className="score-info-factor-body">
+                    <div className="score-info-factor-head">
+                      <span className="score-info-factor-label">
+                        {meta.label}
+                      </span>
+                      <span
+                        className={`score-info-factor-tag${isBoost ? '' : ' is-penalty'}`}
+                      >
+                        up to{' '}
+                        {isBoost ? '+' : '-'}
+                        {factor.influence}
+                      </span>
+                    </div>
+                    <span className="breakdown-track score-info-factor-track">
+                      <span
+                        className={`breakdown-bar ${meta.barClass}`}
+                        style={{ width: `${width}%` }}
+                      />
+                    </span>
+                    <p className="score-info-factor-blurb">{factor.blurb}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
 
-        <section className="score-info-note">
-          <p className="score-info-note-title">How it adds up</p>
-          <p>
-            Sunshine and warmth add points. Rain, wind and cloud take them away.
-            Full sun at an ideal temperature scores 100.
+          <section className="score-info-note">
+            <p className="score-info-note-title">How it adds up</p>
+            <p>
+              Sunshine and warmth add points. Rain, wind and cloud take them away.
+              Full sun at an ideal temperature scores 100.
+            </p>
+          </section>
+
+          <section className="score-info-note">
+            <p className="score-info-note-title">Your temperature</p>
+            <p>
+              Set your comfortable temperature in the You tab. Choose "Any temp" to
+              rank by sun only.
+            </p>
+          </section>
+
+          <p className="score-info-source">
+            Forecasts come from Open-Meteo. Missing readings don't affect the score.
           </p>
-        </section>
-
-        <section className="score-info-note">
-          <p className="score-info-note-title">Your temperature</p>
-          <p>
-            Set your comfortable temperature in the You tab. Choose "Any temp" to
-            rank by sun only.
-          </p>
-        </section>
-
-        <p className="score-info-source">
-          Forecasts come from Open-Meteo. Missing readings don't affect the score.
-        </p>
+        </div>
+        <Scrollbar />
       </div>
-      <Scrollbar />
     </div>,
     document.body,
   );

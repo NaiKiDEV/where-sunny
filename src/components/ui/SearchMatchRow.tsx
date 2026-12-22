@@ -23,12 +23,10 @@ export function SearchMatchRow({ icon, name, code, region, score, onClick, class
     <span className="search-match-row-content" aria-hidden="true">
       <IconWell icon={icon} tone="muted" size={36} />
       <span className="search-match-row-body">
-        <span className="search-match-row-name">
-          {code && <span className="search-match-row-code">{code}</span>}
-          {name}
-        </span>
+        <span className="search-match-row-name">{name}</span>
         <span className="search-match-row-region">{region}</span>
       </span>
+      {code && <span className="airport-code">{code}</span>}
       {score !== undefined && (
         <span
           className="search-match-row-score"

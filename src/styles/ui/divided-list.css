@@ -1,0 +1,12 @@
+.divided-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.divided-list:empty {
+  display: none;
+}
+
+.divided-list > * + * {
+  border-top: 1px solid var(--color-line);
+}

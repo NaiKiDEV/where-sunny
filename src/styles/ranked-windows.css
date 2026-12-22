@@ -68,10 +68,6 @@
   transition: transform var(--dur-instant) var(--ease-standard);
 }
 
-.ranked-hero-button:hover .hero-card {
-  border-color: var(--color-line-strong);
-}
-
 .ranked-hero-button:active {
   transform: translateY(1px);
   transition-duration: var(--dur-instant);

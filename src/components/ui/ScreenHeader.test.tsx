@@ -110,18 +110,4 @@ describe('ScreenHeader', () => {
     expect(screen.getByRole('button', { name: 'Watch a place' })).toBeTruthy();
     expect(screen.getByText('Add')).toBeTruthy();
   });
-
-  it('defaults to the compact size, with no large-tier class on the root', () => {
-    const { container } = render(<ScreenHeader title="Saturday 12 April" />);
-    expect(container.querySelector('.screen-header')?.classList.contains('screen-header--large')).toBe(
-      false
-    );
-  });
-
-  it('opts into the large tier when size="large" is requested', () => {
-    const { container } = render(<ScreenHeader title="Best days" size="large" />);
-    expect(container.querySelector('.screen-header')?.classList.contains('screen-header--large')).toBe(
-      true
-    );
-  });
 });

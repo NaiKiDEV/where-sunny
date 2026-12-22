@@ -2,7 +2,7 @@
 .drawer-scroll,
 .fullscreen-view-scroll,
 .welcome-overlay,
-.score-info-sheet,
+.score-info-scroll,
 .day-strip,
 .ranked-week-rail {
   scrollbar-width: none;
@@ -12,7 +12,7 @@
 .drawer-scroll::-webkit-scrollbar,
 .fullscreen-view-scroll::-webkit-scrollbar,
 .welcome-overlay::-webkit-scrollbar,
-.score-info-sheet::-webkit-scrollbar,
+.score-info-scroll::-webkit-scrollbar,
 .day-strip::-webkit-scrollbar,
 .ranked-week-rail::-webkit-scrollbar {
   display: none;
@@ -48,13 +48,11 @@
   height: var(--scrollbar-size);
 }
 
-.score-info-sheet + .scrollbar,
 .welcome-overlay + .scrollbar {
   z-index: calc(var(--z-overlay) + 1);
 }
 
-.score-info-sheet + .scrollbar {
-  --scrollbar-start: var(--radius-lg);
+.score-info-scroll + .scrollbar {
   --scrollbar-end: var(--radius-lg);
 }
 

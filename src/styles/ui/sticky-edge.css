@@ -1,0 +1,15 @@
+.sticky-edge {
+  position: relative;
+  z-index: 6;
+  flex-shrink: 0;
+  height: 0;
+}
+
+.sticky-edge:has(+ * :is(.detail-bar, .panel-sticky-header, .search-row))::after {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 3px;
+  background: var(--color-surface);
+  pointer-events: none;
+}

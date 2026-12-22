@@ -110,33 +110,36 @@ export function FlightSearch() {
   return (
     <div className="flight-search">
       <SectionLabel text="Route" meta="one way or return" />
-      <div className="flight-route">
+      <div className="flight-route divided-list">
         <RouteEnd
           side="From"
           end={originEnd}
-          onChange={() => setPicking(picking === 'origin' ? null : 'origin')}
-        />
+          open={picking === 'origin'}
+          onToggle={() => setPicking(picking === 'origin' ? null : 'origin')}
+        >
+          <AirportPicker
+            airports={airports}
+            placeholder="Search departure airport..."
+            allowAuto={flightOriginAirport !== null}
+            onSelect={selectAirport}
+            onClose={() => setPicking(null)}
+          />
+        </RouteEnd>
         <RouteEnd
           side="To"
           end={destEnd}
-          onChange={() =>
-            setPicking(picking === 'destination' ? null : 'destination')
-          }
-        />
+          open={picking === 'destination'}
+          onToggle={() => setPicking(picking === 'destination' ? null : 'destination')}
+        >
+          <AirportPicker
+            airports={airports}
+            placeholder="Search arrival airport..."
+            allowAuto={false}
+            onSelect={selectAirport}
+            onClose={() => setPicking(null)}
+          />
+        </RouteEnd>
       </div>
-      {picking && (
-        <AirportPicker
-          airports={airports}
-          placeholder={
-            picking === 'origin'
-              ? 'Search departure airport...'
-              : 'Search arrival airport...'
-          }
-          allowAuto={picking === 'origin' && flightOriginAirport !== null}
-          onSelect={selectAirport}
-          onClose={() => setPicking(null)}
-        />
-      )}
       <div className="flight-search-dates">
         <label className="flight-search-date">
           Depart
